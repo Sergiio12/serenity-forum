@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.142.1] — 2026-10-22
+
+### Corregido
+
+- **Al cambiar de página, el foco va al contenido y el lector oye el título** (U-68): tras pulsar
+  un enlace interno o volver atrás, el foco pasa a `<main>` (sin desplazar) y una región viva
+  cortés lee el título de la página nueva; antes caía a `<body>` y nada se anunciaba. Los cambios
+  de pestaña, de página o de ancla no se tocan; los componentes que enfocan algo concreto al cargar
+  siguen ganando. `RouteFocusService` + 3 pruebas Jest.
+
 ## [2.142.0] — 2026-10-22
 
 ### Corregido

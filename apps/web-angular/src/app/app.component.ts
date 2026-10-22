@@ -28,6 +28,7 @@ import { DraftStore } from './core/draft-store';
 import { FeedbackService } from './core/feedback.service';
 import { MemberHoverOutletComponent } from './shared/member-hover/member-hover-outlet.component';
 import { SeoService } from './core/seo.service';
+import { RouteFocusService } from './core/route-focus.service';
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
@@ -191,6 +192,7 @@ export class AppComponent implements OnDestroy {
   private readonly streamSubscription: Subscription;
 
   readonly auth = inject(AuthStore);
+  readonly routeFocus = inject(RouteFocusService);
   readonly theme = inject(ThemeService);
   /** Network, installation and update state of the optional PWA shell. */
   readonly pwa = inject(PwaService);
@@ -266,6 +268,8 @@ export class AppComponent implements OnDestroy {
   constructor() {
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
+    // Focus on <main> and the title read aloud when the page changes.
+    this.routeFocus.start();
     this.readingNudge.start();
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();

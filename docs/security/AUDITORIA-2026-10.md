@@ -964,6 +964,19 @@ lectura válida). Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Quincuagésima primera pasada (2026-10-22, v2.142.1): foco y anuncio de ruta
+
+Alcance: `RouteFocusService` solo enfoca un elemento fijo de la propia plantilla (`#main-content`)
+y escribe en la región viva `document.title`, que fija el router desde `app.routes.ts` o los
+componentes mediante `Title.setTitle` (texto, nunca HTML; el título de un hilo viene de la API ya
+saneado y se interpola como nodo de texto). La URL solo se usa para comparar la ruta sin consulta ni
+ancla; no se interpreta ni se escribe en el DOM. Sin API, sin claves nuevas ni dependencias.
+`npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

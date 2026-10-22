@@ -285,6 +285,7 @@
   </aside>
 }
 
+<div class="route-announcer" id="route-announcer" role="status" aria-live="polite" aria-atomic="true">{{ routeFocus.announcement() }}</div>
 <main class="site-main" id="main-content" tabindex="-1">
   @if (outletAllowed()) {
     <router-outlet />
