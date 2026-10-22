@@ -43,7 +43,7 @@
     </div>
 
     @if (auth.canModerateContent()) {
-      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload()" />
+      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload($event)" />
     }
 
     @if (t.tags.length > 0) {
@@ -341,7 +341,13 @@
       </div>
     }
 
-    @if (t.awaitingReview) {
+    @if (t.deleted) {
+      <div class="card locked-note" role="status">
+        <div class="card-body locked-line"><app-icon name="trash" [size]="14" />
+          {{ 'Hilo eliminado: solo lo ve el equipo y no admite respuestas. «Restaurar», en la tira de moderación, lo devuelve a la comunidad con sus mensajes.' | t }}
+        </div>
+      </div>
+    } @else if (t.awaitingReview) {
       <div class="card locked-note" role="status">
         <div class="card-body locked-line"><app-icon name="shield" [size]="14" />
           @if (auth.user()?.username === t.author.username) {

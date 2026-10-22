@@ -82,6 +82,7 @@ export class PollBoxComponent {
     this.api.closePoll(this.threadId()).subscribe({
       next: (poll) => {
         this.override.set(poll);
+        this.toast.success(this.i18n.t('Encuesta cerrada: se muestran los resultados finales.'));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo cerrar la encuesta.')),
     });

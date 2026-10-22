@@ -105,7 +105,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}`. Los filtros de palabras leen **título y apertura juntos**: `BLOCK` ⇒ 400 sin crear nada; `QUARANTINE` retiene la apertura y el hilo espera con ella (`awaitingReview`) |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |
-| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra). `viewCount` cuenta una vista por lector (cuenta o, si no hay sesión, dirección) cada 30 min, no por petición |
+| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra). Un hilo borrado (`deleted: true`) solo lo abre el equipo —con los mensajes que se ocultaron con él, para decidir si restaurarlo—; para el resto es 404, también por clave pública. `viewCount` cuenta una vista por lector (cuenta o, si no hay sesión, dirección) cada 30 min, no por petición |
 | GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
 | POST   | `/threads/{id}/posts`               | Responder `{content 2..20000, sensitiveContent}`; 400 si el hilo está cerrado o pendiente de revisión. Una respuesta retenida (`quarantined`) no mueve `replyCount`, `postCount`, `lastPostAt` ni avisa a nadie hasta que el staff la aprueba |
 | PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor o `moderation.posts`, máx. 5; ADR 0040) |
@@ -115,7 +115,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | POST   | `/threads/{id}/moderate`            | Sticky/lock (`moderation.posts`: el equipo por defecto, un miembro por concesión; 403 auditado) |
 | POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro (`moderation.posts`; sin filtros de palabras: quien modera está exento) |
 | DELETE | `/threads/{id}`                     | Borrado lógico (`moderation.posts`)             |
-| POST   | `/threads/{id}/restore`             | Restaurar borrado (`moderation.posts`)          |
+| POST   | `/threads/{id}/restore`             | Restaurar borrado (`moderation.posts`); por id numérico o clave pública |
 | POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta                       |
 | POST   | `/threads/{id}/watch`               | Vigilar/ dejar de vigilar                       |
 | POST   | `/threads/{id}/bookmark`            | Marcador                                        |

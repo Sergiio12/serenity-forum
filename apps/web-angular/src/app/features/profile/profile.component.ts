@@ -296,6 +296,7 @@ export class ProfileComponent implements OnInit {
     this.moderationApi.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
       next: () => {
         this.isolateTarget.set('');
+        this.toast.success(this.i18n.t('{name} ya no puede interactuar con {target}.', { name: username, target }));
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo crear el aislamiento.')),
@@ -536,6 +537,7 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.liftIsolation(username, target).subscribe({
       next: () => {
+        this.toast.success(this.i18n.t('Aislamiento retirado.'));
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
@@ -556,8 +558,12 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.moderationApi.muteUser(username, this.muteHours(), this.staffReason().trim()).subscribe({
-      next: () => this.afterStaffAction(),
+    const hours = this.muteHours();
+    this.moderationApi.muteUser(username, hours, this.staffReason().trim()).subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('{name} silenciado: {duration}.', { name: username, duration: this.muteLabel(hours) }));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo silenciar al miembro.')),
     });
   }
@@ -577,7 +583,10 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.moderationApi.unmuteUser(username).subscribe({
-      next: () => this.afterStaffAction(),
+      next: () => {
+        this.toast.success(this.i18n.t('Silencio levantado.'));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar el silencio.')),
     });
   }
@@ -625,7 +634,10 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.moderationApi.unbanUser(username).subscribe({
-      next: () => this.afterStaffAction(),
+      next: () => {
+        this.toast.success(this.i18n.t('Suspensión levantada.'));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar la suspensión.')),
     });
   }
@@ -648,6 +660,11 @@ export class ProfileComponent implements OnInit {
       next: () => this.afterStaffAction(),
       error: () => this.toast.error(this.i18n.t('No se pudo cambiar el rol.')),
     });
+  }
+
+  /** «1 h», «24 h», «7 d»… as the chips say it; the raw hours otherwise. */
+  private muteLabel(hours: number): string {
+    return MUTE_OPTIONS.find((option) => option.hours === hours)?.short ?? `${hours} h`;
   }
 
   private afterStaffAction(): void {

@@ -173,6 +173,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findDeletedWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment);
 
     /**
+     * One page of the messages hidden together with their thread, in reading
+     * order, for the staff who opens the deleted thread before deciding whether
+     * to bring it back. Messages deleted on their own, earlier, stay out: they
+     * would not come back with the thread either.
+     */
+    @Query(value = "select * from posts where thread_id = :threadId and deleted_at = :moment "
+            + "order by pinned desc, created_at asc",
+            countQuery = "select count(*) from posts where thread_id = :threadId and deleted_at = :moment",
+            nativeQuery = true)
+    Page<Post> findDeletedPageWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment,
+            Pageable pageable);
+
+    /**
      * Authors of the messages that left with a thread, as identifiers: the
      * counters of the profile are recalculated for them and nothing else.
      */

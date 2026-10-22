@@ -770,10 +770,15 @@ export class ThreadComponent implements OnDestroy, OnInit {
     void this.router.navigate(['/c', current?.categorySlug ?? '']);
   }
 
-  /** Fetches the current page again (the staff tools moved, hid or restored the thread). */
-  reload(): void {
+  /**
+   * Fetches the current page again (the staff tools moved, hid or restored the
+   * thread). `focusId` names the control to focus once the page is back: the
+   * strip is re-rendered with the page and the button pressed no longer exists.
+   */
+  reload(focusId: string | null = null): void {
     const current = this.thread();
     if (current) {
+      this.pendingFocus = focusId ? { id: focusId, scroll: false } : null;
       this.load(current.id, this.currentPage());
     }
   }
@@ -815,7 +820,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     const anchor = 'post-' + (created.publicKey || created.id);
     if (!onLastPage) {
       this.rememberPage(lastPageOf(current));
-      this.pendingFocus = anchor;
+      this.pendingFocus = { id: anchor, scroll: true };
       this.load(current.id, lastPageOf(current));
       return;
     }
@@ -825,8 +830,12 @@ export class ThreadComponent implements OnDestroy, OnInit {
     setTimeout(() => revealAndFocus(anchor), 60);
   }
 
-  /** Message to focus once the page that holds it has loaded (a reply published from an earlier page). */
-  private pendingFocus: string | null = null;
+  /**
+   * What to focus once the next page load has rendered: the message a reply
+   * published from an earlier page (scrolled into view) or the strip button
+   * that replaced the one pressed (deleted ↔ restored; already in view).
+   */
+  private pendingFocus: { id: string; scroll: boolean } | null = null;
 
   /** Takes a deleted message out of the loaded page and of the counters that showed it. */
   private dropPost(removed: Post): void {
@@ -867,9 +876,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
           this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
         }
         if (this.pendingFocus) {
-          const anchor = this.pendingFocus;
+          const pending = this.pendingFocus;
           this.pendingFocus = null;
-          setTimeout(() => revealAndFocus(anchor), 120);
+          setTimeout(() => revealAndFocus(pending.id, { scroll: pending.scroll }), 120);
           return;
         }
         this.scrollToHash();

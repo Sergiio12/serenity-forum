@@ -948,6 +948,22 @@ autoridad en la API. Sin API ni dependencias. `npm audit --omit=dev` 0. Sin hall
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Quincuagésima pasada (2026-10-22, v2.142.0): hilo borrado visible para el equipo
+
+Alcance: la visibilidad de un hilo borrado se decide en `ThreadService.visibleThread` y solo cae al
+lector sin filtro (`findIncludingHidden`) cuando el lector es equipo (`ForumUser.isStaff()`); la
+resolución de la clave pública sin filtro (`findByPublicKeyIncludingHidden`) devuelve el id interno,
+que no es secreto, y cualquier otra ruta que lo use sigue pasando por `requireThread` (filtrado) o por
+`visibleThread`: `LogicalDeletionFlowTest` comprueba 404 para el autor, para el anónimo por clave
+pública y para `/similar` como equipo (sin oráculo de existencia). Los mensajes del hilo borrado se
+leen por el instante del borrado (los borrados aparte no aparecen), solo en esa rama. Consultas
+nativas con parámetros ligados. Sin migración ni dependencias. `npm audit --omit=dev` 0 (última
+lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

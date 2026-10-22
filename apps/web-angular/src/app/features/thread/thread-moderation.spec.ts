@@ -133,7 +133,7 @@ describe('ThreadComponent — herramientas de moderación', () => {
         },
         {
           provide: FeedbackService,
-          useValue: { error: (message: string) => toasts.push(message) },
+          useValue: { error: (message: string) => toasts.push(message), success: (message: string) => toasts.push('ok: ' + message) },
         },
         {
           provide: ConfirmService,
@@ -293,7 +293,34 @@ describe('ThreadComponent — herramientas de moderación', () => {
     await staffTools().removeThread();
     http.expectOne((request) => request.method === 'DELETE').flush({ id: 7 });
     bootReload();
-    expect(toasts).toEqual([]);
+    expect(toasts).toEqual(['ok: Hilo eliminado. Solo lo ve el equipo; puedes restaurarlo desde aquí.']);
+  });
+
+  it('tras eliminar, la página sigue (el equipo ve el hilo eliminado), avisa y el foco pasa a «Restaurar» (U-67)', async () => {
+    jest.useFakeTimers();
+    create();
+    document.body.appendChild(fixture.nativeElement);
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('#thread-remove')!.focus();
+
+    await staffTools().removeThread();
+    http.expectOne((request) => request.method === 'DELETE').flush({ id: 7 });
+    http.expectOne('/api/threads/7?page=0&size=15').flush(detail({ deleted: true }));
+    fixture.detectChanges();
+    jest.advanceTimersByTime(150);
+
+    expect(el.textContent).toContain('Hilo eliminado: solo lo ve el equipo');
+    expect(el.querySelector('app-post-editor')).toBeNull();
+    expect(document.activeElement?.id).toBe('thread-restore');
+
+    await staffTools().restoreThread();
+    http.expectOne('/api/threads/7/restore').flush({ id: 7 });
+    bootReload();
+    jest.advanceTimersByTime(150);
+    expect(toasts.at(-1)).toBe('ok: Hilo restaurado: vuelve a ser visible para todos.');
+    expect(document.activeElement?.id).toBe('thread-remove');
+    el.remove();
+    jest.useRealTimers();
   });
 
   it('restaurar confirma sin marcar peligro y vuelve a cargar el hilo', async () => {

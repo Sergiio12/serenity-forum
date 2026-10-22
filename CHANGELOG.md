@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.142.0] — 2026-10-22
+
+### Corregido
+
+- **Un hilo borrado se puede restaurar desde su página** (B-78): el equipo vuelve a abrir un hilo
+  con borrado lógico (`GET /api/threads/{id}`, por id o clave pública) y ve los mensajes que se
+  ocultaron con él, el aviso «Hilo eliminado…» y «Restaurar»; antes la página respondía «Hilo no
+  encontrado.» y el único botón de restaurar quedaba inalcanzable. Para quien no es equipo sigue
+  siendo 404, también por clave pública.
+- **Acciones confirmadas que cambian de estado** (U-67, WCAG 4.1.3): silenciar o levantar un
+  silencio o una suspensión, aislar o retirar un aislamiento desde el perfil, eliminar o restaurar
+  un hilo, cerrar una encuesta y abandonar una conversación anuncian el resultado; eliminar y
+  restaurar el hilo dejan el foco en el botón contrario.
+
 ## [2.141.28] — 2026-10-22
 
 ### Corregido

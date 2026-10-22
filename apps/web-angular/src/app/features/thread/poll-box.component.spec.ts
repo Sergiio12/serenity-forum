@@ -55,7 +55,7 @@ describe('PollBoxComponent — encuesta del hilo', () => {
             },
           },
         },
-        { provide: FeedbackService, useValue: { error: (message: string) => toasts.push('error: ' + message) } },
+        { provide: FeedbackService, useValue: { error: (message: string) => toasts.push('error: ' + message), success: (message: string) => toasts.push('success: ' + message) } },
         { provide: ConfirmService, useValue: { confirm: async () => confirmAnswer } },
       ],
     });
@@ -167,5 +167,6 @@ describe('PollBoxComponent — encuesta del hilo', () => {
     expect(closeCalls).toEqual([9]);
     expect(component.current().closed).toBe(true);
     expect(component.current().totalVotes).toBe(8);
+    expect(toasts).toEqual(['success: Encuesta cerrada: se muestran los resultados finales.']);
   });
 });

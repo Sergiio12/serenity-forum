@@ -153,9 +153,16 @@ public class PostService {
         // staff branch and so saw every held message —content included— while a
         // signed-in member did not; the anti-spam hold was invisible to exactly
         // the readers it exists for: visitors and crawlers.
-        Page<Post> posts = seesEverything(viewer)
-                ? postRepository.findPageByThreadId(thread.getId(), pageable)
-                : postRepository.findVisiblePageByThreadId(thread.getId(), viewerIdOrNobody(viewer), pageable);
+        Page<Post> posts;
+        if (thread.isDeleted() && thread.getDeletedAt() != null) {
+            // Only the staff reaches a deleted thread: its messages left with it
+            // and the filter hides them, so they are read by the deletion instant.
+            posts = postRepository.findDeletedPageWithThreadAt(thread.getId(), thread.getDeletedAt(), pageable);
+        } else if (seesEverything(viewer)) {
+            posts = postRepository.findPageByThreadId(thread.getId(), pageable);
+        } else {
+            posts = postRepository.findVisiblePageByThreadId(thread.getId(), viewerIdOrNobody(viewer), pageable);
+        }
         return assembler.toPage(posts, viewer);
     }
 

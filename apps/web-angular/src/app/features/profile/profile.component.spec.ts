@@ -330,6 +330,32 @@ describe('ProfileComponent', () => {
     expect(component.banDialogOpen()).toBe(false);
   });
 
+  it('silenciar y levantar el silencio desde el perfil se anuncian (U-67)', async () => {
+    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    const component = create();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+    const successes: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'success').mockImplementation((message: string) => { successes.push(message); });
+
+    component.muteFor(1);
+    await Promise.resolve();
+    const mute = http.expectOne('/api/moderation/users/nube_tinta/mute');
+    expect(mute.request.body).toEqual({ hours: 1, reason: '' });
+    mute.flush({});
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { mutedUntil: '2030-01-01T00:00:00Z' }) }));
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    expect(successes).toEqual(['nube_tinta silenciado: 1 h.']);
+
+    await component.unmute();
+    http.expectOne('/api/moderation/users/nube_tinta/unmute').flush({});
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    http.expectOne('/api/members/nube_tinta').flush(profile());
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    expect(successes).toEqual(['nube_tinta silenciado: 1 h.', 'Silencio levantado.']);
+  });
+
   it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {
     create();
     const errors: string[] = [];

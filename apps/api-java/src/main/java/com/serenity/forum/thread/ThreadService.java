@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -212,7 +213,12 @@ public class ThreadService {
 
     /** The thread as the viewer may see it, or the same 404 the thread page gives. */
     ForumThread visibleThread(Long threadId, ForumUser viewer) {
-        ForumThread thread = requireThread(threadId);
+        // The entity filter hides a deleted thread from the ordinary load. The
+        // staff still opens it —the page says it is deleted and offers to restore
+        // it—; for everybody else the thread does not exist.
+        ForumThread thread = stores.threads().findById(threadId)
+                .or(() -> isStaff(viewer) ? stores.threads().findIncludingHidden(threadId) : Optional.empty())
+                .orElseThrow(() -> new NotFoundException("Hilo", threadId));
         if (thread.isDeleted() && !isStaff(viewer)) {
             throw new NotFoundException("Hilo", threadId);
         }

@@ -36,6 +36,14 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     /** Lookup by the public identifier shown in URLs. */
     Optional<ForumThread> findByPublicKey(String publicKey);
 
+    /**
+     * The same lookup without the visibility filter: resolving a public URL is
+     * not a visibility decision. Whether the caller may see the thread is
+     * settled afterwards, with the same 404 for everybody who may not.
+     */
+    @Query(value = "select * from forum_threads where public_key = :publicKey", nativeQuery = true)
+    Optional<ForumThread> findByPublicKeyIncludingHidden(@Param("publicKey") String publicKey);
+
     // Every public listing skips the threads whose opening message is still in
     // the quarantine (`awaitingReview`): for the community they do not exist yet.
 

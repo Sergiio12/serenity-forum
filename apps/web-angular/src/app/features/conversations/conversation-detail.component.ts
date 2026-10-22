@@ -179,6 +179,7 @@ export class ConversationDetailComponent implements OnInit {
     }
     this.api.leaveConversation(conversation.id).subscribe({
       next: () => {
+        this.toast.info(this.i18n.t('Has abandonado la conversación: ya no recibirás sus mensajes.'));
         this.api.conversation(conversation.id).subscribe((fresh) => this.conversation.set(fresh));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo abandonar la conversación.')),
