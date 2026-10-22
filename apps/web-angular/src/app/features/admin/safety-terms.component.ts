@@ -59,7 +59,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
         <p class="muted">{{ 'El léxico está vacío: ninguna expresión abre señales.' | t }}</p>
       } @else {
         <div class="table-wrap">
-          <table class="console-table">
+          <table class="console-table" [attr.aria-label]="'Léxico de apoyo' | t">
             <thead><tr><th>{{ 'Expresión' | t }}</th><th>{{ 'Gravedad' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Señales' | t }}</th><th>{{ 'Falsos positivos' | t }}</th><th></th></tr></thead>
             <tbody>
               @for (term of terms(); track term.id) {

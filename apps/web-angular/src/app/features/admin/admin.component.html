@@ -113,7 +113,7 @@
     </div>
   } @else {
     <div class="table-wrap">
-    <table class="console-table">
+    <table class="console-table" [attr.aria-label]="'Miembros' | t">
       <thead>
         <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Rango' | t }}</th><th>{{ 'Rol' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Acciones' | t }}</th></tr>
       </thead>
@@ -295,7 +295,7 @@
     <section class="board-group">
       <h2>{{ group.name }}</h2>
       <div class="table-wrap">
-      <table class="console-table">
+      <table class="console-table" [attr.aria-label]="group.name">
         <thead>
           <tr><th>{{ 'Foro' | t }}</th><th>{{ 'Descripción' | t }}</th><th>{{ 'Hilos' | t }}</th><th>{{ 'Mensajes' | t }}</th><th></th></tr>
         </thead>
@@ -472,7 +472,7 @@
         <div class="empty-line muted">{{ 'Todavía no hay invitaciones creadas.' | t }}</div>
       } @else {
         <div class="table-wrap">
-          <table class="console-table">
+          <table class="console-table" [attr.aria-label]="'Invitaciones' | t">
             <thead>
               <tr>
                 <th>{{ 'Código' | t }}</th>
@@ -562,7 +562,7 @@
         </div>
       } @else {
         <div class="table-wrap">
-          <table class="console-table">
+          <table class="console-table" [attr.aria-label]="'Registro de seguridad' | t">
             <thead>
               <tr>
                 <th>{{ 'Fecha' | t }}</th>

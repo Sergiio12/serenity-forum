@@ -21,6 +21,7 @@ from pathlib import Path
 TAG = re.compile(r"<(input|textarea|select|app-post-editor)\b([^>]*?)/?>", re.S)
 BUTTON = re.compile(r"<button\b([^>]*)>(.*?)</button>", re.S)
 DIALOG = re.compile(r"<\w[\w-]*\b([^>]*?role=\"(?:alert)?dialog\"[^>]*)>", re.S)
+TABLE = re.compile(r"<table\b([^>]*)>(.*?)</table>", re.S)
 MARKUP = re.compile(r"<[^>]+>")
 CONTROL_FLOW = re.compile(r"@(?:if|else if|else|for|switch|case|default|empty)\b[^{]*\{|\}")
 SKIPPED_TYPES = re.compile(r'type="(hidden|checkbox|radio|submit|button)"')
@@ -29,6 +30,7 @@ ID = re.compile(r'(?:\bid|\[id\])="([^"]+)"')
 NOTES = {
     "button": "sin texto, aria-label ni aria-labelledby (un icono o un pomo no es un nombre)",
     "dialog": "sin aria-label ni aria-labelledby (el diálogo se anuncia sin título)",
+    "table": "sin caption, aria-label ni aria-labelledby (el lector lista «tabla» a secas)",
 }
 NOTE = "sin etiqueta, aria-label ni aria-labelledby (el placeholder no es un nombre)"
 
@@ -67,7 +69,7 @@ def _button_has_text(inner: str) -> bool:
 
 
 def unnamed_fields(template: str, path: Path) -> list[UnnamedField]:
-    """Campos, botones mudos y diálogos de una plantilla (HTML o TS en línea) sin nombre."""
+    """Campos, botones mudos, diálogos y tablas de una plantilla (HTML o TS en línea) sin nombre."""
     findings: list[UnnamedField] = []
     for match in BUTTON.finditer(template):
         attrs, inner = match.groups()
@@ -80,6 +82,12 @@ def unnamed_fields(template: str, path: Path) -> list[UnnamedField]:
             continue
         line = template[: match.start()].count("\n") + 1
         findings.append(UnnamedField(path, line, "dialog", " ".join(match.group(1).split())[:80]))
+    for match in TABLE.finditer(template):
+        attrs, inner = match.groups()
+        if NAMED.search(attrs) or "<caption" in inner:
+            continue
+        line = template[: match.start()].count("\n") + 1
+        findings.append(UnnamedField(path, line, "table", " ".join(attrs.split())[:80]))
     for match in TAG.finditer(template):
         tag, attrs = match.group(1), match.group(2)
         if SKIPPED_TYPES.search(attrs):
@@ -109,6 +117,6 @@ def scan_fields(root: Path) -> list[UnnamedField]:
     for path in template_files(root):
         text = path.read_text(encoding="utf-8")
         if any(tag in text for tag in ("<input", "<textarea", "<select", "<app-post-editor",
-                                       "<button", "dialog")):
+                                       "<button", "dialog", "<table")):
             findings.extend(unnamed_fields(text, path.relative_to(root)))
     return findings

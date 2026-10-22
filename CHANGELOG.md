@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.143.1] — 2026-10-22
+
+### Corregido
+
+- **Las tablas de las consolas tienen nombre y los enlaces repetidos de la portada dicen a dónde
+  van** (U-71): once tablas con `aria-label` (su pestaña o sección), «Ver hilos de {foro}» y
+  «Publicar en {foro}». `make a11y-check` señala desde ahora toda tabla sin nombre.
+
 ## [2.143.0] — 2026-10-22
 
 ### Añadido

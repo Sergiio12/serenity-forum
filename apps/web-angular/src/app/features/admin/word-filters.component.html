@@ -44,7 +44,7 @@
     </div>
   } @else {
     <div class="table-wrap">
-      <table class="console-table">
+      <table class="console-table" [attr.aria-label]="'Reglas activas' | t">
         <thead>
           <tr>
             <th>{{ 'Expresión' | t }}</th>

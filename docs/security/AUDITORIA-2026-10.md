@@ -989,6 +989,17 @@ semánticos. Sin API ni dependencias. `npm audit --omit=dev` 0 (última lectura 
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Quincuagésima tercera pasada (2026-10-22, v2.143.1): nombres de tablas y enlaces
+
+Alcance: atributos `aria-label` con claves del catálogo o con `group.name` (texto del grupo que ya
+se pinta en el `h2` contiguo, interpolado por Angular como atributo, sin HTML). Sin API, sin
+dependencias; la regla nueva de `tools/a11y-audit` es análisis estático. `npm audit --omit=dev` 0
+(última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

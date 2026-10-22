@@ -61,7 +61,7 @@
     </div>
   } @else {
     <div class="table-wrap">
-      <table class="console-table records-table">
+      <table class="console-table records-table" [attr.aria-label]="'Auditoría de registros' | t">
         <thead>
           <tr>
             <th>{{ 'Registro||ficha' | t }}</th>

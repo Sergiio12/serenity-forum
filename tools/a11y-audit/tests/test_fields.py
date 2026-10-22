@@ -27,6 +27,8 @@ NAMED = """
 <button class="switch" role="switch" aria-labelledby="l1"><span class="knob"></span></button>
 <button type="button"><ng-content /></button>
 <div role="dialog" [attr.aria-label]="'Denunciar' | t"></div>
+<table class="console-table" [attr.aria-label]="'Miembros' | t"><tr><th>a</th></tr></table>
+<table><caption>Sanciones</caption><tr><th>a</th></tr></table>
 """
 
 UNNAMED = """
@@ -38,6 +40,9 @@ UNNAMED = """
 <button class="switch" type="button" role="switch"
         [attr.aria-checked]="on()"><span class="knob"></span></button>
 <div class="modal-card" role="dialog" aria-modal="true"></div>
+<table class="console-table">
+  <thead><tr><th>Miembro</th></tr></thead>
+</table>
 """
 
 
@@ -49,10 +54,11 @@ class FieldsTest(unittest.TestCase):
         findings = unnamed_fields(UNNAMED, Path("bad.html"))
         self.assertEqual([(f.line, f.tag) for f in findings],
                          [(3, "input"), (4, "textarea"), (6, "app-post-editor"), (7, "button"),
-                          (9, "dialog")])
+                          (9, "dialog"), (10, "table")])
         self.assertIn("placeholder no es un nombre", str(findings[0]))
         self.assertIn("un icono o un pomo no es un nombre", str(findings[3]))
         self.assertIn("se anuncia sin título", str(findings[4]))
+        self.assertIn("lista «tabla» a secas", str(findings[5]))
 
     def test_cli_scans_html_and_components_but_not_specs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -64,7 +70,7 @@ class FieldsTest(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 code = main(["fields", "--templates", tmp])
             self.assertEqual(code, 1)
-            self.assertIn("sin nombre accesible: 10", out.getvalue())
+            self.assertIn("sin nombre accesible: 12", out.getvalue())
             (root / "a.component.html").write_text(NAMED, encoding="utf-8")
             (root / "b.component.ts").write_text(NAMED, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):

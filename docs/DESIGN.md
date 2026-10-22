@@ -183,7 +183,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   (U-54; `audit.mjs` lo vigila con `a11y-name` y `a11y-describe`, y `make a11y-check` corre
   `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55). Lo mismo vale
   para los botones sin texto (icono, pomo de un interruptor) y para todo `role="dialog"`: nombre por
-  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56).
+  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56). Toda **tabla** lleva nombre
+  (`aria-label` con el rótulo de su pestaña o sección, o `caption`): el lector las lista por él (U-71).
+- **Enlaces repetidos** (2.4.4): cuando el mismo texto de enlace apunta a destinos distintos en una
+  lista («Ver hilos», «Publicar» por cada foro), `aria-label` empieza por el texto visible y añade
+  el destino («Ver hilos de Ansiedad»). No hace falta si la frase que lo contiene ya da el contexto
+  («nube_tinta respondió en {hilo}» en Novedades) (U-71).
 - **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va

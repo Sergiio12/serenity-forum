@@ -395,7 +395,7 @@
       @if (page.items.length === 0) {
         <div class="empty-state"><span class="empty-icon"><app-icon name="lock" [size]="20" /></span><p>{{ 'No hay sanciones registradas.' | t }}</p></div>
       } @else {
-      <table class="log-table console-table">
+      <table class="log-table console-table" [attr.aria-label]="'Sanciones' | t">
         <thead>
           <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Emitida por' | t }}</th><th>{{ 'Restante' | t }}</th><th>{{ 'Estado' | t }}</th><th></th></tr>
         </thead>
@@ -449,7 +449,7 @@
 @if (activeTab() === 'bans' && warnings().length > 0) {
   <section class="warn-panel">
     <h3><app-icon name="warn" [size]="14" /> {{ 'Últimos avisos ({n})' | t: { n: warnings().length } }}</h3>
-    <table class="data-table console-table">
+    <table class="data-table console-table" [attr.aria-label]="'Últimos avisos' | t">
       <thead>
         <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Puntos' | t }}</th><th>{{ 'Por' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
       </thead>
@@ -601,7 +601,7 @@
       @if (list.length === 0) {
         <div class="empty-state"><p>{{ 'No hay miembros aislados.' | t }}</p></div>
       }
-      <table class="log-table console-table">
+      <table class="log-table console-table" [attr.aria-label]="'Aislamientos' | t">
         <thead>
           <tr><th>{{ 'Miembro aislado' | t }}</th><th>{{ 'No puede interactuar con' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Emitido por' | t }}</th><th></th></tr>
         </thead>
@@ -661,7 +661,7 @@
           </button>
         }
       </div>
-      <table class="log-table console-table">
+      <table class="log-table console-table" [attr.aria-label]="'Registro||bitácora' | t">
         <thead>
           <tr><th>{{ 'Acción' | t }}</th><th>{{ 'Objetivo' | t }}</th><th>{{ 'Detalle' | t }}</th><th>{{ 'Moderador' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
         </thead>
