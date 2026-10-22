@@ -148,6 +148,30 @@ describe('ProfileComponent', () => {
     expect(component.birthdayLabel()).toBe('');
   });
 
+  it('un fallo del servidor no es «no encontrado»: aviso con «Reintentar» que repite la carga (U-72)', () => {
+    const errors: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
+    fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.notFound()).toBe(false);
+    expect(component.failed()).toBe(true);
+    expect(errors).toEqual(['No pudimos cargar el perfil.']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-load-error h1')?.textContent).toContain('No pudimos cargar el perfil');
+    expect(el.textContent).not.toContain('Miembro no encontrado');
+
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.failed()).toBe(false);
+    http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+  });
+
   it('shows the not-found state when the member does not exist', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();

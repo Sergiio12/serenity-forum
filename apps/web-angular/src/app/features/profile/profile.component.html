@@ -3,6 +3,8 @@
     <h1>{{ 'Miembro no encontrado' | t }}</h1>
     <p>{{ 'Puede que haya cambiado de apodo o que la comunidad le haya dicho adiós.' | t }}</p>
   </div>
+} @else if (failed()) {
+  <app-load-error [level]="1" [title]="'No pudimos cargar el perfil' | t" (retry)="retry()" />
 } @else {
   @if (profile(); as p) {
   <app-breadcrumbs [items]="[{ label: ('Miembros' | t), link: '/miembros' }, { label: p.member.username }]" />

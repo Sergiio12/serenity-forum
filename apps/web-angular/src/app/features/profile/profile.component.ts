@@ -28,7 +28,8 @@ import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
 import { shortDate, xenDate } from './profile-format';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { problemMessage } from '../../core/problem-detail';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
@@ -51,6 +52,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   selector: 'app-profile',
   standalone: true,
   imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+    LoadErrorComponent,
     MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
     StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +77,9 @@ export class ProfileComponent implements OnInit {
 
   readonly profile = signal<MemberProfile | null>(null);
   readonly notFound = signal(false);
+  /** The profile did not arrive for a reason other than «no such member». */
+  readonly failed = signal(false);
+  private lastUsername = '';
   readonly isOwnProfile = signal(false);
 
   readonly tab = signal<ProfileTab>('muro');
@@ -677,7 +682,16 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  /** Repeats the load that failed (network, server). */
+  retry(): void {
+    if (this.lastUsername) {
+      this.reload(this.lastUsername);
+    }
+  }
+
   private reload(username: string): void {
+    this.lastUsername = username;
+    this.failed.set(false);
     this.api.member(username).subscribe({
       next: (profile) => {
         this.profile.set(profile);
@@ -687,7 +701,16 @@ export class ProfileComponent implements OnInit {
           profile.bio ?? `${profile.member.username}, miembro de la comunidad Serenity.`,
           'profile');
       },
-      error: () => this.notFound.set(true),
+      error: (error) => {
+        const status = problemStatus(error);
+        if (status === 404 || status === 410) {
+          this.notFound.set(true);
+          this.title.setTitle(this.i18n.t('Miembro no encontrado') + ' — Serenity');
+          return;
+        }
+        this.failed.set(true);
+        this.toast.error(problemMessage(error, this.i18n.t('No pudimos cargar el perfil.')));
+      },
     });
     this.api.followers(username).subscribe({
       next: (list) => this.followersPreview.set(list.slice(0, 9)),

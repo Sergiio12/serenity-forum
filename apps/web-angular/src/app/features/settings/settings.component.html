@@ -396,5 +396,7 @@
         }
       </section>
     </div>
+  } @else if (auth.isAuthenticated()) {
+    <app-load-error [title]="'No pudimos cargar tus ajustes' | t" (retry)="loadSettings()" />
   }
 }

@@ -405,6 +405,8 @@
         </div>
       </div>
     }
+  } @else if (failed()) {
+    <app-load-error [level]="1" [title]="'No pudimos cargar el hilo' | t" (retry)="retry()" />
   } @else {
     <div class="empty-state">
       <h1>{{ 'Hilo no encontrado' | t }}</h1>

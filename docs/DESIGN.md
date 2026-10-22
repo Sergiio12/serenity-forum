@@ -189,6 +189,11 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   lista («Ver hilos», «Publicar» por cada foro), `aria-label` empieza por el texto visible y añade
   el destino («Ver hilos de Ansiedad»). No hace falta si la frase que lo contiene ya da el contexto
   («nube_tinta respondió en {hilo}» en Novedades) (U-71).
+- **Carga fallida ≠ no encontrado**: un 404/410 muestra el estado «no encontrado» de la página (con
+  su título); cualquier otro fallo de una carga esencial (red, 5xx) muestra `app-load-error` en el
+  sitio de lo que no llegó —título traducido («No pudimos cargar el hilo»), pista y «Reintentar» que
+  repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
+  (U-72).
 - **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va

@@ -45,7 +45,8 @@ import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
 import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { problemMessage } from '../../core/problem-detail';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
 import { ReactorsDialogComponent } from './reactors-dialog.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
@@ -80,7 +81,7 @@ const REPLY_MAX_LENGTH = 20000;
   imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
-    KeepOnScreenDirective, ReturnFocusDirective,
+    KeepOnScreenDirective, ReturnFocusDirective, LoadErrorComponent,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -127,6 +128,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  /** The last load failed for a reason other than «no such thread»: offer a retry. */
+  readonly failed = signal(false);
+  private lastRef: number | string | null = null;
   readonly replyBox = signal('');
 
   /** New reply marked as sensitive (collapsed behind a warning). */
@@ -858,8 +862,17 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.thread.set(withPostReplaced(current, updated));
   }
 
+  /** Repeats the load that failed (network, server), same thread and page. */
+  retry(): void {
+    if (this.lastRef !== null) {
+      this.load(this.lastRef, this.currentPage());
+    }
+  }
+
   private load(ref: number | string, page: number): void {
     this.loading.set(true);
+    this.failed.set(false);
+    this.lastRef = ref;
     this.currentPage.set(page);
     this.api.thread(ref, page).subscribe({
       next: (thread) => {
@@ -883,9 +896,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
         }
         this.scrollToHash();
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('Hilo no encontrado.'));
+        const status = problemStatus(error);
+        if (status === 404 || status === 410) {
+          // The page itself says «Hilo no encontrado»; no toast on top.
+          this.title.setTitle(this.i18n.t('Hilo no encontrado') + ' — Serenity');
+          return;
+        }
+        this.failed.set(true);
+        this.toast.error(problemMessage(error, this.i18n.t('No pudimos cargar el hilo.')));
       },
     });
   }

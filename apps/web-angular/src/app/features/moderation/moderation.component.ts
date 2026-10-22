@@ -16,6 +16,7 @@ import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, Mode
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -77,7 +78,7 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
+  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
     SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,6 +117,8 @@ export class ModerationComponent {
   readonly canDeleteContent = computed(() => this.auth.canModerateContent());
 
   readonly activeTab = signal<BanTab>('overview');
+  /** Lists whose last load failed (network, server): the tab shows «Reintentar» instead of staying blank. */
+  readonly failed = signal<Readonly<Record<string, boolean>>>({});
 
   /** Anti-spam quarantine queue (first posts of new accounts). */
   readonly quarantine = signal<QuarantinedPost[]>([]);
@@ -277,6 +280,10 @@ export class ModerationComponent {
     });
   }
 
+  private markFailed(list: string, failed: boolean): void {
+    this.failed.update((current) => (current[list] === failed ? current : { ...current, [list]: failed }));
+  }
+
   /** Shows a tab and loads what it lists; the address bar is not touched. */
   private openTab(tab: BanTab): void {
     this.activeTab.set(tab);
@@ -324,9 +331,13 @@ export class ModerationComponent {
   }
 
   loadQuarantine(): void {
+    this.markFailed('quarantine', false);
     this.api.quarantineQueue().subscribe({
       next: (items) => this.quarantine.set(items),
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.'))),
+      error: (error) => {
+        this.markFailed('quarantine', true);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.')));
+      },
     });
   }
 
@@ -369,6 +380,7 @@ export class ModerationComponent {
 
   loadReports(): void {
     this.loading.set(true);
+    this.markFailed('reports', false);
     // A new page or filter means a new queue: nothing stays selected.
     this.clearSelection();
     this.moderationApi.reports(this.filter(), this.reportPage()).subscribe({
@@ -379,6 +391,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('reports', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los reportes.')));
       },
     });
@@ -557,6 +570,7 @@ export class ModerationComponent {
 
   loadLog(): void {
     this.loading.set(true);
+    this.markFailed('log', false);
     this.moderationApi.moderationLog(this.logPage(), 15, this.logAction() || undefined,
       this.logModerator().trim() || undefined).subscribe({
       next: (page) => {
@@ -565,6 +579,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('log', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de auditoría.')));
       },
     });
@@ -606,6 +621,7 @@ export class ModerationComponent {
 
   loadBans(): void {
     this.loading.set(true);
+    this.markFailed('bans', false);
     this.moderationApi.bans(this.banFilter(), this.banPage()).subscribe({
       next: (page) => {
         this.bans.set(page);
@@ -614,6 +630,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('bans', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de sanciones.')));
       },
     });
@@ -640,6 +657,7 @@ export class ModerationComponent {
 
   loadAppeals(): void {
     this.loading.set(true);
+    this.markFailed('appeals', false);
     this.moderationApi.appeals(this.appealFilter(), this.appealPage()).subscribe({
       next: (page) => {
         this.appeals.set(page);
@@ -648,6 +666,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('appeals', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las apelaciones.')));
       },
     });
@@ -661,6 +680,7 @@ export class ModerationComponent {
 
   loadIsolations(): void {
     this.loading.set(true);
+    this.markFailed('isolations', false);
     this.moderationApi.allIsolations().subscribe({
       next: (list) => {
         this.isolations.set(list);
@@ -669,6 +689,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('isolations', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los aislamientos.')));
       },
     });

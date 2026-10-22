@@ -753,7 +753,6 @@
   "Hilo eliminado": "Thread deleted",
   "Hilo movido": "Thread moved",
   "Hilo no encontrado": "Thread not found",
-  "Hilo no encontrado.": "Thread not found.",
   "Hilo pendiente de revisión: solo lo veis su autor y el equipo hasta que se apruebe su primer mensaje, y hasta entonces no admite respuestas.": "Thread pending review: only its author and the team can see it until its first post is approved, and it does not accept replies until then.",
   "Hilo renombrado": "Thread renamed",
   "Hilo restaurado": "Thread restored",
@@ -2095,5 +2094,16 @@
   "Recurso": "Resource",
   "Últimos avisos": "Latest warnings",
   "Ver hilos de {forum}": "View threads in {forum}",
-  "Publicar en {forum}": "Post in {forum}"
+  "Publicar en {forum}": "Post in {forum}",
+  "No pudimos cargar el hilo": "We could not load the thread",
+  "No pudimos cargar el hilo.": "We could not load the thread.",
+  "No pudimos cargar el perfil": "We could not load the profile",
+  "No pudimos cargar el perfil.": "We could not load the profile.",
+  "No pudimos cargar tus ajustes": "We could not load your settings",
+  "No pudimos cargar la cola de cuarentena": "We could not load the quarantine queue",
+  "No pudimos cargar las denuncias": "We could not load the reports",
+  "No pudimos cargar las sanciones": "We could not load the sanctions",
+  "No pudimos cargar las apelaciones": "We could not load the appeals",
+  "No pudimos cargar los aislamientos": "We could not load the isolations",
+  "No pudimos cargar el registro": "We could not load the log"
 }

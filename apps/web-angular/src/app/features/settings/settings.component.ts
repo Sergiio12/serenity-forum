@@ -14,6 +14,7 @@ import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { problemMessage } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { MemberCard, exportSections } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -59,7 +60,7 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
+  imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent, LoadErrorComponent,
     AccountDeletionComponent, EmailDigestComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
@@ -173,6 +174,18 @@ export class SettingsComponent implements OnInit {
     }
     this.reloadIgnored();
     this.push.initialize();
+    this.loadSettings();
+    const self = this.auth.user();
+    this.bio.set(self?.bio ?? '');
+    this.location.set(self?.location ?? '');
+    this.signature.set(self?.signature ?? '');
+    this.birthDate.set(self?.birthDate ?? '');
+    this.gender.set(self?.gender ?? '');
+  }
+
+  /** First load and «Reintentar» after a failed one. */
+  loadSettings(): void {
+    this.loading.set(true);
     this.api.mySettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
@@ -183,12 +196,6 @@ export class SettingsComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    const self = this.auth.user();
-    this.bio.set(self?.bio ?? '');
-    this.location.set(self?.location ?? '');
-    this.signature.set(self?.signature ?? '');
-    this.birthDate.set(self?.birthDate ?? '');
-    this.gender.set(self?.gender ?? '');
   }
 
   selectTab(tab: SettingsTab): void {

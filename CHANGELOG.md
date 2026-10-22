@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.144.0] — 2026-10-22
+
+### Añadido
+
+- **Un fallo de red o del servidor se distingue de «no encontrado» y se puede reintentar** (U-72):
+  `app-load-error` («No pudimos cargar el hilo», pista y «Reintentar» que repite la petición) en el
+  hilo, el perfil, Ajustes y las seis pestañas de Moderación que solo avisaban; el hilo y el perfil
+  reservan «no encontrado» para 404/410. El anuncio de ruta lee una vez el título que llegue tarde
+  (API lenta) en los tres segundos siguientes.
+
 ## [2.143.1] — 2026-10-22
 
 ### Corregido

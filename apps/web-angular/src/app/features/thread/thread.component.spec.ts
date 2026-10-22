@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
 import { ThreadComponent } from './thread.component';
 
@@ -101,6 +102,32 @@ describe('ThreadComponent', () => {
   afterEach(() => {
     http.verify();
     window.location.hash = '';
+  });
+
+  it('un 503 del hilo muestra «No pudimos cargar el hilo» con «Reintentar»; un 404, «Hilo no encontrado» sin aviso (U-72)', () => {
+    const errors: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/threads/7?page=0&size=15').flush('caído', { status: 503, statusText: 'Service Unavailable' });
+    http.match((req) => req.url.includes('/similar')).forEach((req) => req.flush([]));
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.failed()).toBe(true);
+    expect(el.querySelector('app-load-error h1')?.textContent).toContain('No pudimos cargar el hilo');
+    expect(el.textContent).not.toContain('Hilo no encontrado');
+    expect(errors).toEqual(['No pudimos cargar el hilo.']);
+
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/threads/7?page=0&size=15').flush('no existe', { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(component.failed()).toBe(false);
+    expect(el.querySelector('app-load-error')).toBeNull();
+    expect(el.textContent).toContain('Hilo no encontrado');
+    expect(errors).toHaveLength(1);
+    http.match(() => true).forEach((req) => req.flush([]));
   });
 
   const create = (): ThreadComponent => {

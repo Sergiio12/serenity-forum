@@ -42,6 +42,33 @@ describe('RouteFocusService — foco y anuncio al cambiar de página', () => {
     expect(service.announcement()).toBe('B — Serenity');
   });
 
+  it('un título que llega tarde (la API tardó) se lee una vez más; después deja de vigilarse (U-72)', async () => {
+    await router.navigateByUrl('/a');
+    await router.navigateByUrl('/b');
+    jest.advanceTimersByTime(500);
+    expect(service.announcement()).toBe('B — Serenity');
+
+    document.title = 'Respirar antes de dormir — Serenity';
+    await Promise.resolve(); // MutationObserver callbacks run as microtasks
+    jest.advanceTimersByTime(1);
+    expect(service.announcement()).toBe('Respirar antes de dormir — Serenity');
+
+    document.title = 'Otro cambio — Serenity';
+    await Promise.resolve();
+    jest.advanceTimersByTime(1);
+    expect(service.announcement()).toBe('Respirar antes de dormir — Serenity');
+  });
+
+  it('pasados tres segundos el título ya no se vuelve a leer', async () => {
+    await router.navigateByUrl('/a');
+    await router.navigateByUrl('/b');
+    jest.advanceTimersByTime(3500);
+    document.title = 'Tarde — Serenity';
+    await Promise.resolve();
+    jest.advanceTimersByTime(1);
+    expect(service.announcement()).toBe('B — Serenity');
+  });
+
   it('cambiar solo la consulta o el ancla no mueve el foco (pestañas, páginas, anclas)', async () => {
     await router.navigateByUrl('/a');
     await router.navigateByUrl('/b');

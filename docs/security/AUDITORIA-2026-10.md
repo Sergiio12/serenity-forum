@@ -999,6 +999,18 @@ dependencias; la regla nueva de `tools/a11y-audit` es análisis estático. `npm 
 | Id | Nivel | Hallazgo | Estado |
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
+## Quincuagésima cuarta pasada (2026-10-22, v2.144.0): estados de carga fallida
+
+Alcance: `app-load-error` interpola el título por `{{ }}` (texto, sin HTML) y el aviso lleva el
+`title` del *problem detail* por `problemMessage` (texto); «Reintentar» repite solo `GET`
+idempotentes ya autorizados por la sesión; distinguir 404/410 de 5xx no revela nada que la respuesta
+no diera ya (el 404 de un hilo oculto para quien no es equipo sigue siendo 404, B-78). El
+`MutationObserver` de `RouteFocusService` solo lee `document.title` y se desconecta a los 3 s. Sin
+API, sin dependencias. `npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
 
 ## Pendiente que deja esta auditoría
 

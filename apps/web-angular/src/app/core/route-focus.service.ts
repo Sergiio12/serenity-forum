@@ -4,6 +4,8 @@ import { filter } from 'rxjs';
 
 /** How long a page gets to put its own title (the thread, the member) before the generic one is read. */
 const TITLE_SETTLE_MS = 400;
+/** After that, a title that still changes (slow API: «Hilo» becomes the real title) is read once more. */
+const TITLE_WATCH_MS = 3000;
 
 /**
  * Qué pasa con el foco y con el lector de pantalla al cambiar de página dentro
@@ -16,7 +18,8 @@ const TITLE_SETTLE_MS = 400;
  * sin desplazar: el desplazamiento lo decide el router) y el título de la
  * página se escribe en una región viva cortés. Los componentes que enfocan algo
  * más concreto al cargar (un campo, el mensaje de un ancla) lo hacen después y
- * ganan.
+ * ganan. Si el título cambia poco después de leerse —la API tardó y «Hilo»
+ * pasa a ser el título real— se lee una vez más y se deja de vigilar.
  */
 @Injectable({ providedIn: 'root' })
 export class RouteFocusService {
@@ -29,6 +32,8 @@ export class RouteFocusService {
 
   private lastPath: string | null = null;
   private pendingTitle: ReturnType<typeof setTimeout> | null = null;
+  private titleWatch: MutationObserver | null = null;
+  private titleWatchEnd: ReturnType<typeof setTimeout> | null = null;
 
   start(): void {
     this.router.events
@@ -70,12 +75,43 @@ export class RouteFocusService {
     if (this.pendingTitle !== null) {
       clearTimeout(this.pendingTitle);
     }
+    this.stopWatchingTitle();
     this.pendingTitle = setTimeout(() => {
       this.pendingTitle = null;
-      const title = this.document.title;
-      // The same title twice would not be re-read: clear it first.
-      this.announcement.set('');
-      setTimeout(() => this.announcement.set(title), 0);
+      this.announce(this.document.title);
+      this.watchTitle(this.document.title);
     }, TITLE_SETTLE_MS);
+  }
+
+  private announce(title: string): void {
+    // The same title twice would not be re-read: clear it first.
+    this.announcement.set('');
+    setTimeout(() => this.announcement.set(title), 0);
+  }
+
+  /** Reads a late title once (the page named itself after the API answered), then stops. */
+  private watchTitle(announced: string): void {
+    const head = this.document.head;
+    if (!head || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    this.titleWatch = new MutationObserver(() => {
+      const title = this.document.title;
+      if (title !== announced) {
+        this.stopWatchingTitle();
+        this.announce(title);
+      }
+    });
+    this.titleWatch.observe(head, { subtree: true, childList: true, characterData: true });
+    this.titleWatchEnd = setTimeout(() => this.stopWatchingTitle(), TITLE_WATCH_MS);
+  }
+
+  private stopWatchingTitle(): void {
+    this.titleWatch?.disconnect();
+    this.titleWatch = null;
+    if (this.titleWatchEnd !== null) {
+      clearTimeout(this.titleWatchEnd);
+      this.titleWatchEnd = null;
+    }
   }
 }
