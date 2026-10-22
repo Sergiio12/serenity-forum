@@ -8,13 +8,13 @@ import { tk } from './core/i18n/i18n.service';
  * in Spanish; `PageTitleStrategy` translates it and appends « — Serenity».
  */
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent), title: tk('Foro') },
+  { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent), title: tk('Foro'), data: { preload: true } },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent), title: tk('Entrar') },
   { path: 'register', loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent), title: tk('Registro') },
   { path: 'novedades', loadComponent: () => import('./features/whats-new/whats-new.component').then((m) => m.WhatsNewComponent), title: tk('Novedades') },
   { path: 'calendario', loadComponent: () => import('./features/events/events.component').then((m) => m.EventsComponent), title: tk('Calendario') },
   { path: 'miembros', loadComponent: () => import('./features/members/members.component').then((m) => m.MembersComponent), title: tk('Miembros') },
-  { path: 'miembros/:username', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent), title: tk('Perfil') },
+  { path: 'miembros/:username', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent), title: tk('Perfil'), data: { preload: true } },
   { path: 'trofeos', loadComponent: () => import('./features/trophies/trophies.component').then((m) => m.TrophiesComponent), title: tk('Trofeos') },
   { path: 'moderacion', canActivate: [staffGuard], loadComponent: () => import('./features/moderation/moderation.component').then((m) => m.ModerationComponent), title: tk('Moderación') },
   { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent), title: tk('Administración') },
@@ -39,7 +39,7 @@ export const routes: Routes = [
   { path: 'c/:slug/recursos/:id', loadComponent: () => import('./features/resources/resources.component').then((m) => m.ResourcesComponent), title: tk('Recurso') },
   { path: 'c/:slug/recursos', loadComponent: () => import('./features/resources/resources.component').then((m) => m.ResourcesComponent), title: tk('Recursos del foro') },
   { path: 'c/:slug/nuevo', canActivate: [authGuard], loadComponent: () => import('./features/thread-editor/new-thread.component').then((m) => m.NewThreadComponent), title: tk('Nuevo hilo') },
-  { path: 'c/:slug', loadComponent: () => import('./features/category/category.component').then((m) => m.CategoryComponent), title: tk('Foro') },
-  { path: 't/:id', loadComponent: () => import('./features/thread/thread.component').then((m) => m.ThreadComponent), title: tk('Hilo') },
+  { path: 'c/:slug', loadComponent: () => import('./features/category/category.component').then((m) => m.CategoryComponent), title: tk('Foro'), data: { preload: true } },
+  { path: 't/:id', loadComponent: () => import('./features/thread/thread.component').then((m) => m.ThreadComponent), title: tk('Hilo'), data: { preload: true } },
   { path: '**', loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent), title: tk('Página no encontrada') },
 ];

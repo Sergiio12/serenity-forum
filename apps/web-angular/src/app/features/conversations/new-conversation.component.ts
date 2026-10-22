@@ -48,8 +48,11 @@ export class NewConversationComponent implements OnInit {
   ngOnInit(): void {
     // The sender is not a possible recipient: the directory leaves them out.
     const me = this.auth.user()?.username;
-    this.api.members(0, 50, 'points').subscribe((page) =>
-      this.directory.set(page.items.filter((member) => member.username !== me)));
+    this.api.members(0, 50, 'points').subscribe({
+      next: (page) => this.directory.set(page.items.filter((member) => member.username !== me)),
+      // The datalist only suggests names; typing one still works without it.
+      error: () => this.directory.set([]),
+    });
     const to = this.route.snapshot.queryParamMap.get('to');
     if (to) {
       this.recipients.set(to);

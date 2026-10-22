@@ -132,6 +132,27 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     expect(component.failed().structure).toBe(false);
   });
 
+  it('sin la configuración actual no hay formulario que guardar: aviso con «Reintentar» (U-73)', () => {
+    failing.add('site');
+    const component = boot();
+    component.selectTab('settings');
+    fixture.detectChanges();
+
+    expect(component.failed().site).toBe(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-load-error')?.textContent).toContain('No pudimos cargar la configuración del foro');
+    expect(el.querySelector('.site-config input')).toBeNull();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Guardar configuración'))).toBe(false);
+
+    failing.delete('site');
+    calls = [];
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(calls).toEqual(['site']);
+    expect(component.failed().site).toBe(false);
+    expect(el.querySelector('.site-config input')).not.toBeNull();
+  });
+
   it('invitaciones y registro fallan por separado y cada bloque reintenta solo lo suyo', () => {
     failing.add('invites');
     failing.add('auditLog');

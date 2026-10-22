@@ -31,6 +31,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { saveTextFile } from '../../shared/download';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
 import { ManagedTagsComponent } from './managed-tags.component';
@@ -56,10 +57,10 @@ interface SanctionDraft {
  * empty: an empty member table and a member table that never arrived are
  * different things for the administrator.
  */
-export type AdminSection = 'members' | 'structure' | 'invites' | 'audit';
+export type AdminSection = 'members' | 'structure' | 'invites' | 'audit' | 'site';
 
 const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
-  members: false, structure: false, invites: false, audit: false,
+  members: false, structure: false, invites: false, audit: false, site: false,
 };
 
 /**
@@ -85,7 +86,7 @@ export const ADMIN_TABS = [
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
     AppIconComponent, RelativeTimePipe, FocusOnShowDirective, ReturnFocusDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
-    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, TPipe],
+    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, LoadErrorComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -382,6 +383,7 @@ export class AdminComponent {
 
   /** Loads the public board configuration into the editable draft. */
   loadSiteConfig(): void {
+    this.markFailed('site', false);
     this.api.site().subscribe({
       next: (config) => {
         this.siteConfig.set(config);
@@ -392,7 +394,11 @@ export class AdminComponent {
         this.siteRegistrationOpen.set(config.registrationOpen);
         this.siteAccessMode.set(config.accessMode);
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la configuración del foro.'))),
+      error: (error) => {
+        // Without the current values the form must not show: saving it would blank the board.
+        this.markFailed('site', true);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la configuración del foro.')));
+      },
     });
   }
 

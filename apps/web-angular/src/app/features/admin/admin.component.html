@@ -605,6 +605,13 @@
     <h2 class="panel-title"><app-icon name="gear" [size]="15" /> {{ 'Configuración del foro' | t }}</h2>
     <p class="panel-hint">{{ 'La configuración se aplica al instante: identidad del foro, registro y normas de la comunidad.' | t }}</p>
 
+    @if (failed().site) {
+      <app-load-error [title]="'No pudimos cargar la configuración del foro' | t"
+                      [hint]="'Sin los valores actuales no se puede editar: guardar dejaría el foro en blanco.' | t"
+                      (retry)="loadSiteConfig()" />
+    } @else if (!siteConfig()) {
+      <div class="loading">{{ 'Cargando…' | t }}</div>
+    } @else {
     <div class="config-block">
       <h3>{{ 'Identidad' | t }}</h3>
       <div class="config-grid">
@@ -654,6 +661,7 @@
         {{ savingSite() ? ('Guardando…' | t) : ('Guardar configuración' | t) }}
       </button>
     </div>
+    }
 
     <app-digest-run />
     <app-search-reindex />

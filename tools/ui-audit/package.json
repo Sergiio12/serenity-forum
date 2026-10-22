@@ -10,7 +10,8 @@
     "shots": "node shots.mjs",
     "brand": "node brand.mjs",
     "snapshots": "node snapshots.mjs",
-    "states": "node states.mjs"
+    "states": "node states.mjs",
+    "outages": "node outages.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^153.0.0",

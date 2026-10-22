@@ -358,7 +358,10 @@
 </footer>
 
 @if (sanction(); as activeSanction) {
-  <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+  <!-- Only sanctioned accounts see the gate: its code is fetched the first time one does (U-73). -->
+  @defer (when activeSanction) {
+    <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+  }
 }
 
 <app-feedback-outlet />

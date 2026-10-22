@@ -193,7 +193,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   su título); cualquier otro fallo de una carga esencial (red, 5xx) muestra `app-load-error` en el
   sitio de lo que no llegó —título traducido («No pudimos cargar el hilo»), pista y «Reintentar» que
   repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
-  (U-72).
+  (U-72). `make ui-outages` lo comprueba ruta a ruta. Un **formulario que edita valores existentes**
+  (configuración del foro) no se muestra hasta tenerlos: guardarlo a ciegas los borraría (U-73).
+- **Precarga medida, no por defecto**: solo las rutas del camino de lectura (`data.preload`: portada,
+  foro, hilo, perfil) se descargan en un rato libre del navegador, y nunca con ahorro de datos, 2G o
+  `prefers-reduced-data`; lo que solo ve una parte de la gente (puerta de sanción) va en `@defer`.
+  Antes de partir un trozo, medir en producción con gzip: en desarrollo los tamaños engañan (U-73).
 - **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va

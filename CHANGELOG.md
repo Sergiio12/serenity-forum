@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.145.0] — 2026-10-22
+
+### Añadido
+
+- **El primer salto entre portada, foro, hilo y perfil ya no espera a su código** (U-73):
+  `IdlePreloadStrategy` descarga esas rutas en un rato libre del navegador, nunca con ahorro de
+  datos, 2G o `prefers-reduced-data`. La puerta de sanción solo se descarga a quien la ve
+  (`@defer`). `make ui-outages` recorre cada ruta con la API en 503 y exige «Reintentar».
+
+### Corregido
+
+- **La configuración del foro no se edita a ciegas** (U-73): si no llegan los valores actuales se
+  muestra el aviso con «Reintentar» en vez de un formulario vacío que, guardado, habría dejado el
+  foro en blanco. Nueva conversación trata el fallo del directorio de apodos.
+
 ## [2.144.0] — 2026-10-22
 
 ### Añadido

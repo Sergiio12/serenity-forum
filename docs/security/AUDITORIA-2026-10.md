@@ -1011,6 +1011,19 @@ API, sin dependencias. `npm audit --omit=dev` 0 (última lectura válida). Sin h
 | Id | Nivel | Hallazgo | Estado |
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
+## Quincuagésima quinta pasada (2026-10-22, v2.145.0): precarga y formularios a ciegas
+
+Alcance: la precarga solo adelanta trozos estáticos de la propia SPA (mismo origen, sin datos) y
+respeta la preferencia de ahorro de datos; `@defer` no cambia quién ve la puerta de sanción (la
+decide `GET /api/me/sanction`, y la API sigue bloqueando a la cuenta). **Hallazgo corregido**: la
+pestaña Configuración del foro pintaba el formulario vacío si `GET /api/site` fallaba; un «Guardar»
+en ese estado habría escrito nombre, lema, normas y modo de acceso en blanco (integridad de datos,
+no confidencialidad; requiere ser administrador y una caída simultánea). Ahora sin valores no hay
+formulario. `npm audit --omit=dev` 0 (última lectura válida).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-47 | MEDIO | Configuración del foro editable con los campos vacíos tras fallar su carga: un guardado dejaba el foro en blanco. | corregido (v2.145.0, `app-load-error` en lugar del formulario; prueba en `admin-failures.spec`) |
 
 ## Pendiente que deja esta auditoría
 

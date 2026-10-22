@@ -1,7 +1,7 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
-  TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions,
+  TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling, withPreloading, withViewTransitions,
 } from '@angular/router';
 
 import { authInterceptor } from './core/auth.interceptor';
@@ -10,6 +10,7 @@ import { languageInterceptor } from './core/language.interceptor';
 import { routes } from './app.routes';
 import { I18nService } from './core/i18n/i18n.service';
 import { PageTitleStrategy } from './core/i18n/page-title.strategy';
+import { IdlePreloadStrategy } from './core/idle-preload.strategy';
 
 /** Root application configuration: routing + HTTP with the auth interceptor. */
 export const appConfig: ApplicationConfig = {
@@ -33,6 +34,10 @@ export const appConfig: ApplicationConfig = {
       // la soporta se navega como siempre; prefers-reduced-motion y el modo
       // calma lo reducen a 0 ms desde styles.scss. Sin transición en la carga.
       withViewTransitions({ skipInitialTransition: true }),
+      // Portada, foro, hilo y perfil se descargan en un rato libre del
+      // navegador (no con ahorro de datos ni en 2G): el primer salto entre
+      // ellas no espera a su trozo (U-73).
+      withPreloading(IdlePreloadStrategy),
     ),
     // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
     // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una

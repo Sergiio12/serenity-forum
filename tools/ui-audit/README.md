@@ -94,6 +94,17 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   selector de reacciones no se abría con ningún clic; en 2.141.5, que el menú «…»
   quedaba debajo del mensaje siguiente y que en móvil la navegación tapaba el
   menú de la cuenta.
+- `npm run outages -- [filtro]` — qué ve quien llega a cada página **cuando la
+  API no responde**: abre cada ruta navegando desde la portada (como un clic) con
+  todos los `GET /api/*` en 503 —salvo la sesión, que ya estaba en memoria— y
+  clasifica lo que queda en `<main>`: `retry` (hay «Reintentar»), `message` (lo
+  explica sin botón: formularios), `static` (no pidió nada), `notfound` (dice «no
+  encontrado» ante un fallo de servidor) y `silent` (falló y no dice nada). Los
+  sondeos de la cabecera y las peticiones accesorias de una página (`ACCESSORY`:
+  sugerencias de apodo, normas propias del foro en Ayuda) no cuentan como fallo
+  suyo. Falla con `notfound` o `silent` (`SERENITY_OUTAGES_ALLOW` para excepciones
+  justificadas; `SERENITY_OUTAGES_PAGES` para otras rutas). `make ui-outages`
+  (U-72/U-73).
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del
@@ -110,6 +121,7 @@ SERENITY_USER=admin npm run snapshots -- write     # antes de un cambio de estil
 SERENITY_USER=admin npm run snapshots -- check     # después; make ui-snapshots-write / -check hacen lo mismo
 SERENITY_USER=admin npm run states -- /admin       # contraste por estado de una ruta; make ui-states ROUTE=/admin
 make ui-states-phone                               # 390×667 con letra a 20 px: menús, fichas y diálogos caben o se desplazan
+SERENITY_USER=admin npm run outages                # cada ruta con la API en 503: «Reintentar», nunca «no encontrado» ni silencio; make ui-outages
 ```
 
 Las capturas dependen del estado de los datos (hilos leídos, avisos
