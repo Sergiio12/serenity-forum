@@ -4,7 +4,7 @@
     <p class="muted">
       {{ 'Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se oculta: aquí se decide quién se acerca a la persona y se deja constancia.' | t }}
     </p>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [disabled]="loading()">{{ 'Refrescar' | t }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()">{{ 'Refrescar' | t }}</button>
   </header>
 
   @if (overview(); as counters) {

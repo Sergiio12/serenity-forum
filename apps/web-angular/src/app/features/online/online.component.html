@@ -17,7 +17,7 @@
       <span class="muted updated" aria-live="polite">
         <app-icon name="clock" [size]="13" aria-hidden="true" /> {{ 'Actualizado {when}' | t: { when: (at | timeAgo) } }}
       </span>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="refresh()" [disabled]="refreshing()"
+      <button class="btn btn-ghost btn-sm" type="button" (click)="refresh()" [appBusy]="refreshing()"
               [attr.aria-label]="'Actualizar la lista de conectados' | t">
         <app-icon name="restore" [size]="14" aria-hidden="true" /> {{ refreshing() ? ('Actualizando…' | t) : ('Actualizar' | t) }}
       </button>

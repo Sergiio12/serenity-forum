@@ -11,6 +11,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { renderRichText } from '../rich-text';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../busy/busy.directive';
 
 /**
  * Modal listing the edit history of a message with a restore action per
@@ -19,7 +20,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-edit-history-dialog',
   standalone: true,
-  imports: [TPipe, AppIconComponent, AvatarComponent, RelativeTimePipe, FocusOnShowDirective],
+  imports: [BusyDirective, TPipe, AppIconComponent, AvatarComponent, RelativeTimePipe, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-history-dialog.component.html',
   styles: `

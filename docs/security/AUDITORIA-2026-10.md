@@ -1036,6 +1036,14 @@ clic tragado en captura (también el sintético del Enter) y por la guarda `send
 | Id | Nivel | Hallazgo | Estado |
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
+## Quincuagésima séptima pasada (2026-10-22, v2.147.0): diálogos que no esperaban
+
+Alcance: sonda de envíos duplicados sobre los diálogos de denuncia y aviso formal (hilo, muro,
+perfil) y revisión de los 48 botones de envío restantes de la SPA. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-48 | MEDIO | `app-report-dialog` y `app-warn-dialog` exponen `busy` pero ningún padre lo enlazaba: un doble Enter en «Enviar denuncia» produjo dos `POST /api/reports` (el servidor rechaza la segunda con 400 «ya denunciado», así que sin daño en datos), pero en «Emitir aviso» el servidor acepta avisos repetidos a propósito (el equipo puede avisar dos veces) y el doble envío habría sumado puntos dobles a un miembro sin que nadie lo decidiera. | corregido en cliente (`reportSending`/`warnSending` + guarda en el manejador; comprobado en vivo: 1 petición); el servidor no deduplica avisos adrede, queda documentado |
 
 ## Pendiente que deja esta auditoría
 

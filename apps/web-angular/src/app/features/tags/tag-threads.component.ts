@@ -18,6 +18,7 @@ import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * The threads wearing one tag: a focused listing like XenForo's tag pages.
@@ -25,7 +26,7 @@ import { IllustrationComponent } from '../../shared/illustration/illustration.co
 @Component({
   selector: 'app-tag-threads',
   standalone: true,
-  imports: [TPipe, RouterLink, AppIconComponent, BreadcrumbsComponent, RelativeTimePipe,
+  imports: [BusyDirective, TPipe, RouterLink, AppIconComponent, BreadcrumbsComponent, RelativeTimePipe,
     PrefixBadgeComponent, TagChipComponent, ThreadIconsComponent, PaginationComponent, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tag-threads.component.html',

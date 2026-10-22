@@ -92,7 +92,7 @@
               <app-icon name="edit" [size]="14" />
             </button>
             <button class="icon-button danger" type="button" (click)="remove(resource)"
-                    [disabled]="deleting() === resource.publicKey" [attr.aria-label]="'Retirar recurso' | t">
+                    [appBusy]="deleting() === resource.publicKey" [attr.aria-label]="'Retirar recurso' | t">
               <app-icon name="trash" [size]="14" />
             </button>
           </div>

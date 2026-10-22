@@ -24,7 +24,7 @@
           }
           <span class="spacer"></span>
           @if (canRestore()) {
-            <button class="btn btn-ghost btn-sm" type="button" [disabled]="restoringId() !== null"
+            <button class="btn btn-ghost btn-sm" type="button" [appBusy]="restoringId() === revision.id" [disabled]="restoringId() !== null && restoringId() !== revision.id"
                     (click)="restore(revision)">
               <app-icon name="restore" [size]="12" />
               {{ restoringId() === revision.id ? ('Restaurando…' | t) : ('Restaurar' | t) }}

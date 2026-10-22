@@ -33,7 +33,7 @@
       <input type="date" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
     </label>
     <button type="button" class="btn btn-ghost records-refresh" (click)="loadRecords(0)"
-            [disabled]="recordLoading()">
+            [appBusy]="recordLoading()">
       <app-icon name="rss" [size]="13" />
       {{ 'Actualizar' | t }}
     </button>

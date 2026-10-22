@@ -397,8 +397,13 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
   &.btn-sm { width: 28px; min-height: 28px; }
 }
 
-/* Busy state: label yields to the spinner (toggle [class.busy] while a
-   request is in flight; the button already disables itself). */
+/* Busy state ([appBusy]): the label yields to a spinner drawn in the
+   variant's own ink (--busy-ink), so a ghost button on a light panel keeps a
+   visible wheel. The button stays enabled: disabling it would drop the focus. */
+.btn { --busy-ink: var(--text-soft); }
+.btn-primary { --busy-ink: var(--on-accent); }
+.btn-danger { --busy-ink: var(--danger-text); }
+
 .btn.busy {
   color: transparent;
   pointer-events: none;
@@ -411,12 +416,18 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
     margin: auto;
     width: 15px;
     height: 15px;
-    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border: 2px solid color-mix(in srgb, var(--busy-ink) 45%, transparent);
     border-right-color: transparent;
     border-radius: 50%;
-    color: #fff;
     animation: spin 0.7s linear infinite;
   }
+}
+
+/* Row actions, icon buttons and links in flight: no room for a wheel, so
+   they dim like a disabled control while keeping the focus. */
+button.busy:not(.btn) {
+  opacity: 0.55;
+  cursor: progress;
 }
 
 .btn app-icon { color: currentColor; }

@@ -135,11 +135,11 @@
           </div>
           @if (auth.isStaff()) {
             <div class="event-actions">
-              <button class="icon-button" type="button" (click)="openEdit(event)" [disabled]="deleting() === event.publicKey"
+              <button class="icon-button" type="button" (click)="openEdit(event)" [appBusy]="deleting() === event.publicKey"
                       [attr.aria-label]="'Editar ' + event.title">
                 <app-icon name="edit" [size]="14" />
               </button>
-              <button class="icon-button danger" type="button" (click)="remove(event)" [disabled]="deleting() === event.publicKey"
+              <button class="icon-button danger" type="button" (click)="remove(event)" [appBusy]="deleting() === event.publicKey"
                       [attr.aria-label]="'Retirar ' + event.title">
                 <app-icon name="trash" [size]="14" />
               </button>

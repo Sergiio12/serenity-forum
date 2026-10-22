@@ -119,6 +119,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly newReplies = signal(false);
   /** Author being warned from the overflow menu (staff only). */
   readonly warningPost = signal<Post | null>(null);
+  /** A warning is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly warnSending = signal(false);
 
   /** The «prefijo y etiquetas» editor is open. */
   readonly decorateOpen = signal(false);
@@ -147,6 +149,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly editReasonBox = signal('');
   readonly sending = signal(false);
   readonly reportingPostId = signal<number | null>(null);
+  /** A report is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly reportSending = signal(false);
   protected readonly renderRichText = renderRichText;
   protected readonly medalsOf = medalsOf;
   protected readonly countOf = reactionCountOf;
@@ -335,12 +339,20 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!post) {
       return;
     }
+    if (this.warnSending()) {
+      return;
+    }
+    this.warnSending.set(true);
     this.moderationApi.warnUser(post.author.username, warning.reason, warning.points).subscribe({
       next: () => {
+        this.warnSending.set(false);
         this.warningPost.set(null);
-        this.toast.info(`Aviso enviado a ${post.author.username}.`);
+        this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: post.author.username }));
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.'))),
+      error: (error) => {
+        this.warnSending.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.')));
+      },
     });
   }
 
@@ -613,12 +625,20 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (postId === null) {
       return;
     }
+    if (this.reportSending()) {
+      return;
+    }
+    this.reportSending.set(true);
     this.api.createReport(postId, report.reason, report.category).subscribe({
       next: () => {
+        this.reportSending.set(false);
         this.reportingPostId.set(null);
         this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.'))),
+      error: (error) => {
+        this.reportSending.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.')));
+      },
     });
   }
 

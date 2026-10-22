@@ -33,6 +33,7 @@ import { NotificationStore } from '../../core/notification-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -79,7 +80,7 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
+  imports: [BusyDirective, NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
     SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, ModerationLogComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,7 +161,8 @@ export class ModerationComponent {
   /* Selección por lotes en la cola de denuncias */
   readonly selected = signal<ReadonlySet<number>>(new Set());
   readonly bulkNote = signal('');
-  readonly bulkBusy = signal(false);
+  /** Bulk action in flight (`RESOLVE` or `DISMISS`), or null. */
+  readonly bulkBusy = signal<BulkReportAction | null>(null);
 
   /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
   protected readonly now = signal(Date.now());
@@ -449,10 +451,10 @@ export class ModerationComponent {
     if (!ok) {
       return;
     }
-    this.bulkBusy.set(true);
+    this.bulkBusy.set(action);
     this.moderationApi.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
       next: (result) => {
-        this.bulkBusy.set(false);
+        this.bulkBusy.set(null);
         this.clearSelection();
         this.rowFocus.rememberFallback();
         this.loadReports();
@@ -465,7 +467,7 @@ export class ModerationComponent {
         }
       },
       error: (error) => {
-        this.bulkBusy.set(false);
+        this.bulkBusy.set(null);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cerrar el lote de denuncias.')));
       },
     });

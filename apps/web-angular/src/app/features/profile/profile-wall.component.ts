@@ -77,6 +77,8 @@ export class ProfileWallComponent implements OnChanges {
 
   /** Report dialog state for a wall post. */
   readonly reportingPostId = signal<number | null>(null);
+  /** A report is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly reportSending = signal(false);
 
   /** Wall posts whose comment list the reader expanded. */
   readonly expandedPosts = signal<Set<number>>(new Set());
@@ -226,12 +228,20 @@ export class ProfileWallComponent implements OnChanges {
     if (target === null) {
       return;
     }
+    if (this.reportSending()) {
+      return;
+    }
+    this.reportSending.set(true);
     this.api.createWallReport(target, report.reason, report.category).subscribe({
       next: () => {
+        this.reportSending.set(false);
         this.reportingPostId.set(null);
         this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo enviar la denuncia.')),
+      error: () => {
+        this.reportSending.set(false);
+        this.toast.error(this.i18n.t('No se pudo enviar la denuncia.'));
+      },
     });
   }
 

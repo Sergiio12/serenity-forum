@@ -17,7 +17,7 @@
       <span class="stat"><strong>{{ snapshot.activeBans }}</strong> {{ 'sanciones activas' | t }}</span>
       <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> {{ 'apelaciones' | t }}</span>
       <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="loadOverview()"
-              [disabled]="overviewLoading()" [title]="overviewAt() ? ('Actualizado {when}' | t: { when: overviewAt() | timeAgo }) : ('Actualizar' | t)">
+              [appBusy]="overviewLoading()" [title]="overviewAt() ? ('Actualizado {when}' | t: { when: overviewAt() | timeAgo }) : ('Actualizar' | t)">
         <app-icon name="restore" [size]="13" aria-hidden="true" />
         {{ overviewLoading() ? ('Actualizando…' | t) : ('Actualizar' | t) }}
       </button>
@@ -50,7 +50,7 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h3>{{ 'No pudimos cargar el resumen' | t }}</h3>
       <p>{{ 'Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [disabled]="overviewLoading()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [appBusy]="overviewLoading()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (!overview()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -231,11 +231,11 @@
              [attr.aria-label]="'Nota común para el lote (opcional)' | t"
              [attr.placeholder]="'Nota común para el lote (opcional)' | t"
              [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
-      <button class="btn btn-primary btn-sm" type="button" [disabled]="bulkBusy()"
+      <button class="btn btn-primary btn-sm" type="button" [appBusy]="bulkBusy() === 'RESOLVE'" [disabled]="bulkBusy() === 'DISMISS'"
               (click)="bulkClose('RESOLVE')">
         <app-icon name="check" [size]="13" /> {{ 'Resolver' | t }}
       </button>
-      <button class="btn btn-ghost btn-sm" type="button" [disabled]="bulkBusy()"
+      <button class="btn btn-ghost btn-sm" type="button" [appBusy]="bulkBusy() === 'DISMISS'" [disabled]="bulkBusy() === 'RESOLVE'"
               (click)="bulkClose('DISMISS')">
         <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
       </button>
@@ -346,7 +346,7 @@
             @if (report.postId && canDeleteContent()) {
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action danger" type="button"
-                      [disabled]="destroying() === report.id"
+                      [appBusy]="destroying() === report.id"
                       (click)="deleteReported(report)">
                 <app-icon name="trash" [size]="13" />
                 {{ destroying() === report.id ? ('Eliminando…' | t) : ('Eliminar mensaje' | t) }}
@@ -715,7 +715,7 @@
           }
         } @else {
           <button type="button" class="row-action"
-                  [disabled]="relatedLoading() === dossier.username"
+                  [appBusy]="relatedLoading() === dossier.username"
                     (click)="loadRelated(dossier.username)">
               <app-icon name="users" [size]="12" />
               {{ relatedLoading() === dossier.username ? ('Comprobando…' | t) : ('Comprobar cuentas relacionadas' | t) }}

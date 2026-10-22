@@ -30,6 +30,7 @@ import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
 import { LanguagePreferenceService } from '../../core/i18n/language-preference.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
@@ -60,7 +61,7 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent, LoadErrorComponent,
+  imports: [BusyDirective, TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent, LoadErrorComponent,
     AccountDeletionComponent, EmailDigestComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
@@ -146,6 +147,8 @@ export class SettingsComponent implements OnInit {
   readonly savingPassword = signal(false);
   readonly savingProfile = signal(false);
   readonly avatarSaving = signal(false);
+  /** The in-flight avatar operation is the removal (so only «Eliminar» spins). */
+  readonly avatarDeleting = signal(false);
   /** Upper bound of the birth-date picker: the API refuses future dates. */
   readonly today = new Date().toISOString().slice(0, 10);
   /** Latest birth date the API accepts: the community minimum age (ADR 0019), today minus sixteen years. */
@@ -325,9 +328,11 @@ export class SettingsComponent implements OnInit {
       return;
     }
     this.avatarSaving.set(true);
+    this.avatarDeleting.set(true);
     this.api.deleteAvatar().subscribe({
       next: () => {
         this.avatarSaving.set(false);
+        this.avatarDeleting.set(false);
         const current = this.auth.user();
         if (current) {
           this.auth.updateUser({ ...current, avatarUrl: null });
@@ -336,6 +341,7 @@ export class SettingsComponent implements OnInit {
       },
       error: (error) => {
         this.avatarSaving.set(false);
+        this.avatarDeleting.set(false);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el avatar.')));
       },
     });

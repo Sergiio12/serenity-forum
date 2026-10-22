@@ -73,13 +73,13 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                     {{ falsePositiveLabel(term) }}
                   </td>
                   <td><span class="row-actions">
-                    <button class="row-action" type="button" [disabled]="busyId() === term.id"
+                    <button class="row-action" type="button" [appBusy]="busyId() === term.id"
                             (click)="toggle(term)">
                       <app-icon [name]="term.enabled ? 'eye' : 'restore'" [size]="12" />
                       {{ term.enabled ? ('Pausar' | t) : ('Activar' | t) }}
                     </button>
                     <span class="row-sep" aria-hidden="true"></span>
-                    <button class="row-action danger" type="button" [disabled]="busyId() === term.id"
+                    <button class="row-action danger" type="button" [appBusy]="busyId() === term.id"
                             (click)="remove(term)">
                       <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                     </button>

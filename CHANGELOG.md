@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.147.0] — 2026-10-22
+
+### Corregido
+
+- **Denunciar y avisar no se duplican** (U-75): los diálogos de denuncia y de aviso formal esperan
+  ocupados mientras la petición está en vuelo (un segundo Enter ya no envía dos denuncias ni dos
+  avisos) y, si falla, quedan abiertos con el foco en su botón.
+- **Giro visible en todos los botones** (U-75): el indicador de ocupado toma el color del botón
+  (antes era blanco fijo e invisible en botones fantasma en tema claro); las acciones de fila se
+  atenúan. `appBusy` cubre ya los 78 botones de envío de la SPA (consolas, ajustes, 2FA, avatar,
+  pausa, notificaciones push, exportaciones, nueva sanción, bulk de denuncias…).
+
 ## [2.146.0] — 2026-10-22
 
 ### Añadido

@@ -6,6 +6,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Resumen semanal por correo», inside the configuration tab of the
@@ -17,7 +18,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-digest-run',
   standalone: true,
-  imports: [AppIconComponent, TPipe],
+  imports: [BusyDirective, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="config-block digest-run">
@@ -26,7 +27,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
         {{ 'Ejecuta ahora el envío programado de los lunes: solo a quien lo pidió y confirmó su dirección, solo si no recibió uno en los últimos seis días, y sin correo cuando no hay novedades. Sirve para comprobar el relé SMTP; con el correo apagado en el servidor no envía nada.' | t }}
       </p>
       <div class="digest-run-actions">
-        <button class="btn btn-ghost" type="button" [disabled]="running()" (click)="run()">
+        <button class="btn btn-ghost" type="button" [appBusy]="running()" (click)="run()">
           <app-icon name="mail" [size]="13" /> {{ running() ? ('Enviando…' | t) : ('Enviar el resumen ahora' | t) }}
         </button>
         @if (report(); as result) {

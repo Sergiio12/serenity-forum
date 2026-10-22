@@ -135,5 +135,5 @@
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar publicación del muro' | t"
                      intro="El equipo de moderación revisará esta publicación. Tu nombre no se muestra al autor."
-                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }

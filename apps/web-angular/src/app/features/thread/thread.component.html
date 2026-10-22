@@ -418,13 +418,13 @@
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar mensaje' | t"
                      [intro]="'El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.' | t"
-                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }
 
 @if (warningPost(); as warned) {
   <app-warn-dialog [username]="warned.author.username"
                    intro="El miembro recibirá una notificación con el aviso y sumará puntos de advertencia."
-                   (submitted)="sendWarn($event)" (cancelled)="cancelWarn()" />
+                   [busy]="warnSending()" (submitted)="sendWarn($event)" (cancelled)="cancelWarn()" />
 }
 
 @if (reactorsFor(); as reactorsPostId) {

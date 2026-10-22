@@ -403,4 +403,34 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.sending()).toBe(false);
     expect(toasts.some((message) => message.includes('retenido'))).toBe(true);
   });
+
+  it('denunciar: el diálogo espera ocupado, un segundo envío no duplica y el fallo lo deja abierto', () => {
+    const component = create();
+    component.askReport(postOf(component, 6));
+    fixture.detectChanges();
+
+    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' });
+    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' });
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.report-dialog .btn-primary') as HTMLButtonElement;
+    expect(component.reportSending()).toBe(true);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.disabled).toBe(false);
+
+    const request = http.expectOne('/api/reports');
+    http.expectNone((req) => req.url === '/api/reports');
+    request.flush({ title: 'No disponible' }, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+
+    expect(component.reportSending()).toBe(false);
+    expect(component.reportingPostId()).toBe(6);
+    expect(fixture.nativeElement.querySelector('.report-dialog')).not.toBeNull();
+    expect(toasts).toEqual(['error: No se pudo enviar la denuncia.']);
+
+    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' });
+    http.expectOne('/api/reports').flush({ id: 1 });
+    fixture.detectChanges();
+    expect(component.reportingPostId()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.report-dialog')).toBeNull();
+  });
 });

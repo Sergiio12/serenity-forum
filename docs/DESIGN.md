@@ -200,7 +200,11 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   si la petición falla, quien usa teclado o lector pierde el sitio. `[disabled]` queda para la
   validación («nada que enviar»). Los botones secundarios que comparten la bandera (Cancelar, Cerrar)
   sí se deshabilitan: dos giros a la vez confunden. Los atajos (Ctrl+Enter) comprueban `sending()`
-  antes de repetir (U-74).
+  antes de repetir (U-74). Cuando dos acciones comparten la bandera, gira solo la pulsada y la otra
+  espera deshabilitada (`bulkBusy() === 'RESOLVE'`, `restoringId() === revision.id`). Un diálogo
+  que delega el envío en su padre recibe `[busy]` del padre: sin ese enlace, el botón no espera y
+  un doble Enter duplica la petición (U-75). El giro usa la tinta del botón (`--busy-ink`); los
+  botones sin sitio para el giro (`row-action`, `icon-button`, `btn-link`) se atenúan.
 - **Un filtro sin coincidencias no esconde los filtros**: el estado vacío dice que son los filtros
   («Ninguna acción coincide con los filtros.») y «Quitar filtros» sigue a mano (U-74). En un `<select>`
   el valor se fija con `[selected]` en cada `<option>`, no con `[value]` en el `select` (U-74).

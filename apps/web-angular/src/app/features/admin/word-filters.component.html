@@ -68,12 +68,12 @@
               </td>
               <td><span class="row-actions">
                 <button class="row-action" type="button"
-                        [disabled]="busyId() === filter.id" (click)="toggle(filter)">
+                        [appBusy]="busyId() === filter.id" (click)="toggle(filter)">
                   <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? ('Pausar' | t) : ('Reactivar' | t) }}
                 </button>
                 <span class="row-sep" aria-hidden="true"></span>
                 <button class="row-action danger" type="button" [attr.aria-label]="'Eliminar filtro' | t"
-                        [disabled]="busyId() === filter.id" (click)="remove(filter)"
+                        [appBusy]="busyId() === filter.id" (click)="remove(filter)"
                         [attr.title]="'Eliminar filtro' | t">
                   <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                 </button>

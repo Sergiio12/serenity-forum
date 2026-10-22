@@ -226,7 +226,7 @@
                 {{ 'Comparativa de último acceso del equipo. Las direcciones nunca se muestran.' | t }}
               </p>
               <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
-                      [disabled]="relatedLoading()">
+                      [appBusy]="relatedLoading()">
                 {{ relatedLoading() ? ('Comprobando…' | t) : ('Comprobar ahora' | t) }}
               </button>
               @if (related() !== null) {
@@ -534,7 +534,7 @@
   @if (warnDialogOpen()) {
     <app-warn-dialog [username]="p.member.username"
                      [intro]="'El miembro verá el aviso en sus notificaciones; el punto queda en su historial y en el registro.' | t"
-                     (submitted)="sendWarn($event)" (cancelled)="warnDialogOpen.set(false)" />
+                     [busy]="warnSending()" (submitted)="sendWarn($event)" (cancelled)="warnDialogOpen.set(false)" />
   }
 }
 

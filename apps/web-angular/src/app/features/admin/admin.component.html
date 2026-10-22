@@ -186,7 +186,7 @@
                 </button>
                 @if (member.username !== auth.user()?.username) {
                   <button class="row-action" type="button" [attr.title]="'Restablecer la verificación en dos pasos' | t"
-                          [disabled]="resettingFactor() === member.username"
+                          [appBusy]="resettingFactor() === member.username"
                           (click)="resetSecondFactor(member)">
                     <app-icon name="shield" [size]="12" /> {{ 'Restablecer 2FA…' | t }}
                   </button>
@@ -194,7 +194,7 @@
                 @if (!member.staff) {
                   <span class="row-sep" aria-hidden="true"></span>
                   <button class="row-action danger" type="button" [attr.title]="'Eliminar cuenta' | t"
-                          [disabled]="deleting() === member.username"
+                          [appBusy]="deleting() === member.username"
                           (click)="deleteAccount(member)">
                     <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                   </button>
@@ -377,7 +377,7 @@
       <div class="ban-actions">
         <button class="btn btn-ghost" type="button" (click)="closePermissions()">{{ 'Cancelar' | t }}</button>
         <button class="btn btn-primary" type="button" (click)="savePermissions()"
-                [disabled]="savingPermissions()">
+                [appBusy]="savingPermissions()">
           <app-icon name="check" [size]="13" />
           {{ savingPermissions() ? ('Guardando…' | t) : ('Guardar permisos' | t) }}
         </button>
@@ -420,7 +420,7 @@
         </span>
       </label>
       <div class="config-actions">
-        <button class="btn btn-primary" type="button" [disabled]="savingSite()"
+        <button class="btn btn-primary" type="button" [appBusy]="savingSite()"
                 (click)="saveSiteConfig()">
           <app-icon name="check" [size]="13" />
           {{ savingSite() ? ('Guardando…' | t) : ('Aplicar modo de acceso' | t) }}
@@ -446,7 +446,7 @@
             <option value="0">{{ 'Sin caducidad' | t }}</option>
           </select>
         </label>
-        <button class="btn btn-primary" type="button" [disabled]="inviteMinting()" (click)="mintInvite()">
+        <button class="btn btn-primary" type="button" [appBusy]="inviteMinting()" (click)="mintInvite()">
           <app-icon name="plus" [size]="13" />
           {{ inviteMinting() ? ('Creando…' | t) : ('Crear invitación' | t) }}
         </button>
@@ -533,7 +533,7 @@
           <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? ('evento' | t) : ('eventos' | t) }}</span>
         }
         <button class="btn btn-ghost btn-sm" type="button" (click)="exportAudit()"
-                [disabled]="auditExporting() || auditLoading() || auditTotal() === 0"
+                [appBusy]="auditExporting()" [disabled]="auditLoading() || auditTotal() === 0"
                 [attr.title]="'Descarga hasta 1000 eventos con los filtros actuales, uno por línea (NDJSON)' | t">
           <app-icon name="download" [size]="13" /> {{ auditExporting() ? ('Exportando…' | t) : ('Exportar' | t) }}
         </button>
@@ -655,7 +655,7 @@
     </div>
 
     <div class="config-actions">
-      <button class="btn btn-primary" type="button" [disabled]="savingSite()"
+      <button class="btn btn-primary" type="button" [appBusy]="savingSite()"
               (click)="saveSiteConfig()">
         <app-icon name="check" [size]="13" />
         {{ savingSite() ? ('Guardando…' | t) : ('Guardar configuración' | t) }}

@@ -32,6 +32,7 @@ import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: tk('Silenciar 1 hora'), short: '1 h' },
@@ -51,7 +52,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+  imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
     LoadErrorComponent,
     MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
     StaffNotesComponent, ProfileWallComponent],
@@ -483,6 +484,8 @@ export class ProfileComponent implements OnInit {
   readonly warnings = signal<Warning[]>([]);
   readonly warningsOpen = signal(false);
   readonly warnDialogOpen = signal(false);
+  /** A warning is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly warnSending = signal(false);
   toggleWarnings(): void {
     const username = this.profile()?.member.username;
     if (!username) {
@@ -511,18 +514,23 @@ export class ProfileComponent implements OnInit {
       return;
     }
     const username = this.profile()?.member.username;
-    if (!username) {
+    if (!username || this.warnSending()) {
       return;
     }
+    this.warnSending.set(true);
     this.moderationApi.warnUser(username, warning.reason, warning.points).subscribe({
       next: () => {
+        this.warnSending.set(false);
         this.warnDialogOpen.set(false);
         this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: username }));
         if (this.warningsOpen()) {
           this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
         }
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo enviar el aviso.')),
+      error: () => {
+        this.warnSending.set(false);
+        this.toast.error(this.i18n.t('No se pudo enviar el aviso.'));
+      },
     });
   }
 

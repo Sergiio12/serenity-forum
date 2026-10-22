@@ -44,14 +44,14 @@
                 <span>{{ 'Repite la nueva contraseña' | t }}</span>
                 <input type="password" autocomplete="new-password" [(ngModel)]="repeatedPassword" />
               </label>
-              <button class="btn btn-primary" type="button" [disabled]="savingPassword() || !currentPassword() || !newPassword()"
+              <button class="btn btn-primary" type="button" [appBusy]="savingPassword()" [disabled]="!currentPassword() || !newPassword()"
                       (click)="savePassword()">{{ 'Actualizar contraseña' | t }}</button>
             </div>
 
             <div class="settings-block">
               <h3><app-icon name="shield" [size]="13" /> {{ 'Sesiones en otros dispositivos' | t }}</h3>
               <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.' | t }}</p>
-              <button class="btn btn-danger" type="button" [disabled]="closingSessions()" [class.busy]="closingSessions()"
+              <button class="btn btn-danger" type="button" [appBusy]="closingSessions()"
                       (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
             </div>
 
@@ -64,7 +64,7 @@
                   <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"
                          [(ngModel)]="totpDisableCode" name="totpDisable" />
                 </label>
-                <button class="btn btn-danger" type="button" [disabled]="savingTotp()"
+                <button class="btn btn-danger" type="button" [appBusy]="savingTotp()"
                         (click)="disableTotp()">{{ 'Desactivar verificación' | t }}</button>
                 <p class="muted small">{{ 'Si pierdes la app de autenticación, escribe al equipo desde la página de ayuda: comprobarán que eres tú y la restablecerán; entonces podrás entrar con tu contraseña.' | t }}</p>
               } @else if (totpSetup()) {
@@ -88,7 +88,7 @@
                          [(ngModel)]="totpEnableCode" name="totpEnable" />
                 </label>
                 <div class="btn-row">
-                  <button class="btn btn-primary" type="button" [disabled]="savingTotp()"
+                  <button class="btn btn-primary" type="button" [appBusy]="savingTotp()"
                           (click)="confirmTotp()">{{ 'Activar' | t }}</button>
                   <button class="btn btn-ghost" type="button" (click)="totpSetup.set(null)">{{ 'Cancelar' | t }}</button>
                 </div>
@@ -114,12 +114,12 @@
                     <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif" tabindex="-1"
                            [attr.aria-label]="'Elegir imagen' | t"
                            (change)="selectAvatar($event)" />
-                    <button class="btn btn-primary" type="button" [disabled]="avatarSaving()"
+                    <button class="btn btn-primary" type="button" [appBusy]="avatarSaving() && !avatarDeleting()"
                             (click)="avatarFile.click()">
                       {{ avatarSaving() ? ('Guardando…' | t) : ('Elegir imagen' | t) }}
                     </button>
                     @if (auth.user()?.avatarUrl) {
-                      <button class="btn btn-ghost" type="button" [disabled]="avatarSaving()"
+                      <button class="btn btn-ghost" type="button" [appBusy]="avatarDeleting()"
                               (click)="deleteAvatar()">{{ 'Eliminar' | t }}</button>
                     }
                   </div>
@@ -180,7 +180,7 @@
               </div>
             </div>
             <button class="btn btn-primary" type="button" (click)="saveProfile()"
-                    [disabled]="savingProfile()" [class.busy]="savingProfile()">{{ 'Guardar perfil' | t }}</button>
+                    [appBusy]="savingProfile()">{{ 'Guardar perfil' | t }}</button>
           }
 
           @case ('notificaciones') {
@@ -208,7 +208,7 @@
                 <p class="muted">
                   {{ 'Estás en pausa hasta el' | t }} <strong>{{ pauseUntilLabel() }}</strong>{{ '. Las respuestas, menciones, reacciones y mensajes se guardan sin avisarte y el foro esconde los contadores; los avisos del equipo siguen llegando. Puedes terminarla cuando quieras: no se pierde nada.' | t }}
                 </p>
-                <button class="btn btn-ghost" type="button" [disabled]="pauseSaving()" (click)="endPause()">
+                <button class="btn btn-ghost" type="button" [appBusy]="pauseSaving()" (click)="endPause()">
                   {{ pauseSaving() ? ('Un momento…' | t) : ('Terminar la pausa ahora' | t) }}
                 </button>
               } @else {
@@ -224,7 +224,7 @@
                       </button>
                     }
                   </div>
-                  <button class="btn btn-primary" type="button" [disabled]="pauseSaving()" (click)="startPause()">
+                  <button class="btn btn-primary" type="button" [appBusy]="pauseSaving()" (click)="startPause()">
                     {{ pauseSaving() ? ('Activando…' | t) : ('Empezar la pausa' | t) }}
                   </button>
                 </div>
@@ -244,11 +244,11 @@
                     {{ push.subscribed() ? ('Activo en este dispositivo' | t) : ('Desactivado en este dispositivo' | t) }}
                   </span>
                   @if (push.subscribed()) {
-                    <button class="btn btn-ghost" type="button" [disabled]="push.loading()" (click)="disablePush()">
+                    <button class="btn btn-ghost" type="button" [appBusy]="push.loading()" (click)="disablePush()">
                       {{ push.loading() ? ('Desactivando…' | t) : ('Desactivar' | t) }}
                     </button>
                   } @else {
-                    <button class="btn btn-primary" type="button" [disabled]="push.loading()" (click)="enablePush()">
+                    <button class="btn btn-primary" type="button" [appBusy]="push.loading()" (click)="enablePush()">
                       {{ push.loading() ? ('Activando…' | t) : ('Activar notificaciones' | t) }}
                     </button>
                   }
@@ -308,7 +308,7 @@
               <p class="muted">
                 {{ 'Descarga en un archivo JSON todo lo que has escrito y guardado aquí: perfil, ajustes, hilos, mensajes, muro, tus mensajes privados, diario de ánimo, marcadores y a quién sigues. Lo que escribieron otras personas no va incluido.' | t }}
               </p>
-              <button class="btn btn-ghost btn-sm" type="button" [disabled]="exporting()" (click)="exportData()">
+              <button class="btn btn-ghost btn-sm" type="button" [appBusy]="exporting()" (click)="exportData()">
                 <app-icon name="download" [size]="13" />
                 {{ exporting() ? ('Preparando…' | t) : ('Descargar mis datos' | t) }}
               </button>

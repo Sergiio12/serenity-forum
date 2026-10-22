@@ -9,6 +9,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { DURATION_PRESETS, DurationPreset, durationSeconds } from './sanction-duration';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Nueva sanción» dialog of the moderation console: who, why and for how
@@ -19,7 +20,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-new-ban-dialog',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, FocusOnShowDirective, TPipe],
+  imports: [BusyDirective, FormsModule, AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-ban-dialog.component.html',
   styleUrl: './new-ban-dialog.component.scss',
