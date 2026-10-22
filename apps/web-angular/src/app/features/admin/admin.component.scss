@@ -242,41 +242,6 @@
   &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
-.audit-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-
-  /* El selector mide lo que su opción más larga: a 320 px ensanchaba la página (U-57). */
-  .role-select { min-width: 0; max-width: 100%; }
-
-  input[type='text'] {
-    flex: 1;
-    min-width: 12rem;
-    background: var(--panel-raised);
-    border: 1px solid var(--field-border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    padding: 0.3rem 0.6rem;
-    font: inherit;
-    font-size: 0.85rem;
-
-    &:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
-  }
-
-  .spacer { flex: 1; }
-  .audit-count { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-}
-
-.audit-detail {
-  max-width: 34rem;
-  overflow-wrap: anywhere;
-  color: var(--text-soft);
-  font-size: 0.84rem;
-}
-
 .state {
   display: inline-flex;
   align-items: center;
@@ -568,42 +533,6 @@
   }
 }
 
-/* ---------- Acceso y seguridad ---------- */
-
-/* Formulario en línea de las consolas: campo principal, campo corto y acción. */
-.console-form-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr auto;
-  gap: 0.7rem;
-  align-items: end;
-  margin-bottom: 0.8rem;
-
-  @media (max-width: 44.9375em) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.invite-minted {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  margin-bottom: 0.8rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--panel-raised);
-  color: var(--text);
-  font-size: 0.9rem;
-
-  code {
-    font-size: 0.95rem;
-    letter-spacing: 0.08em;
-    color: var(--accent-bright, var(--accent));
-  }
-
-  app-icon { color: var(--accent); }
-}
-
 .empty-line {
   padding: 0.4rem 0;
   font-size: 0.9rem;
@@ -618,13 +547,7 @@
   font-size: 0.88rem;
 }
 
-/* La auditoría de registros vive en admin-records.component. */
-
-/* Eventos del registro de seguridad sin sesión: el actor es la etiqueta
-   «anónimo» porque la dirección viaja en el detalle. */
-.audit-anon {
-  color: var(--text-faint);
-  font-style: italic;
-}
+/* La auditoría de registros vive en admin-records.component; las invitaciones y el
+   registro de seguridad, en admin-security.component. */
 
 /* La gestión de sinónimos y fusiones vive en managed-tags.component. */

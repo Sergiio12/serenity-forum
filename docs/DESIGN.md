@@ -195,6 +195,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
   (U-72). `make ui-outages` lo comprueba ruta a ruta. Un **formulario que edita valores existentes**
   (configuración del foro) no se muestra hasta tenerlos: guardarlo a ciegas los borraría (U-73).
+- **Las pestañas de consola son hijos**: cada panel con estado propio (filtros, carga, fallo) vive
+  en su componente (`app-moderation-log`, `app-admin-security`, `app-admin-records`…) que carga al
+  mostrarse; el padre solo guarda la pestaña activa y lo que comparte con otras pestañas (el modo
+  de acceso pertenece a la configuración del foro, no a la seguridad). Un formulario que guarda
+  valores existentes no se pinta hasta tenerlos, **en todas las pestañas que lo editen** (S-47,
+  S-49): sin configuración cargada, `app-load-error` con «Reintentar» y el guardado se rehúsa.
 - **Ocupado, no deshabilitado**: el botón que envía lleva `[appBusy]="sending()"` (giro, `aria-busy`,
   clic tragado) y nunca `[disabled]` por el envío: un botón deshabilitado suelta el foco al `<body>` y,
   si la petición falla, quien usa teclado o lector pierde el sitio. `[disabled]` queda para la

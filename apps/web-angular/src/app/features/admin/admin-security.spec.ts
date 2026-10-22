@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AdminComponent } from './admin.component';
+import { AdminSecurityComponent } from './admin-security.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
@@ -116,6 +118,15 @@ describe('AdminComponent — seguridad', () => {
     return fixture.componentInstance;
   };
 
+  /** The invites and the trail live in the child the security tab renders (U-76). */
+  const security = (component: AdminComponent): AdminSecurityComponent => {
+    if (component.activeTab() !== 'security') {
+      component.selectTab('security');
+      fixture.detectChanges();
+    }
+    return fixture.debugElement.query(By.directive(AdminSecurityComponent)).componentInstance as AdminSecurityComponent;
+  };
+
   beforeEach(() => {
     securityLoads = 0;
     memberSearchLoads = 0;
@@ -157,7 +168,7 @@ describe('AdminComponent — seguridad', () => {
   });
 
   it('acuña una invitación con su nota, la enseña y refresca la tabla', async () => {
-    const component = setup();
+    const component = security(setup());
     component.inviteNote.set('  Para la cuña de Eva  ');
     component.inviteDays.set(7);
     await component.mintInvite();
@@ -165,20 +176,20 @@ describe('AdminComponent — seguridad', () => {
     expect(createInviteCalls).toEqual([{ note: 'Para la cuña de Eva', days: 7 }]);
     expect(component.lastMintedCode()).toBe('SERENITY-NEW1-CODE');
     expect(component.inviteNote()).toBe('');
-    expect(securityLoads).toBe(1);
+    expect(securityLoads).toBe(2); // apertura de la pestaña + refresco
     expect(toasts).toContainEqual('info: Invitación creada: SERENITY-NEW1-CODE');
     expect(component.inviteMinting()).toBe(false);
   });
 
   it('bloquea acuñados dobles mientras hay uno en vuelo', async () => {
-    const component = setup();
+    const component = security(setup());
     component.inviteMinting.set(true);
     await component.mintInvite();
     expect(createInviteCalls).toEqual([]);
   });
 
   it('retirar un código pasa por confirmación; sin permiso nada viaja', async () => {
-    const component = setup();
+    const component = security(setup());
 
     confirmAnswer = false;
     await component.revokeInvite('S-E-R-I-A');
@@ -188,11 +199,11 @@ describe('AdminComponent — seguridad', () => {
     confirmAnswer = true;
     await component.revokeInvite('S-E-R-I-A');
     expect(revokeCalls).toEqual(['S-E-R-I-A']);
-    expect(securityLoads).toBe(1);
+    expect(securityLoads).toBe(2); // apertura de la pestaña + refresco
   });
 
   it('el estado humano del código resume vigencia, uso y retirada', () => {
-    const component = setup();
+    const component = security(setup());
 
     expect(component.inviteState(buildInvite())).toBe('Activa');
     expect(component.inviteState(buildInvite({ revoked: true }))).toBe('Retirada');
@@ -203,7 +214,7 @@ describe('AdminComponent — seguridad', () => {
   });
 
   it('en inglés el estado del código y el filtro de eventos se traducen y se ordenan por su etiqueta inglesa (B-44)', async () => {
-    const component = setup();
+    const component = security(setup());
     const i18n = TestBed.inject(I18nService);
     await i18n.set('en');
     try {

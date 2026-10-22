@@ -1044,6 +1044,14 @@ perfil) y revisión de los 48 botones de envío restantes de la SPA. Sin depende
 | Id | Nivel | Hallazgo | Estado |
 | --- | --- | --- | --- |
 | S-48 | MEDIO | `app-report-dialog` y `app-warn-dialog` exponen `busy` pero ningún padre lo enlazaba: un doble Enter en «Enviar denuncia» produjo dos `POST /api/reports` (el servidor rechaza la segunda con 400 «ya denunciado», así que sin daño en datos), pero en «Emitir aviso» el servidor acepta avisos repetidos a propósito (el equipo puede avisar dos veces) y el doble envío habría sumado puntos dobles a un miembro sin que nadie lo decidiera. | corregido en cliente (`reportSending`/`warnSending` + guarda en el manejador; comprobado en vivo: 1 petición); el servidor no deduplica avisos adrede, queda documentado |
+## Quincuagésima octava pasada (2026-10-22, v2.148.0): segunda puerta a la configuración
+
+Alcance: al extraer la pestaña «Acceso y seguridad» se revisó qué guarda cada botón de la consola
+de administración y con qué datos. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-49 | MEDIO | «Aplicar modo de acceso» (pestaña de seguridad) llama a `saveSiteConfig()`, que envía la configuración completa desde los borradores de la SPA. U-73 (S-47) ocultó el formulario de «Configuración» hasta que `/api/site` responde, pero este bloque no tenía el guardián: con la carga fallida el interruptor se pintaba con el borrador vacío y aplicar habría dejado nombre, lema y normas en blanco. La API valida el nombre (400) pero acepta lema y normas vacíos. | corregido: mismo guardián (`failed().site` → aviso con «Reintentar»; sin `siteConfig()` → «Cargando…») y `saveSiteConfig()` rehúsa sin configuración; prueba en `admin-failures.spec` y sonda en vivo con `/api/site` en 503 |
 
 ## Pendiente que deja esta auditoría
 

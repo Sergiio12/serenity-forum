@@ -2108,5 +2108,6 @@
   "No pudimos cargar el registro": "We could not load the log",
   "No pudimos cargar la configuración del foro": "We could not load the board configuration",
   "Sin los valores actuales no se puede editar: guardar dejaría el foro en blanco.": "Without the current values it cannot be edited: saving would blank the board.",
-  "Ninguna acción coincide con los filtros.": "No action matches the filters."
+  "Ninguna acción coincide con los filtros.": "No action matches the filters.",
+  "Sin los valores actuales no se puede cambiar el modo de acceso: guardar dejaría el foro en blanco.": "Without the current values the access mode cannot be changed: saving would blank the board."
 }

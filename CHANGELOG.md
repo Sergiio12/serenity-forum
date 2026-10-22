@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.148.0] — 2026-10-22
+
+### Corregido
+
+- **Modo de acceso solo con la configuración cargada** (S-49, U-76): en «Acceso y seguridad» el
+  interruptor de foro privado se pintaba aunque `/api/site` hubiera fallado, y «Aplicar» habría
+  guardado el resto de la configuración en blanco. Ahora el bloque muestra el aviso con «Reintentar»
+  y guardar sin configuración se rehúsa.
+
+### Cambiado
+
+- **Invitaciones y registro de seguridad en su propio componente** (`app-admin-security`), con los
+  bloques de fallo unificados en `app-load-error`; la consola de administración baja de 831 a 638
+  líneas.
+
 ## [2.147.0] — 2026-10-22
 
 ### Corregido

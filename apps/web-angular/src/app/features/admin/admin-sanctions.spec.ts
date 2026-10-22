@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +13,7 @@ import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
 import { AuditEntry, LogEntry, MemberCard, Page } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
+import { AdminSecurityComponent } from './admin-security.component';
 import { AUDIT_ACTION_LABELS } from './admin-audit';
 
 /**
@@ -182,9 +184,15 @@ describe('AdminComponent — avisos, historial y registro de seguridad', () => {
     expect(toasts).toContain('error: No se pudo cargar el historial de nube_tinta.');
   });
 
+  /** Opens the security tab and returns the child that owns invites and trail (U-76). */
+  const security = (parent: AdminComponent): AdminSecurityComponent => {
+    parent.selectTab('security');
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(AdminSecurityComponent)).componentInstance as AdminSecurityComponent;
+  };
+
   it('el registro de seguridad se filtra por evento y actor, pagina y vuelve a la primera página al filtrar', () => {
-    const component = boot();
-    component.selectTab('security');
+    const component = security(boot());
     expect(auditCalls).toEqual([{ page: 0, actor: undefined, action: undefined }]);
     expect(component.auditTotalPages()).toBe(3);
     expect(component.auditEntries().length).toBe(2);
