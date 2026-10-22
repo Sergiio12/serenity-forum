@@ -101,7 +101,7 @@
   } @else {
     <div class="event-list" aria-live="polite">
       @for (event of events(); track event.publicKey) {
-        <article class="event-row" [class.cancelled]="event.cancelled" [class.past]="isPast(event)">
+        <article class="event-row" [id]="'event-' + event.publicKey" [class.cancelled]="event.cancelled" [class.past]="isPast(event)">
           <div class="date-tile" aria-hidden="true">
             <strong>{{ dayNumber(event) }}</strong>
             <span>{{ dayName(event) }}</span>

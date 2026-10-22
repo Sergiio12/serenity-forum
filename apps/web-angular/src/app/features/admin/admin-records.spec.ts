@@ -81,7 +81,7 @@ describe('AdminRecordsComponent — pestaña de registros (auditoría)', () => {
             },
           },
         },
-        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m) } },
+        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m), success: (m: string) => toasts.push('success: ' + m) } },
       ],
     }).compileComponents();
   });

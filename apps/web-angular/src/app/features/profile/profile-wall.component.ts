@@ -1,11 +1,12 @@
 import {
-  ChangeDetectionStrategy, Component, HostListener, OnChanges, computed, inject, input, signal,
+  ChangeDetectionStrategy, Component, DOCUMENT, HostListener, OnChanges, computed, inject, input, signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ProfilePost, ProfilePostComment } from '../../core/models/api.models';
 import { AuthStore } from '../../core/auth-store';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
@@ -50,6 +51,8 @@ export class ProfileWallComponent implements OnChanges {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  /** Tras eliminar un mensaje del muro el foco pasa al vecino, o al propio muro si no queda ninguno. */
+  private readonly rowFocus = new RowFocus('#profile-wall', inject(DOCUMENT));
   private readonly supportNudge = inject(SupportNudgeService);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
@@ -154,8 +157,11 @@ export class ProfileWallComponent implements OnChanges {
     }
     this.api.deleteProfilePost(post.publicKey || post.id).subscribe({
       next: () => {
+        this.rowFocus.remember(this.posts().map((item) => 'wall-post-' + item.id), 'wall-post-' + post.id);
         this.posts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
         this.total.update((total) => Math.max(0, total - 1));
+        this.toast.success(this.i18n.t('Publicación eliminada.'));
+        this.rowFocus.settle();
       },
       error: () => this.toast.error(this.i18n.t('No se pudo eliminar la publicación.')),
     });

@@ -218,7 +218,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   foco desaparece y el diálogo no tiene a dónde devolverlo. Se anuncia el resultado por
   `FeedbackService` y el foco va a la misma fila si sigue, a la siguiente o a la anterior
   (`rowNeighbours` + `revealAndFocus(id, { scroll: false })`), y a la pestaña o cabecera de la
-  sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…) (U-65).
+  sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…). La
+  pieza reutilizable es `RowFocus` (`shared/focus-on-show/row-focus.ts`): `remember()` antes de
+  tocar la lista, `settle()` cuando está pintada; la usan la consola de moderación, la
+  administración, el calendario y el muro del perfil (U-65, U-66).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

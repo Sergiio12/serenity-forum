@@ -1,4 +1,4 @@
-<section class="card wall-card">
+<section class="card wall-card" id="profile-wall" [attr.aria-label]="'Muro de {name}' | t: { name: username() }">
   @if (auth.isAuthenticated()) {
     <div class="wall-composer">
       <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />

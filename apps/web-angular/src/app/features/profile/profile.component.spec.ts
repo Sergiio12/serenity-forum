@@ -186,6 +186,42 @@ describe('ProfileComponent', () => {
     expect(wall().complete()).toBe(true);
   });
 
+  it('al eliminar un mensaje del muro se anuncia y el foco va al siguiente o al propio muro (U-66)', async () => {
+    jest.useFakeTimers();
+    create();
+    wall().load(false);
+    http.expectOne('/api/members/nube_tinta/wall?page=1&size=10').flush({
+      items: [wallPost(2, 'Segundo mensaje')],
+      page: 1, size: 10, totalElements: 2, totalPages: 2,
+    });
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const successes: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'success').mockImplementation((message: string) => { successes.push(message); });
+
+    const first = wall().posts()[0];
+    const removal = wall().remove(first);
+    await Promise.resolve();
+    http.expectOne(`/api/profile-posts/${first.publicKey || first.id}`).flush(null);
+    await removal;
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(successes).toEqual(['Publicación eliminada.']);
+    expect(wall().posts().map((entry) => entry.id)).toEqual([2]);
+    expect(document.activeElement?.id).toBe('wall-post-2');
+
+    const last = wall().posts()[0];
+    const secondRemoval = wall().remove(last);
+    await Promise.resolve();
+    http.expectOne(`/api/profile-posts/${last.publicKey || last.id}`).flush(null);
+    await secondRemoval;
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('profile-wall');
+    fixture.nativeElement.remove();
+    jest.useRealTimers();
+  });
+
   it('la presencia oculta se dice, no se deja un «visto» vacío', () => {
     create(profile({ member: card('nube_tinta', { online: false, lastSeenAt: null }) }));
     const text = (fixture.nativeElement as HTMLElement).textContent!;

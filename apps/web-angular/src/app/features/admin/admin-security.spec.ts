@@ -97,6 +97,7 @@ describe('AdminComponent — seguridad', () => {
           useValue: {
             info: (message: string) => toasts.push('info: ' + message),
             error: (message: string) => toasts.push('error: ' + message),
+            success: (message: string) => toasts.push('success: ' + message),
           },
         },
         {

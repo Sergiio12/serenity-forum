@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import {
   AuditActionCount,
   AuditEntry,
@@ -93,6 +94,12 @@ export class AdminComponent {
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
+  /**
+   * Tras eliminar una cuenta, levantar una sanción, cambiar un rol o retirar una invitación la tabla se
+   * vuelve a pintar y el botón que tenía el foco deja de existir: el foco va a la misma fila si sigue, a
+   * una vecina, o a la pestaña activa. El resultado se anuncia aparte por `FeedbackService`.
+   */
+  private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', inject(DOCUMENT));
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
@@ -206,6 +213,7 @@ export class AdminComponent {
       next: (list) => {
         this.invites.set(list);
         this.invitesLoading.set(false);
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.invitesLoading.set(false);
@@ -327,10 +335,16 @@ export class AdminComponent {
     }
     this.api.revokeInvite(code).subscribe({
       next: () => {
+        this.rowFocus.remember(this.invites().map((item) => 'invite-' + item.id), 'invite-' + this.inviteId(code));
+        this.toast.success(this.i18n.t('Invitación retirada.'));
         void this.loadSecurity();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar la invitación.'))),
     });
+  }
+
+  private inviteId(code: string): string {
+    return String(this.invites().find((invite) => invite.code === code)?.id ?? '');
   }
 
   /** The human state of an invite code for the table. */
@@ -422,6 +436,8 @@ export class AdminComponent {
     this.api.deleteAccount(member.username).subscribe({
       next: () => {
         this.deleting.set('');
+        this.rememberMemberRow(member.username);
+        this.toast.success(this.i18n.t('Cuenta de {name} eliminada.', { name: member.username }));
         void this.searchMembers();
       },
       error: (error) => {
@@ -484,6 +500,7 @@ export class AdminComponent {
       next: (members: MemberCard[]) => {
         this.members.set(members);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error: unknown) => {
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de miembros.')));
@@ -674,6 +691,8 @@ export class AdminComponent {
     const request = kind === 'ban' ? this.moderationApi.unbanUser(username) : this.moderationApi.unmuteUser(username);
     request.subscribe({
       next: () => {
+        this.rememberMemberRow(username);
+        this.toast.success(kind === 'ban' ? this.i18n.t('Suspensión levantada.') : this.i18n.t('Silencio levantado.'));
         void this.searchMembers();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo levantar la sanción.'))),
@@ -700,6 +719,8 @@ export class AdminComponent {
     }
     this.moderationApi.changeRole(member.username, role).subscribe({
       next: () => {
+        this.rememberMemberRow(member.username);
+        this.toast.success(this.i18n.t('Rol de {name} cambiado a {role}.', { name: member.username, role: role.toLowerCase() }));
         void this.searchMembers();
       },
       error: (error) => {
@@ -707,6 +728,11 @@ export class AdminComponent {
         void this.searchMembers();
       },
     });
+  }
+
+  /** The member table re-renders after every action: keep the focus on (or next to) the row. */
+  private rememberMemberRow(username: string): void {
+    this.rowFocus.remember(this.members().map((item) => 'member-' + item.username), 'member-' + username);
   }
 
   // ---- Board structure ----

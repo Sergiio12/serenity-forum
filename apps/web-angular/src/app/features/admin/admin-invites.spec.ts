@@ -84,7 +84,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
           },
         },
         { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
-        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m) } },
+        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m), success: (m: string) => toasts.push('success: ' + m) } },
         { provide: ConfirmService, useValue: { confirm: () => Promise.resolve(confirmAnswer) } },
       ],
     }).compileComponents();
@@ -150,6 +150,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
     await component.revokeInvite('SERENA-2026');
     expect(revokeCalls).toEqual(['SERENA-2026']);
     expect(securityLoads).toBe(2);
+    expect(toasts).toContain('success: Invitación retirada.');
   });
 
   it('el estado humano de cada código distingue retirada, usada, caducada y activa', () => {

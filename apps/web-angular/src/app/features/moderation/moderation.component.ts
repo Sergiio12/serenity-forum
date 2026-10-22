@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { ACTION_LABELS, actionLabel, actionTone, reportCategory } from '../../shared/moderation-actions';
-import { revealAndFocus, rowNeighbours } from '../../shared/focus-on-show/reveal-focus';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -92,27 +92,9 @@ export class ModerationComponent {
 
   /**
    * Después de resolver, descartar, levantar o retirar, la fila desaparece o se vuelve a pintar y el
-   * botón que tenía el foco deja de existir: el foco caería a <body>. Se guarda qué enfocar (la fila,
-   * su siguiente o su anterior) y, cuando la lista está pintada, se enfoca eso o la pestaña activa.
+   * botón que tenía el foco deja de existir: sin esto el foco caería a <body>. Respaldo: la pestaña activa.
    */
-  private pendingRowFocus: string[] | null = null;
-
-  private queueRowFocus(ids: readonly string[], removed: string): void {
-    this.pendingRowFocus = rowNeighbours(ids, removed);
-  }
-
-  private settleRowFocus(): void {
-    const ids = this.pendingRowFocus;
-    if (ids === null) {
-      return;
-    }
-    this.pendingRowFocus = null;
-    setTimeout(() => {
-      if (!ids.some((id) => revealAndFocus(id, { scroll: false }) !== null)) {
-        this.document.querySelector<HTMLElement>('.console-side [role="tab"][aria-selected="true"]')?.focus();
-      }
-    }, 60);
-  }
+  private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', this.document);
   private readonly safetyApi = inject(SafetyApi);
   /** Open safety signals, for the badge of the tab. */
   readonly safetyOpen = signal(0);
@@ -335,11 +317,11 @@ export class ModerationComponent {
   approveQuarantine(postId: number): void {
     this.api.approveQuarantined(postId).subscribe({
       next: () => {
-        this.queueRowFocus(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
+        this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo aprobar el mensaje.'))),
     });
@@ -358,11 +340,11 @@ export class ModerationComponent {
     }
     this.api.rejectQuarantined(postId).subscribe({
       next: () => {
-        this.queueRowFocus(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
+        this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje rechazado.'));
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo rechazar el mensaje.'))),
     });
@@ -376,7 +358,7 @@ export class ModerationComponent {
       next: (page) => {
         this.reports.set(page);
         this.loading.set(false);
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
@@ -455,7 +437,7 @@ export class ModerationComponent {
       next: (result) => {
         this.bulkBusy.set(false);
         this.clearSelection();
-        this.pendingRowFocus = [];
+        this.rowFocus.rememberFallback();
         this.loadReports();
         this.loadOverview();
         if (result.skipped > 0) {
@@ -611,7 +593,7 @@ export class ModerationComponent {
       next: (page) => {
         this.bans.set(page);
         this.loading.set(false);
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
@@ -645,7 +627,7 @@ export class ModerationComponent {
       next: (page) => {
         this.appeals.set(page);
         this.loading.set(false);
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
@@ -666,7 +648,7 @@ export class ModerationComponent {
       next: (list) => {
         this.isolations.set(list);
         this.loading.set(false);
-        this.settleRowFocus();
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
@@ -755,10 +737,10 @@ export class ModerationComponent {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
-    this.queueRowFocus(this.reportRowIds(), 'report-' + report.id);
+    this.rowFocus.remember(this.reportRowIds(), 'report-' + report.id);
     this.dropReport(report.id);
     this.toast.success(this.i18n.t('Denuncia resuelta.'));
-    this.settleRowFocus();
+    this.rowFocus.settle();
     this.moderationApi.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: (error) => {
@@ -807,10 +789,10 @@ export class ModerationComponent {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
-    this.queueRowFocus(this.reportRowIds(), 'report-' + report.id);
+    this.rowFocus.remember(this.reportRowIds(), 'report-' + report.id);
     this.dropReport(report.id);
     this.toast.success(this.i18n.t('Denuncia descartada.'));
-    this.settleRowFocus();
+    this.rowFocus.settle();
     this.moderationApi.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: (error) => {
@@ -860,7 +842,7 @@ export class ModerationComponent {
     }
     this.moderationApi.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
       next: () => {
-        this.queueRowFocus((this.bans()?.items ?? []).map((item) => 'ban-' + item.id), 'ban-' + ban.id);
+        this.rowFocus.remember((this.bans()?.items ?? []).map((item) => 'ban-' + item.id), 'ban-' + ban.id);
         this.toast.success(this.i18n.t('Sanción levantada.'));
         this.loadBans();
         this.loadOverview();
@@ -916,7 +898,7 @@ export class ModerationComponent {
     }
     this.moderationApi.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
       next: () => {
-        this.queueRowFocus((this.appeals()?.items ?? []).map((item) => 'appeal-' + item.id), 'appeal-' + appeal.id);
+        this.rowFocus.remember((this.appeals()?.items ?? []).map((item) => 'appeal-' + item.id), 'appeal-' + appeal.id);
         this.toast.success(accept ? this.i18n.t('Apelación aceptada: sanción levantada.') : this.i18n.t('Apelación rechazada.'));
         this.loadAppeals();
         this.loadOverview();
@@ -957,7 +939,7 @@ export class ModerationComponent {
     }
     this.moderationApi.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
       next: () => {
-        this.queueRowFocus((this.isolations() ?? []).map((item) => 'isolation-' + item.id), 'isolation-' + isolation.id);
+        this.rowFocus.remember((this.isolations() ?? []).map((item) => 'isolation-' + item.id), 'isolation-' + isolation.id);
         this.toast.success(this.i18n.t('Aislamiento retirado.'));
         this.loadIsolations();
         this.loadOverview();

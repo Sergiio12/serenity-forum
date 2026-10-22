@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.28] — 2026-10-22
+
+### Corregido
+
+- **Eliminar, retirar o levantar con teclado o lector, fuera de la consola** (U-66, WCAG 2.4.3 /
+  4.1.3): eliminar un mensaje del muro del perfil, retirar un evento del calendario, retirar una
+  invitación o levantar una sanción, eliminar una cuenta o cambiar un rol desde la administración
+  anuncian el resultado y dejan el foco en la fila vecina (o en la misma fila si sigue, o en la
+  cabecera de la sección), en vez de perderlo al principio de la página. La lógica compartida es
+  `RowFocus`, que la consola de moderación también usa.
+
 ## [2.141.27] — 2026-10-22
 
 ### Corregido

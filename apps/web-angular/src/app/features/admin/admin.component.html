@@ -119,7 +119,7 @@
       </thead>
       <tbody>
         @for (member of members(); track member.username) {
-          <tr>
+          <tr [id]="'member-' + member.username">
             <td>
               <a class="member-cell" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
                 <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
@@ -485,7 +485,7 @@
             </thead>
             <tbody>
               @for (invite of invites(); track invite.id) {
-                <tr>
+                <tr [id]="'invite-' + invite.id">
                   <td><code>{{ invite.code }}</code></td>
                   <td>{{ inviteState(invite) }}</td>
                   <td>{{ invite.note || '—' }}</td>

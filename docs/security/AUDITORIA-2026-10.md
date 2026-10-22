@@ -935,6 +935,19 @@ ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima novena pasada (2026-10-22, v2.141.28): `RowFocus` fuera de la consola
+
+Alcance: ids de fila derivados del id numérico, la clave pública UUID o el nombre de usuario
+(`[A-Za-z0-9_]` por validación del registro), nunca de texto libre; `RowFocus` solo enfoca
+elementos ya presentes y su selector de respaldo es fijo en cada componente. Los mensajes nuevos
+con variable (`Cuenta de {name} eliminada.`, `Rol de {name} cambiado a {role}.`) pasan por el
+catálogo `i18n` con interpolación de texto (sin HTML). Las acciones conservan confirmación y
+autoridad en la API. Sin API ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

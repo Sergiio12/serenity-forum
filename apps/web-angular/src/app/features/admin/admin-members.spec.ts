@@ -52,7 +52,11 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
     return fixture.componentInstance;
   };
 
+  /** Rows the first listing returns; empty unless a test needs a table. */
+  let memberItems: MemberCard[] = [];
+
   beforeEach(() => {
+    memberItems = [];
     memberSearches = 0;
     banCalls = [];
     muteCalls = [];
@@ -77,7 +81,7 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
               memberSearches += 1;
               return apiFail
                 ? throwError(() => new Error('500'))
-                : of({ items: [], page: 0, size: 30, totalElements: 0, totalPages: 0 });
+                : of({ items: memberItems, page: 0, size: 30, totalElements: memberItems.length, totalPages: 1 });
             },
             search: () => {
               memberSearches += 1;
@@ -111,7 +115,7 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
           },
         },
         { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
-        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m) } },
+        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m), success: (m: string) => toasts.push('success: ' + m) } },
         {
           provide: ConfirmService,
           useValue: {
@@ -252,6 +256,24 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
       expect(confirmPrompts[0].title).toBe('Levantar suspensión');
       expect(unbanCalls).toEqual(['nube_tinta']);
       expect(memberSearches).toBe(1);
+      expect(toasts).toEqual(['success: Suspensión levantada.']);
+    });
+
+    it('tras levantar la sanción el foco vuelve a la fila del miembro, no a <body> (U-66)', async () => {
+      jest.useFakeTimers();
+      memberItems = [{ ...MEMBER, username: 'nube_tinta', banned: true }, { ...MEMBER, username: 'paso_a_paso' }];
+      const component = boot();
+      document.body.appendChild(fixture.nativeElement);
+      const opener = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#member-nube_tinta button')!;
+      opener.focus();
+
+      await component.liftSanction('nube_tinta', 'ban');
+      fixture.detectChanges();
+      jest.advanceTimersByTime(100);
+
+      expect(document.activeElement?.id).toBe('member-nube_tinta');
+      fixture.nativeElement.remove();
+      jest.useRealTimers();
     });
   });
 
