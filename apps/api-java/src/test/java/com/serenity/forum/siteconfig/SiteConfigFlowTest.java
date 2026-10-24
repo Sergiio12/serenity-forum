@@ -15,6 +15,38 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
 
     private static final String DEMO_PASSWORD = "Serenidad2026";
 
+    /**
+     * S-49: a console that edits only the access mode must not be able to wipe
+     * the texts it did not load. Omitted texts keep their value; "" clears them.
+     */
+    @Test
+    void omittedTextsKeepTheirValueAndEmptyStringsClearThem() throws Exception {
+        String adminToken = login("admin", DEMO_PASSWORD);
+        putAs("/api/admin/site", adminToken,
+                "{\"siteName\":\"Serenity\",\"tagline\":\"Lema propio\",\"registrationOpen\":true,"
+                        + "\"rulesText\":\"Normas propias.\",\"accessMode\":\"PUBLIC\","
+                        + "\"contactEmail\":\"equipo@serenity.example\"}")
+                .andExpect(status().isOk());
+
+        // Access-mode only: the texts survive.
+        var afterPatch = jsonOf(putAs("/api/admin/site", adminToken,
+                "{\"siteName\":\"Serenity\",\"registrationOpen\":true,\"accessMode\":\"PRIVATE\"}")
+                .andExpect(status().isOk()));
+        assertThat(afterPatch.path("accessMode").asText()).isEqualTo("PRIVATE");
+        assertThat(afterPatch.path("tagline").asText()).isEqualTo("Lema propio");
+        assertThat(afterPatch.path("rulesText").asText()).isEqualTo("Normas propias.");
+        assertThat(afterPatch.path("contactEmail").asText()).isEqualTo("equipo@serenity.example");
+
+        // Explicit empty strings clear them (back to the built-in texts, no address).
+        var cleared = jsonOf(putAs("/api/admin/site", adminToken,
+                "{\"siteName\":\"Serenity\",\"tagline\":\"\",\"registrationOpen\":true,\"rulesText\":\"\","
+                        + "\"accessMode\":\"PUBLIC\",\"contactEmail\":\"\"}")
+                .andExpect(status().isOk()));
+        assertThat(cleared.path("tagline").asText()).isEqualTo("Foro comunitario de salud mental");
+        assertThat(cleared.path("rulesText").asText()).isNotEqualTo("Normas propias.");
+        assertThat(cleared.path("contactEmail").isNull()).isTrue();
+    }
+
     @Test
     void anyoneReadsTheConfigurationAndOnlyAdminsChangeIt() throws Exception {
         getAs("/api/site", null)

@@ -1053,6 +1053,16 @@ de administración y con qué datos. Sin dependencias nuevas.
 | --- | --- | --- | --- |
 | S-49 | MEDIO | «Aplicar modo de acceso» (pestaña de seguridad) llama a `saveSiteConfig()`, que envía la configuración completa desde los borradores de la SPA. U-73 (S-47) ocultó el formulario de «Configuración» hasta que `/api/site` responde, pero este bloque no tenía el guardián: con la carga fallida el interruptor se pintaba con el borrador vacío y aplicar habría dejado nombre, lema y normas en blanco. La API valida el nombre (400) pero acepta lema y normas vacíos. | corregido: mismo guardián (`failed().site` → aviso con «Reintentar»; sin `siteConfig()` → «Cargando…») y `saveSiteConfig()` rehúsa sin configuración; prueba en `admin-failures.spec` y sonda en vivo con `/api/site` en 503 |
 
+## Quincuagésima novena pasada (2026-10-24, v2.149.0): lo que el cliente no envía
+
+Alcance: contrato de `PUT /api/admin/site` tras S-49 (qué ocurre en el servidor cuando una consola
+envía menos campos de los que hay) y revisión de la entrega de foco de `app-load-error` (ninguna
+superficie nueva: no toca datos ni rutas). Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-49 | MEDIO | (seguimiento) La corrección de v2.148.0 era solo de cliente: la API seguía tratando un lema, unas normas o un correo ausentes (`null`) como «vaciar», así que cualquier consola antigua o cualquier reintento con borrador incompleto podía dejar la configuración en blanco con un 200. | defensa en profundidad: `SiteConfigService.update` aplica regla de parche a los tres textos (`null` conserva, «» vacía); nombre, registro y modo siguen siendo `@NotBlank`/`@NotNull`. La SPA envía solo nombre, registro y modo desde «Aplicar modo de acceso» y «» explícito para vaciar el correo. `SiteConfigFlowTest.omittedTextsKeepTheirValueAndEmptyStringsClearThem` + 2 specs; comprobado en vivo con `curl` (parche conserva, nombre en blanco → 400) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -78,16 +78,27 @@ public class SiteConfigService {
     }
 
     /**
-     * Replaces the editable configuration with the given values.
+     * Replaces the editable configuration with the given values. The optional
+     * texts (tagline, rules, contact address) follow a patch rule: a field the
+     * client leaves out ({@code null}) keeps its stored value, an empty string
+     * clears it. A console that only edits the access mode can therefore never
+     * wipe the texts it did not load (S-49).
      */
     @Transactional
     public void update(UpdateSiteConfigRequest request) {
         save(SITE_NAME, request.siteName().trim());
-        save(SITE_TAGLINE, request.tagline() == null ? "" : request.tagline().trim());
+        save(SITE_TAGLINE, keepOrTrim(SITE_TAGLINE, request.tagline()));
         save(REGISTRATION_OPEN, Boolean.toString(request.registrationOpen()));
-        save(RULES_TEXT, request.rulesText() == null ? "" : request.rulesText().trim());
+        save(RULES_TEXT, keepOrTrim(RULES_TEXT, request.rulesText()));
         save(ACCESS_MODE, MODE_PRIVATE.equals(request.accessMode()) ? MODE_PRIVATE : MODE_PUBLIC);
-        save(CONTACT_EMAIL, request.contactEmail() == null ? "" : request.contactEmail().trim());
+        save(CONTACT_EMAIL, keepOrTrim(CONTACT_EMAIL, request.contactEmail()));
+    }
+
+    private String keepOrTrim(String key, String incoming) {
+        if (incoming != null) {
+            return incoming.trim();
+        }
+        return settings.findById(key).map(SiteSetting::getValue).orElse("");
     }
 
     private String value(String key, String fallback) {

@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.149.0] — 2026-10-24
+
+### Corregido
+
+- **El foco no se pierde tras «Reintentar»** (U-77): cuando el reintento de una carga fallida
+  funciona, el bloque desaparece con el botón enfocado y el foco caía a `<body>` en las siete
+  pantallas que lo usan. Ahora pasa al título de lo que acaba de llegar (o a su primer control),
+  esperando a que el contenido se pinte y sin interferir si alguien movió el foco mientras tanto.
+
+### Cambiado
+
+- **`PUT /api/admin/site` con regla de parche** (S-49, defensa en profundidad): lema, normas y
+  correo de contacto omitidos conservan su valor y «» los vacía; nombre, registro y modo de acceso
+  siguen siendo obligatorios. «Aplicar modo de acceso» envía solo lo que edita, así que ninguna
+  consola puede dejar en blanco textos que no mostró. Los clientes que ya enviaban todos los campos
+  no cambian.
+
 ## [2.148.0] — 2026-10-22
 
 ### Corregido

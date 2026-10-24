@@ -195,6 +195,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
   (U-72). `make ui-outages` lo comprueba ruta a ruta. Un **formulario que edita valores existentes**
   (configuración del foro) no se muestra hasta tenerlos: guardarlo a ciegas los borraría (U-73).
+  Cuando el reintento funciona, el bloque se va con el botón enfocado: `app-load-error` **entrega el
+  foco al título de lo que llegó** (o a su primer control), esperando a que se pinte y sin tocar nada
+  si alguien movió el foco entre tanto; nunca `<body>` (U-77).
 - **Las pestañas de consola son hijos**: cada panel con estado propio (filtros, carga, fallo) vive
   en su componente (`app-moderation-log`, `app-admin-security`, `app-admin-records`…) que carga al
   mostrarse; el padre solo guarda la pestaña activa y lo que comparte con otras pestañas (el modo

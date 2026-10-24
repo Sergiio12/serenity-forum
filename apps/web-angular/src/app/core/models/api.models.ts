@@ -567,8 +567,13 @@ export interface SiteConfig {
   contactEmail?: string | null;
 }
 
-/** Lo que la administración puede cambiar de la configuración: la edad mínima y el correo no (ADR 0019, 0036). */
-export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge' | 'passwordResetAvailable'>;
+/**
+ * Lo que la administración puede cambiar de la configuración: la edad mínima y
+ * el correo no (ADR 0019, 0036). Los textos son opcionales con regla de parche:
+ * omitidos conservan su valor, «» los vacía (S-49).
+ */
+export type SiteConfigChanges = Pick<SiteConfig, 'siteName' | 'registrationOpen' | 'accessMode'>
+  & Partial<Pick<SiteConfig, 'tagline' | 'rulesText' | 'contactEmail'>>;
 
 /** Código de invitación de un solo uso (foro privado). */
 export interface InviteCode {

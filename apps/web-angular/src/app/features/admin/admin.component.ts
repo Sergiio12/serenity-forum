@@ -16,6 +16,7 @@ import {
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
+  SiteConfigChanges,
   UserPermissions,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -208,8 +209,12 @@ export class AdminComponent {
     });
   }
 
-  /** Persists the board configuration draft. */
-  async saveSiteConfig(): Promise<void> {
+  /**
+   * Persists the board configuration draft. The access-mode form (`scope`
+   * «access») sends only what it edits, so the texts it never showed cannot be
+   * overwritten even if the draft were stale (S-49, server-side patch rule).
+   */
+  async saveSiteConfig(scope: 'all' | 'access' = 'all'): Promise<void> {
     if (!this.siteConfig()) {
       // The draft is empty until the current values arrive: saving it would blank the board (S-49).
       this.toast.error(this.i18n.t('No se pudo cargar la configuración del foro.'));
@@ -224,14 +229,18 @@ export class AdminComponent {
       return;
     }
     this.savingSite.set(true);
-    this.api.updateSite({
+    const changes: SiteConfigChanges = {
       siteName: this.siteName().trim(),
-      tagline: this.siteTagline().trim(),
       registrationOpen: this.siteRegistrationOpen(),
-      rulesText: this.siteRules().trim(),
       accessMode: this.siteAccessMode(),
-      contactEmail: this.siteContactEmail().trim() || null,
-    }).subscribe({
+    };
+    if (scope === 'all') {
+      // Empty strings clear on purpose; the server keeps whatever is omitted.
+      changes.tagline = this.siteTagline().trim();
+      changes.rulesText = this.siteRules().trim();
+      changes.contactEmail = this.siteContactEmail().trim();
+    }
+    this.api.updateSite(changes).subscribe({
       next: (config) => {
         this.savingSite.set(false);
         this.siteConfig.set(config);

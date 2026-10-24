@@ -428,7 +428,7 @@
       </label>
       <div class="config-actions">
         <button class="btn btn-primary" type="button" [appBusy]="savingSite()"
-                (click)="saveSiteConfig()">
+                (click)="saveSiteConfig('access')">
           <app-icon name="check" [size]="13" />
           {{ savingSite() ? ('Guardando…' | t) : ('Aplicar modo de acceso' | t) }}
         </button>
