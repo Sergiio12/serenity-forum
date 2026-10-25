@@ -124,6 +124,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   gender: string | null;
   /** Whether the TOTP second factor is active for the account. */
   totpEnabled?: boolean;
+  /** How many passkeys the account holds (ADR 0043); absent on older servers. */
+  passkeyCount?: number;
   /** End of the wellbeing pause (ISO instant), or null/absent when there is none. */
   quietUntil?: string | null;
   /** Day the account will be erased unless the member cancels (ADR 0018); absent when nothing is pending. */
@@ -339,6 +341,18 @@ export interface QuickMember {
 export interface TotpSetup {
   secret: string;
   otpauthUri: string;
+}
+
+/** One account with permissions and what protects it (B-83); most exposed first as the API orders them. */
+export interface TeamSecondFactorRow {
+  username: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  permissions: string[];
+  totpEnabled: boolean;
+  passkeyCount: number;
+  lastSeenAt: string | null;
+  /** At least one passkey and no code a phishing page could relay. */
+  phishingResistant: boolean;
 }
 
 /** One passkey registered as second factor (ADR 0043); never the key itself. */

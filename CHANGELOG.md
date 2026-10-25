@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.154.0] — 2026-10-25
+
+### Seguridad
+
+- **Cobertura del segundo paso en el equipo** (S-54, B-83). Acceso y seguridad muestra
+  «Segundo paso del equipo»: cada cuenta ADMIN, STAFF o con permisos delegados con lo que la
+  protege (solo contraseña, solo código, llave de acceso, llave y código) y su última
+  actividad, las más expuestas primero, con un resumen de cuántas entran solo con contraseña.
+  `GET /api/admin/users/second-factor` (permiso `admin.audit`). La barra del equipo avisa a
+  la propia cuenta —«Sin segundo paso» en rojo, «Añade una llave de acceso» en ámbar cuando
+  solo hay código— y lleva al bloque de llaves; Ajustes explica que, con llave registrada, el
+  código puede desactivarse sin perder el segundo paso.
+- `GET /api/auth/me` incluye `passkeyCount`.
+- Un origen de `SERENITY_WEBAUTHN_ORIGINS` que no pertenezca a `rpId` impide arrancar la
+  aplicación en vez de fallar en la primera ceremonia (S-53).
+
 ## [2.153.0] — 2026-10-25
 
 ### Seguridad

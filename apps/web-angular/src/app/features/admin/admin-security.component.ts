@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { AuditActionCount, AuditEntry, InviteCode } from '../../core/models/api.models';
+import { AuditActionCount, AuditEntry, InviteCode, TeamSecondFactorRow } from '../../core/models/api.models';
 import { problemMessage } from '../../core/problem-detail';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 import { saveTextFile } from '../../shared/download';
@@ -21,6 +22,7 @@ import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './adm
 export interface SecurityFailures {
   invites: boolean;
   audit: boolean;
+  team: boolean;
 }
 
 /**
@@ -40,13 +42,20 @@ export interface SecurityFailures {
 })
 export class AdminSecurityComponent {
   private readonly i18n = inject(I18nService);
+  readonly auth = inject(AuthStore);
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
   /** After revoking a code the table repaints: the focus goes to the same row, a neighbour or the tab. */
   private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', inject(DOCUMENT));
 
-  readonly failed = signal<Readonly<SecurityFailures>>({ invites: false, audit: false });
+  readonly failed = signal<Readonly<SecurityFailures>>({ invites: false, audit: false, team: false });
+
+  /** Second-factor coverage of everyone with permissions (B-83), most exposed first. */
+  readonly team = signal<TeamSecondFactorRow[]>([]);
+  readonly teamLoading = signal(false);
+  readonly teamExposed = computed(() => this.team().filter((row) => !row.totpEnabled && row.passkeyCount === 0).length);
+  readonly teamWithPasskey = computed(() => this.team().filter((row) => row.passkeyCount > 0).length);
 
   readonly invites = signal<InviteCode[]>([]);
   readonly invitesLoading = signal(false);
@@ -75,10 +84,53 @@ export class AdminSecurityComponent {
     this.load();
   }
 
-  /** Loads the invite codes and the security trail of the board. */
+  /** Loads the invite codes, the second-factor coverage and the security trail of the board. */
   load(): void {
     this.loadInvites();
+    if (this.auth.can('admin.audit')) {
+      this.loadTeam();
+    }
     this.loadAudit();
+  }
+
+  loadTeam(): void {
+    this.teamLoading.set(true);
+    this.markFailed('team', false);
+    this.api.teamSecondFactor().subscribe({
+      next: (rows) => {
+        this.team.set(rows);
+        this.teamLoading.set(false);
+      },
+      error: () => {
+        this.teamLoading.set(false);
+        this.markFailed('team', true);
+      },
+    });
+  }
+
+  factorTone(row: TeamSecondFactorRow): 'none' | 'code' | 'key' {
+    if (row.passkeyCount > 0) {
+      return 'key';
+    }
+    return row.totpEnabled ? 'code' : 'none';
+  }
+
+  factorLabel(row: TeamSecondFactorRow): string {
+    if (row.passkeyCount > 0 && row.totpEnabled) {
+      return this.i18n.t('Llave y código');
+    }
+    if (row.passkeyCount > 0) {
+      return this.i18n.t('Llave de acceso');
+    }
+    return row.totpEnabled ? this.i18n.t('Solo código') : this.i18n.t('Solo contraseña');
+  }
+
+  roleLabel(role: TeamSecondFactorRow['role']): string {
+    switch (role) {
+      case 'ADMIN': return this.i18n.t('Administración');
+      case 'STAFF': return this.i18n.t('Equipo');
+      default: return this.i18n.t('Permisos delegados');
+    }
   }
 
   private markFailed(section: keyof SecurityFailures, failed: boolean): void {

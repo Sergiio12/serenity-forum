@@ -59,6 +59,9 @@
               <h3><app-icon name="shield" [size]="13" /> {{ 'Verificación en dos pasos' | t }}</h3>
               @if (auth.user()?.totpEnabled) {
                 <p class="muted">{{ 'Tu cuenta está protegida con un código TOTP de 6 dígitos en cada inicio de sesión.' | t }}</p>
+                @if ((auth.user()?.passkeyCount ?? 0) > 0) {
+                  <p class="muted small" role="note">{{ 'Tienes llaves de acceso registradas: si desactivas el código, la llave seguirá pidiéndose como segundo paso y una página falsa no podrá retransmitirla.' | t }}</p>
+                }
                 <label class="field">
                   <span>{{ 'Código actual para desactivarla' | t }}</span>
                   <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"

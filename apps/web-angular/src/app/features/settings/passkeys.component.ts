@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -90,6 +91,9 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <p class="muted small">{{ 'Has llegado al máximo de cinco llaves; retira una para añadir otra.' | t }}</p>
         }
         @if (list.length > 0) {
+          @if (auth.user()?.totpEnabled) {
+            <p class="muted small" role="note">{{ 'Mientras el código de la app siga activo, una página que imite al foro aún podría pedírtelo. Si todos tus dispositivos tienen llave, puedes desactivarlo arriba: la llave seguirá pidiéndose.' | t }}</p>
+          }
           <p class="muted small">{{ 'Si pierdes todas tus llaves y no tienes la app de autenticación, escribe al equipo desde la página de ayuda: comprobarán que eres tú y las retirarán.' | t }}</p>
         }
       } @else {
@@ -115,6 +119,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 })
 export class PasskeysComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  readonly auth = inject(AuthStore);
   private readonly webauthn = inject(WebAuthnService);
   private readonly toast = inject(FeedbackService);
   private readonly i18n = inject(I18nService);
@@ -158,6 +163,7 @@ export class PasskeysComponent implements OnInit {
               this.adding.set(false);
               this.label.set('');
               this.keys.update((list) => [...(list ?? []), key]);
+              this.auth.verifySession(); // `passkeyCount` on the cached user feeds the staff bar.
               this.toast.success(this.i18n.t('Llave de acceso añadida. A partir de ahora entrar la pedirá como segundo paso.'));
             },
             error: (err) => this.fail(problemMessage(err, this.i18n.t('La llave de acceso no se pudo verificar. Prueba de nuevo.'))),
@@ -199,6 +205,7 @@ export class PasskeysComponent implements OnInit {
         this.removing.set(null);
         this.password.set('');
         this.keys.update((list) => (list ?? []).filter((item) => item.id !== key.id));
+        this.auth.verifySession();
         this.toast.success(this.i18n.t('Llave de acceso retirada.'));
       },
       error: (err) => this.fail(problemMessage(err, this.i18n.t('No se pudo retirar la llave.'))),

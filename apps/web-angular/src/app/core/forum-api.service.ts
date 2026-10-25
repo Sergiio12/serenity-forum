@@ -72,6 +72,7 @@ import {
   TotpSetup,
   Passkey,
   PasskeyCredentialJson,
+  TeamSecondFactorRow,
   WebAuthnOptionsJson,
   QuarantinedPost,
   MoodSummary,
@@ -441,6 +442,11 @@ export class ForumApi {
   /** Clears the second factor of a locked-out member (ADR 0037). Administrators only. */
   resetSecondFactor(username: string): Observable<void> {
     return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}/second-factor`);
+  }
+
+  /** Second-factor coverage of everyone with permissions (B-83); permission `admin.audit`. */
+  teamSecondFactor(): Observable<TeamSecondFactorRow[]> {
+    return this.http.get<TeamSecondFactorRow[]>('/api/admin/users/second-factor');
   }
 
   /** Mints a single-use invite code for the private board. Administrators only. */

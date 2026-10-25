@@ -49,6 +49,24 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
           </a>
         }
         <span class="spacer"></span>
+        @switch (factorNudge()) {
+          @case ('none') {
+            <a class="staff-link factor-nudge exposed" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
+               fragment="passkeys-block"
+               [attr.title]="'Tu cuenta tiene permisos y solo la protege la contraseña: activa un segundo paso.' | t">
+              <app-icon name="lock" [size]="12" aria-hidden="true" />
+              <span>{{ 'Sin segundo paso' | t }}</span>
+            </a>
+          }
+          @case ('code') {
+            <a class="staff-link factor-nudge" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
+               fragment="passkeys-block"
+               [attr.title]="'El código de la app puede retransmitirse en una página falsa; una llave de acceso no.' | t">
+              <app-icon name="lock" [size]="12" aria-hidden="true" />
+              <span>{{ 'Añade una llave de acceso' | t }}</span>
+            </a>
+          }
+        }
         <a class="staff-link" routerLink="/moderacion">
           <app-icon name="chart" [size]="12" aria-hidden="true" /> <span>{{ 'Centro de moderación' | t }}</span>
         </a>
@@ -126,6 +144,15 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
 
     .spacer { flex: 1; }
 
+    /* The second-factor nudge (B-83): amber when only the code protects the account, red when nothing does. */
+    .factor-nudge {
+      color: var(--warning-text, #8a5a00);
+
+      app-icon { color: currentColor; }
+
+      &.exposed { color: var(--danger-text); }
+    }
+
     /* Narrow screens: the queues keep their words, the rest keeps its icon. */
     @media (max-width: 45em) {
       .staff-bar-label span, .staff-link span { display: none; }
@@ -142,6 +169,23 @@ export class StaffBarComponent {
 
   /** Whoever may moderate, and never during a wellbeing pause. */
   readonly visible = computed(() => this.auth.canModerate() && !this.auth.isPaused());
+
+  /**
+   * What still protects this privileged account (B-83): `none` when only
+   * the password does, `code` when the TOTP could still be relayed by a
+   * phishing page, null once a passkey is registered. Older servers that do
+   * not report `passkeyCount` get no nudge at all rather than a wrong one.
+   */
+  readonly factorNudge = computed<'none' | 'code' | null>(() => {
+    const user = this.auth.user();
+    if (!user || user.passkeyCount === undefined) {
+      return null;
+    }
+    if (user.passkeyCount > 0) {
+      return null;
+    }
+    return user.totpEnabled ? 'code' : 'none';
+  });
 
   count(queue: StaffQueue['id']): number {
     return this.notifications.moderationQueues()[queue];

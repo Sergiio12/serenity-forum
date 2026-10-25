@@ -61,5 +61,10 @@ CSP con Trusted Types (ADR 0041) que no debe aflojarse.
   (`tools/ui-audit/passkeys.mjs`, CDP `WebAuthn`): alta desde Ajustes, entrada con la llave,
   retirada con contraseña. Las pruebas Java usan un autenticador de software (`FakeAuthenticator`)
   para repetición, clonado y origen ajeno.
+- **Nota (v2.154.0, B-83)**: la cobertura del segundo paso entre las cuentas con permisos se
+  consulta en `GET /api/admin/users/second-factor` (permiso `admin.audit`) y se muestra en
+  Acceso y seguridad; cada cuenta del equipo ve en su barra si le falta el segundo paso o si
+  solo la protege el código. Los orígenes configurados deben pertenecer a `rpId`; si no, la
+  aplicación no arranca (S-53).
 - Cuando Maven Central vuelva a estar disponible se podrá contrastar el verificador con
   `webauthn4j` (vectores compartidos) sin tocar la API ni la SPA.

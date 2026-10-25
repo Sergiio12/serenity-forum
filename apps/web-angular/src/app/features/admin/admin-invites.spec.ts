@@ -85,7 +85,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null, can: () => false } },
         { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m), success: (m: string) => toasts.push('success: ' + m) } },
         { provide: ConfirmService, useValue: { confirm: () => Promise.resolve(confirmAnswer) } },
       ],

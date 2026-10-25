@@ -36,6 +36,13 @@ public record WebAuthnProperties(String rpId, List<String> origins, String publi
             cleaned.add(stripPath(base.toString()));
         }
         origins = List.copyOf(cleaned);
+        for (String origin : origins) {
+            String host = URI.create(origin).getHost().toLowerCase();
+            if (!host.equals(rpId) && !host.endsWith("." + rpId)) {
+                throw new IllegalStateException("serenity.webauthn: el origen " + origin
+                        + " no pertenece al dominio rp-id «" + rpId + "»; el navegador rechazaría la llave");
+            }
+        }
     }
 
     /** Whether a sign-in from {@code origin} (as the browser wrote it in clientData) is acceptable. */

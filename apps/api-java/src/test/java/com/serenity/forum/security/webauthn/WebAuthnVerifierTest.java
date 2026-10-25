@@ -95,6 +95,12 @@ class WebAuthnVerifierTest {
                 List.of("https://foro.ejemplo.org", " https://www.ejemplo.org/entrar "), "https://x.example");
         assertThat(explicit.rpId()).isEqualTo("ejemplo.org");
         assertThat(explicit.origins()).containsExactly("https://foro.ejemplo.org", "https://www.ejemplo.org");
+
+        // An origin outside the rp-id would be refused by every browser: better to fail at start-up.
+        assertThatThrownBy(() -> new WebAuthnProperties("ejemplo.org", List.of("https://foro.otro.org"), null))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("rp-id");
+        assertThatThrownBy(() -> new WebAuthnProperties("foro.ejemplo.org", null, "https://ejemplo.org"))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

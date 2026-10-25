@@ -1,8 +1,9 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.audit.AuditActors;
-import com.serenity.forum.moderation.EffectivePermissions;
 import com.serenity.forum.auth.AuthenticatedMember;
+import com.serenity.forum.auth.PasskeyCredentialRepository;
+import com.serenity.forum.moderation.EffectivePermissions;
 import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.trophy.MemberTitle;
 import org.springframework.security.core.GrantedAuthority;
@@ -21,8 +22,11 @@ public class UserMapper {
 
     private final SettingsService settingsService;
     private final EffectivePermissions permissions;
+    private final PasskeyCredentialRepository passkeys;
 
-    public UserMapper(SettingsService settingsService, EffectivePermissions permissions) {
+    public UserMapper(SettingsService settingsService, EffectivePermissions permissions,
+            PasskeyCredentialRepository passkeys) {
+        this.passkeys = passkeys;
         this.settingsService = settingsService;
         this.permissions = permissions;
     }
@@ -114,7 +118,7 @@ public class UserMapper {
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
                 user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user),
                 settingsService.quietUntilOf(user), AccountDeletionService.scheduledFor(user),
-                settingsService.langOf(user), permissions.of(user));
+                settingsService.langOf(user), permissions.of(user), (int) passkeys.countByUser(user));
     }
 
     /** Stable public URL: the storage key stays private and never enters JSON. */

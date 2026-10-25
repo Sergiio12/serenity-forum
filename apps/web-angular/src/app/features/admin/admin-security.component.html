@@ -71,6 +71,57 @@
   }
 </div>
 
+@if (auth.can('admin.audit')) {
+<div class="config-block" id="team-second-factor">
+  <h3>{{ 'Segundo paso del equipo' | t }}</h3>
+  <p class="panel-hint">{{ 'Quién tiene permisos y qué protege su cuenta. El código de la app se puede retransmitir en una página falsa; una llave de acceso, no. Las cuentas más expuestas van primero.' | t }}</p>
+  @if (failed().team) {
+    <app-load-error [title]="'No pudimos cargar la cobertura del equipo' | t" [busy]="teamLoading()" (retry)="loadTeam()" />
+  } @else if (teamLoading()) {
+    <div class="loading">{{ 'Cargando…' | t }}</div>
+  } @else {
+    <p class="team-summary" role="status">
+      @if (teamExposed() > 0) {
+        <app-icon name="warn" [size]="13" /> {{ '{n} de {total} cuentas con permisos entran solo con contraseña.' | t: { n: teamExposed(), total: team().length } }}
+      } @else {
+        <app-icon name="check" [size]="13" /> {{ 'Todas las cuentas con permisos tienen un segundo paso.' | t }}
+      }
+      {{ '{n} con llave de acceso.' | t: { n: teamWithPasskey() } }}
+    </p>
+    <div class="table-wrap">
+      <table class="console-table" [attr.aria-label]="'Segundo paso del equipo' | t">
+        <thead>
+          <tr>
+            <th>{{ 'Cuenta' | t }}</th>
+            <th>{{ 'Permisos' | t }}</th>
+            <th>{{ 'Segundo paso' | t }}</th>
+            <th>{{ 'Última actividad' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of team(); track row.username) {
+            <tr [id]="'team-factor-' + row.username">
+              <td>
+                <a [routerLink]="['/m', row.username]">{{ row.username }}</a>
+                <span class="action-badge">{{ roleLabel(row.role) }}</span>
+              </td>
+              <td>{{ row.permissions.length === 11 ? ('Todos' | t) : ('{n} claves' | t: { n: row.permissions.length }) }}</td>
+              <td>
+                <span class="action-badge" [class.tone-danger]="factorTone(row) === 'none'"
+                      [class.tone-warn]="factorTone(row) === 'code'" [class.tone-ok]="factorTone(row) === 'key'">
+                  {{ factorLabel(row) }}
+                </span>
+              </td>
+              <td>@if (row.lastSeenAt) { {{ row.lastSeenAt | timeAgo }} } @else { — }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+}
+
 <div class="config-block">
   <h3>{{ 'Registro de seguridad' | t }}</h3>
   <p class="panel-hint">{{ 'Accesos rechazados, invitaciones usadas y cambios de configuración, lo más reciente primero.' | t }}</p>

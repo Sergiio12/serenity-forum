@@ -407,7 +407,7 @@
 @if (activeTab() === 'security') {
   <section class="panel security-panel">
     <h2 class="panel-title"><app-icon name="shield" [size]="15" /> {{ 'Acceso y seguridad' | t }}</h2>
-    <p class="panel-hint">{{ 'Control de quién entra en el foro: modo de acceso, invitaciones y registro de seguridad.' | t }}</p>
+    <p class="panel-hint">{{ 'Control de quién entra en el foro: modo de acceso, invitaciones, segundo paso del equipo y registro de seguridad.' | t }}</p>
 
     @if (failed().site) {
       <app-load-error [title]="'No pudimos cargar la configuración del foro' | t"

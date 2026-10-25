@@ -76,7 +76,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
             updateSite: (body: unknown) => answer('updateSite', body),
           },
         },
-        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null, can: () => false } },
         {
           provide: FeedbackService,
           useValue: {

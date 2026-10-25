@@ -10,8 +10,9 @@ import { STAFF_QUEUES, StaffBarComponent } from './staff-bar.component';
 describe('StaffBarComponent', () => {
   let fixture: ComponentFixture<StaffBarComponent>;
   const permissions = signal<readonly string[]>(['moderation.reports', 'moderation.bans']);
+  const user = signal<{ totpEnabled?: boolean; passkeyCount?: number } | null>({ totpEnabled: false, passkeyCount: 0 });
   const auth = {
-    isStaff: signal(true), isAdmin: signal(false), isPaused: signal(false),
+    isStaff: signal(true), isAdmin: signal(false), isPaused: signal(false), user,
     canModerate: () => auth.isStaff() || permissions().length > 0,
     can: (key: string) => auth.isAdmin() || permissions().includes(key),
   };
@@ -25,6 +26,7 @@ describe('StaffBarComponent', () => {
     auth.isAdmin.set(false);
     auth.isPaused.set(false);
     permissions.set(['moderation.reports', 'moderation.bans']);
+    user.set({ totpEnabled: false, passkeyCount: 0 });
     notifications.moderationQueues.set({ reports: 2, appeals: 0, quarantined: 1 });
     TestBed.configureTestingModule({
       imports: [StaffBarComponent],
@@ -53,6 +55,27 @@ describe('StaffBarComponent', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/moderacion?pestana=denuncias', '/moderacion?pestana=cuarentena', '/moderacion?pestana=apelaciones',
     ]);
+  });
+
+  it('nudges a privileged account towards a second step, and towards a passkey while only the code protects it', () => {
+    const nudge = () => fixture.nativeElement.querySelector('.factor-nudge') as HTMLAnchorElement | null;
+    expect(nudge()?.textContent).toContain('Sin segundo paso');
+    expect(nudge()?.classList.contains('exposed')).toBe(true);
+    expect(nudge()?.getAttribute('href')).toBe('/ajustes?tab=cuenta#passkeys-block');
+
+    user.set({ totpEnabled: true, passkeyCount: 0 });
+    fixture.detectChanges();
+    expect(nudge()?.textContent).toContain('Añade una llave de acceso');
+    expect(nudge()?.classList.contains('exposed')).toBe(false);
+
+    user.set({ totpEnabled: true, passkeyCount: 1 });
+    fixture.detectChanges();
+    expect(nudge()).toBeNull();
+
+    // An older API without the field: no nudge rather than a wrong one.
+    user.set({ totpEnabled: false });
+    fixture.detectChanges();
+    expect(nudge()).toBeNull();
   });
 
   it('offers the administration console only to administrators', () => {

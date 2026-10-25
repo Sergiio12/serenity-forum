@@ -46,6 +46,19 @@
   font-size: 0.9rem;
 }
 
+/* Cobertura del segundo paso del equipo (B-83). */
+.team-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.6rem;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+
+  app-icon { color: var(--warn); }
+}
+
 /* Misma insignia que el registro de moderación. */
 .action-badge {
   display: inline-block;
@@ -58,6 +71,8 @@
   white-space: nowrap;
 
   &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-ok { background: var(--accent-soft); color: var(--accent); }
 }
 
 .skeleton-table {

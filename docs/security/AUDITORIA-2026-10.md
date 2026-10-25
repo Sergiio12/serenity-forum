@@ -1105,6 +1105,23 @@ segundo factor, del rescate administrativo y de lo que una sesión robada puede 
 Sin cambios en la CSP ni en Trusted Types: la SPA solo mueve JSON entre la API y
 `navigator.credentials`. `make ui-csp` sigue en 0 violaciones.
 
+## Sexagésima tercera pasada (2026-10-25, v2.154.0): que el factor fuerte llegue a quien más lo necesita
+
+Pregunta: una vez que las llaves existen, ¿quién las usa? Un segundo factor resistente al
+*phishing* que nadie del equipo activa no cambia el riesgo real. Revisión de la visibilidad
+de la cobertura, del aviso a cada cuenta con permisos y de la configuración del ámbito
+WebAuthn en despliegue.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-53 | BAJO | `SERENITY_WEBAUTHN_ORIGINS` admitía un origen cuyo host no pertenece a `rpId` (p. ej. `https://foro.ejemplo.org` con `rp-id=otro.org`): el navegador rechazaría toda ceremonia y el despliegue descubriría el error la primera vez que alguien intentara registrar una llave. | corregido: `WebAuthnProperties` falla al arrancar si algún origen no es `rpId` ni un subdominio suyo (`WebAuthnVerifierTest`, 2 casos nuevos) |
+| S-54 | MEDIO | Nadie veía qué cuentas con permisos seguían entrando solo con contraseña o con un código retransmisible; la administración no tenía forma de pedir el segundo paso a quien faltaba. | corregido (B-83): `GET /api/admin/users/second-factor` bajo `admin.audit` con las cuentas ADMIN, STAFF y delegadas ordenadas de más a menos expuestas, bloque «Segundo paso del equipo» en Acceso y seguridad, aviso en la barra del equipo para la propia cuenta y `passkeyCount` en `/api/auth/me`. `TeamSecondFactorTest` comprueba el orden y que una cuenta delegada sin `admin.audit` recibe `403` |
+
+La lista no revela secretos ni claves: solo `totpEnabled`, el número de llaves y la última
+actividad de cuentas que ya figuran como equipo en la consola; queda cubierta por el mismo
+permiso que el registro de seguridad. La SPA solo la pide cuando `AuthStore.can('admin.audit')`
+y la API la exige por su cuenta.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

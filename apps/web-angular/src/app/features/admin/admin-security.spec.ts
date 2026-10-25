@@ -11,7 +11,7 @@ import { SafetyApi } from '../../core/safety-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { AuthStore } from '../../core/auth-store';
-import { InviteCode, MemberCard } from '../../core/models/api.models';
+import { InviteCode, MemberCard, TeamSecondFactorRow } from '../../core/models/api.models';
 import { I18nService } from '../../core/i18n/i18n.service';
 
 const buildInvite = (over: Partial<InviteCode> = {}): InviteCode => ({
@@ -54,6 +54,9 @@ describe('AdminComponent — seguridad', () => {
   let confirmAnswer: boolean;
   let confirmOptions: Array<{ title: string; danger?: boolean }>;
   let toasts: string[];
+  let teamLoads: number;
+  let canAudit: boolean;
+  let teamRows: TeamSecondFactorRow[];
 
   const setup = (queryParams: Record<string, string> = {}) => {
     TestBed.configureTestingModule({
@@ -61,7 +64,7 @@ describe('AdminComponent — seguridad', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
-        { provide: AuthStore, useValue: { isAdmin: () => true } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, can: () => canAudit, user: () => ({ username: 'admin' }) } },
         { provide: SafetyApi, useValue: { terms: () => of([]) } },
         { provide: ModerationApi, useExisting: ForumApi },
         {
@@ -77,6 +80,10 @@ describe('AdminComponent — seguridad', () => {
             invites: () => {
               securityLoads += 1;
               return of([buildInvite()]);
+            },
+            teamSecondFactor: () => {
+              teamLoads += 1;
+              return of(teamRows);
             },
             auditActionCounts: () => of([]),
             auditLog: () => of({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 }),
@@ -128,6 +135,16 @@ describe('AdminComponent — seguridad', () => {
   };
 
   beforeEach(() => {
+    teamLoads = 0;
+    canAudit = true;
+    teamRows = [
+      { username: 'admin', role: 'ADMIN', permissions: Array(11).fill('x'), totpEnabled: false, passkeyCount: 0,
+        lastSeenAt: null, phishingResistant: false },
+      { username: 'EquipoSerenidad', role: 'STAFF', permissions: ['moderation.reports'], totpEnabled: true, passkeyCount: 0,
+        lastSeenAt: '2026-10-25T08:00:00Z', phishingResistant: false },
+      { username: 'delegada', role: 'MEMBER', permissions: ['moderation.reports'], totpEnabled: false, passkeyCount: 2,
+        lastSeenAt: '2026-10-25T08:00:00Z', phishingResistant: true },
+    ];
     securityLoads = 0;
     memberSearchLoads = 0;
     createInviteCalls = [];
@@ -241,5 +258,29 @@ describe('AdminComponent — seguridad', () => {
     expect(deleteCalls).toEqual(['nube_tinta']);
     expect(component.deleting()).toBe('');
     expect(memberSearchLoads).toBeGreaterThanOrEqual(2); // arranque + refresco
+  });
+
+  it('la cobertura del segundo paso del equipo: resumen, insignias por exposición y solo con admin.audit', () => {
+    const component = setup();
+    const child = security(component);
+    fixture.detectChanges();
+    expect(teamLoads).toBe(1);
+    const block = fixture.nativeElement.querySelector('#team-second-factor') as HTMLElement;
+    expect(block.textContent).toContain('1 de 3 cuentas con permisos entran solo con contraseña.');
+    expect(block.textContent).toContain('1 con llave de acceso.');
+    const badges = Array.from(block.querySelectorAll('tbody .action-badge'))
+      .filter((badge) => /tone-/.test((badge as HTMLElement).className))
+      .map((badge) => (badge as HTMLElement).className.replace('action-badge', '').trim() + ':' + badge.textContent?.trim());
+    expect(badges).toEqual(['tone-danger:Solo contraseña', 'tone-warn:Solo código', 'tone-ok:Llave de acceso']);
+    expect(child.factorLabel({ ...teamRows[2], totpEnabled: true })).toBe('Llave y código');
+    expect(block.textContent).toContain('Todos'); // the 11 keys of an administrator
+
+    canAudit = false;
+    TestBed.resetTestingModule();
+    const again = setup();
+    security(again);
+    fixture.detectChanges();
+    expect(teamLoads).toBe(1);
+    expect(fixture.nativeElement.querySelector('#team-second-factor')).toBeNull();
   });
 });

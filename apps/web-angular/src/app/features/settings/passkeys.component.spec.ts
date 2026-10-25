@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
+import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { Passkey } from '../../core/models/api.models';
@@ -20,6 +21,8 @@ describe('PasskeysComponent — llaves de acceso en ajustes', () => {
   let removed: Array<{ id: number; password: string }>;
   let removeFails: boolean;
   let successes: string[];
+  let refreshes: number;
+  let totpEnabled: boolean;
 
   const settle = async () => {
     await fixture.whenStable();
@@ -39,6 +42,8 @@ describe('PasskeysComponent — llaves de acceso en ajustes', () => {
     removed = [];
     removeFails = false;
     successes = [];
+    refreshes = 0;
+    totpEnabled = false;
     ceremony = async () => ({ id: 'cred', response: { clientDataJSON: 'x', attestationObject: 'y' } });
 
     TestBed.configureTestingModule({
@@ -61,6 +66,7 @@ describe('PasskeysComponent — llaves de acceso en ajustes', () => {
         },
         { provide: WebAuthnService, useValue: { supported: () => supported, create: () => ceremony() } },
         { provide: FeedbackService, useValue: { success: (m: string) => successes.push(m), error: () => undefined } },
+        { provide: AuthStore, useValue: { verifySession: () => { refreshes++; }, user: () => ({ totpEnabled }) } },
       ],
     }).compileComponents();
   });
@@ -103,6 +109,16 @@ describe('PasskeysComponent — llaves de acceso en ajustes', () => {
     expect(component.keys()!.map((key) => key.label)).toEqual(['Móvil', 'Portátil']);
     expect(component.adding()).toBe(false);
     expect(successes).toHaveLength(1);
+    expect(refreshes).toBe(1); // the cached user learns about the new key (staff-bar nudge)
+  });
+
+  it('con el código TOTP aún activo recuerda que la llave sola es la opción resistente al phishing', () => {
+    totpEnabled = true;
+    boot();
+    expect(text()).toContain('Mientras el código de la app siga activo');
+    totpEnabled = false;
+    boot();
+    expect(text()).not.toContain('Mientras el código de la app siga activo');
   });
 
   it('cancelar el aviso del navegador no es un error; un duplicado sí se explica', async () => {
@@ -133,6 +149,7 @@ describe('PasskeysComponent — llaves de acceso en ajustes', () => {
     expect(removed).toEqual([{ id: 7, password: 'Serenidad2026' }]);
     expect(component.keys()).toEqual([]);
     expect(component.removing()).toBeNull();
+    expect(refreshes).toBe(1);
 
     keys = [KEY];
     removeFails = true;
