@@ -10,7 +10,7 @@ import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
-import { ladderProgress } from '../../core/member-titles';
+import { ladderProgress, titleStep } from '../../core/member-titles';
 import { MemberCard, RelatedAccount, Warning } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile } from '../../core/models/api.models';
@@ -80,6 +80,11 @@ export class ProfileComponent implements OnInit {
   readonly profile = signal<MemberProfile | null>(null);
   /** Where the member stands on the title ladder and what the next step costs. */
   readonly ladder = computed(() => ladderProgress(this.profile()?.member.trophyPoints ?? 0));
+  /** The directory filter listing the member's peers: the team, or the step of the ladder. */
+  readonly rankFilter = computed(() => {
+    const member = this.profile()?.member;
+    return member?.staff ? 'team' : titleStep(member?.title).slug;
+  });
   readonly notFound = signal(false);
   /** The profile did not arrive for a reason other than «no such member». */
   readonly failed = signal(false);

@@ -105,6 +105,31 @@ class MemberDirectoryFlowTest extends BaseIntegrationTest {
                         "Rango desconocido: jefes. Usa team o el nombre de un peldaño de la escalera."));
     }
 
+    @Test
+    void wildcardsAndTheEscapeCharacterAreTakenLiterally() throws Exception {
+        String suffix = String.valueOf(System.nanoTime() % 1_000_000);
+        String underscored = registerNamed("li_rio" + suffix);
+        registerNamed("lixrio" + suffix);
+
+        // `_` is a character of the name, not "any character": only the underscored one matches.
+        assertThat(usernames(jsonOf(mockMvc.perform(get("/api/members").param("q", "li_rio" + suffix)))))
+                .containsExactly(underscored);
+        // `%` is not "anything": nobody is called like that, and the directory is not listed whole.
+        assertThat(jsonOf(mockMvc.perform(get("/api/members").param("q", "%"))).path("totalElements").asInt())
+                .isZero();
+        assertThat(jsonOf(mockMvc.perform(get("/api/members").param("q", "li%rio" + suffix)))
+                .path("totalElements").asInt()).isZero();
+        // A trailing backslash or the escape character itself: an empty page, never a database error.
+        for (String odd : List.of("\\", "li\\", "!", "li!rio", "!%")) {
+            mockMvc.perform(get("/api/members").param("q", odd)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+            mockMvc.perform(get("/api/search/quick").param("q", odd)).andExpect(status().isOk());
+        }
+        // The same rule in the rank-narrowed queries.
+        assertThat(usernames(jsonOf(mockMvc.perform(get("/api/members").param("rank", "new")
+                .param("q", "li_rio" + suffix))))).containsExactly(underscored);
+    }
+
     private static List<String> usernames(JsonNode page) {
         List<String> names = new ArrayList<>();
         page.path("items").forEach(item -> names.add(item.path("username").asText()));

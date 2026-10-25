@@ -445,6 +445,9 @@
             {{ 'Rango máximo de la escalera.' | t }}
           }
         </p>
+        <a class="rank-peers" routerLink="/miembros" [queryParams]="{ rango: rankFilter() }">
+          <app-icon name="users" [size]="13" aria-hidden="true" />{{ 'Ver quién tiene este rango' | t }}
+        </a>
       </div>
 
       <div class="side-block social-block">

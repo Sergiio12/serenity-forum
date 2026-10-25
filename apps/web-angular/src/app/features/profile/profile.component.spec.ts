@@ -275,6 +275,17 @@ describe('ProfileComponent', () => {
     expect(row!.querySelector('dd')!.classList.contains('warn-points')).toBe(false);
   });
 
+  it('el bloque de rango enlaza al directorio acotado al peldaño del miembro, o al equipo', () => {
+    create(profile({ member: { ...SELF, title: 'Miembro conocido', trophyPoints: 60 } }));
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.rank-block')!.classList).toContain('tint-rank--known');
+    expect(root.querySelector<HTMLAnchorElement>('.rank-peers')!.getAttribute('href')).toBe('/miembros?rango=known');
+
+    create(profile({ member: { ...SELF, staff: true, role: 'STAFF' } }));
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.rank-peers')!.getAttribute('href'))
+      .toBe('/miembros?rango=team');
+  });
+
   it('los trofeos del miembro se ven en la barra lateral', () => {
     create(profile({ trophies: [
       { code: 'FIRST_POST', title: 'Primer mensaje', points: 1, awardedAt: '2026-01-02T00:00:00Z' },

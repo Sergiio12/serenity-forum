@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.163.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 73 (S-64): **comodines en el filtro por nombre**. Las tres consultas `LIKE` sobre el
+  nombre de usuario (`/members?q=`, también con `rank=`, y la búsqueda rápida y por miembros)
+  pasaban lo tecleado tal cual: `%` listaba el directorio entero, `_` valía por cualquier
+  carácter (`a_b` encontraba `axb`) y una barra invertida final —el carácter de escape por
+  defecto— es un error de base de datos en PostgreSQL (`500`), invisible en H2. Ahora
+  `LikePattern.literal` escapa `!`, `%` y `_` y las consultas declaran `escape '!'`, sin
+  depender del dialecto; las consultas derivadas de Spring Data (`tags`) ya escapaban.
+  `MemberDirectoryFlowTest` cubre `%`, `_`, `\`, `!` y la combinación con `rank`.
+
+### Mejorado
+
+- **Bloque «Rango» del perfil** (B-95): enlace «Ver quién tiene este rango» al directorio
+  acotado al peldaño del miembro (o al equipo), subrayado con el tinte del bloque, como ya
+  hacía la tarjeta.
+
 ## [2.162.0] — 2026-10-25
 
 ### Seguridad

@@ -1246,6 +1246,15 @@ propio parámetro. ¿Lo acotan todas?
 |---|---|---|---|
 | S-63 | verificado | 15 lecturas públicas con parámetro de tamaño (del mapeo vivo y las firmas de los manejadores), con foro, hilo, etiqueta y miembro reales detrás de las variables de ruta, pedidas con `1000000`, `2147483647`, `0` y `-5`: paginadas (`members`, `whats-new`, `events`, `categories/{slug}/threads`, `tags/{slug}/threads`, `members/{u}/wall`, `categories/{slug}/resources`, `threads/{id}`) → 100 como máximo; `tags` y `tags/search` → 15; `members/highlights` → 6; `members/birthdays` → la ventana se acota sin desbordar; `presence/online` → 0 en pruebas; `threads/{id}/similar` → `400` fuera de rango. Ninguna `5xx`, ninguna sin probar por `404`. | sin cambios; `PublicListCapsTest` queda como guardia: una lectura pública nueva con tamaño elegible se recorre sola |
 
+## Septuagésima tercera pasada (2026-10-25, v2.163.0): lo que teclea el usuario dentro de un `LIKE`
+
+Pregunta: la búsqueda indexada acota longitud (200) y palabras (12) y pasa por el analizador;
+pero el filtro por nombre de usuario es un `LIKE` con lo tecleado dentro. ¿Se cuela algo?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-64 | MEDIO | Sondeo con `%`, `_`, `\`, `a\`, `a%b`, `'`, `"`, `!`: en `/members?q=` (y sus variantes con `rank=`) y en la búsqueda rápida y por miembros, `%` devolvía el directorio entero, `_` valía por cualquier carácter y `a%b` encontraba `a_b`. En H2 una barra invertida final devolvía una página vacía; en PostgreSQL —el carácter de escape por defecto— `LIKE pattern must not end with escape character` es un `500` reproducible por cualquiera sin sesión. Sin inyección (parámetros ligados), pero sí un error de servidor a demanda y un filtro que no decía lo que prometía. Las consultas derivadas de Spring Data (`findByTitleContainingIgnoreCase…` en etiquetas) ya escapaban por sí mismas. | corregido: `common/LikePattern.literal` escapa `!`, `%` y `_`; las tres consultas declaran `escape '!'` y los métodos públicos del repositorio son `default` que escapan antes de llamar a la consulta, de modo que ningún llamante puede olvidarlo; `LikePatternTest` y `MemberDirectoryFlowTest.wildcardsAndTheEscapeCharacterAreTakenLiterally` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

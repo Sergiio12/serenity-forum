@@ -451,6 +451,24 @@
     color: var(--text-faint);
     font-variant-numeric: tabular-nums;
   }
+
+  // To the directory narrowed to this rank; the tint goes on the underline so the text stays AA.
+  .rank-peers {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 8px;
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--tint));
+    text-underline-offset: 2px;
+
+    app-icon { color: rgb(var(--tint)); }
+
+    &:hover { color: var(--text); text-decoration-thickness: 2px; }
+  }
 }
 
 .following-link {
