@@ -70,6 +70,7 @@ public class AuthService {
     private final AccountSecurityMailer securityMail;
     private final SessionRevoker sessions;
     private final PasskeyService passkeys;
+    private final NewAddressAlert newAddress;
 
     /**
      * Short-lived second-factor challenges (TOTP or passkey enabled): the
@@ -92,8 +93,10 @@ public class AuthService {
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
             UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit,
             TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification,
-            AccountSecurityMailer securityMail, SessionRevoker sessions, PasskeyService passkeys) {
+            AccountSecurityMailer securityMail, SessionRevoker sessions, PasskeyService passkeys,
+            NewAddressAlert newAddress) {
         this.sessions = sessions;
+        this.newAddress = newAddress;
         this.passkeys = passkeys;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -265,6 +268,7 @@ public class AuthService {
      * factor leaves no trace of an access that never happened.
      */
     private void recordSuccessfulAccess(ForumUser user, String clientIp) {
+        newAddress.check(user, clientIp);
         user.setLastSeenAt(Instant.now());
         user.setLastIp(clientIp);
         userRepository.save(user);

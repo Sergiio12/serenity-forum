@@ -2162,5 +2162,6 @@
   "Sin segundo paso": "No second step",
   "El código de la app puede retransmitirse en una página falsa; una llave de acceso no.": "The app code can be relayed by a fake page; a passkey cannot.",
   "Añade una llave de acceso": "Add a passkey",
-  "Control de quién entra en el foro: modo de acceso, invitaciones, segundo paso del equipo y registro de seguridad.": "Control over who enters the forum: access mode, invitations, second step of the team and security log."
+  "Control de quién entra en el foro: modo de acceso, invitaciones, segundo paso del equipo y registro de seguridad.": "Control over who enters the forum: access mode, invitations, second step of the team and security log.",
+  "Acceso desde una dirección nueva": "Sign-in from a new address"
 }

@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.155.0] — 2026-10-25
+
+### Seguridad
+
+- **Aviso de inicio de sesión desde una dirección nueva** (S-55, B-84). Cuando una cuenta
+  entra —con contraseña, código o llave— desde una dirección que no figura en su historial
+  de los últimos 90 días, el titular recibe una notificación de seguridad en la campana (sin
+  actor: viene del foro) y un correo con la dirección y la hora, con qué hacer si no fue él:
+  cambiar la contraseña y cerrar las demás sesiones desde Ajustes. El primer acceso y los
+  habituales no avisan. El rastro de seguridad guarda `login_new_address`.
+
+### Corregido
+
+- `AiGatewayTest` fallaba de forma intermitente con la suite completa en marcha: el primer
+  hilo del pool tardaba más que el presupuesto de 100 ms de la prueba. Ahora prueba con 1 s;
+  el comportamiento del cortacircuitos no cambia.
+
 ## [2.154.0] — 2026-10-25
 
 ### Seguridad

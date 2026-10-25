@@ -30,11 +30,14 @@ public class AccountSecurityMailer {
 
     /** What happened; each value is one subject and one explanation. */
     public enum Event {
-        PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED, PASSKEY_REMOVED
+        PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED, PASSKEY_REMOVED,
+        NEW_SIGN_IN
     }
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityMailer.class);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+            .withZone(ZoneOffset.UTC);
 
     private final OutboundMail mail;
     private final SettingsService settings;
@@ -51,15 +54,26 @@ public class AccountSecurityMailer {
 
     /** Mails {@code user} about {@code event}; {@code when} only matters for a deletion date. */
     public void tell(ForumUser user, Event event, Instant when) {
+        tell(user, event, when, null);
+    }
+
+    /**
+     * Same, with a detail the body quotes: the address of a sign-in from a
+     * place the account had never used ({@link Event#NEW_SIGN_IN}).
+     */
+    public void tell(ForumUser user, Event event, Instant when, String detail) {
         if (!mail.available() || user.getEmail() == null || user.getEmail().isBlank()) {
             return;
         }
         Locale locale = settings.localeOf(user);
         String siteName = site.current().siteName();
+        String closing = event == Event.NEW_SIGN_IN
+                ? messages.translate("Si no has sido tú, cambia tu contraseña ahora mismo, cierra las demás "
+                        + "sesiones desde Ajustes y avisa al equipo.", locale)
+                : messages.translate("Si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al "
+                        + "equipo.", locale);
         String text = messages.translate("Hola {0},", locale, user.getUsername()) + "\n\n"
-                + body(event, locale, siteName, when) + "\n\n"
-                + messages.translate("Si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al "
-                        + "equipo.", locale) + "\n";
+                + body(event, locale, siteName, when, detail) + "\n\n" + closing + "\n";
         try {
             mail.send(new OutboundMessage(user.getEmail(), subject(event, locale, siteName), text, null));
         } catch (MailDeliveryException e) {
@@ -77,10 +91,11 @@ public class AccountSecurityMailer {
             case DELETION_REQUESTED -> messages.translate("Baja de tu cuenta en {0} pedida", locale, siteName);
             case PASSKEY_ADDED -> messages.translate("Llave de acceso añadida en {0}", locale, siteName);
             case PASSKEY_REMOVED -> messages.translate("Llave de acceso retirada en {0}", locale, siteName);
+            case NEW_SIGN_IN -> messages.translate("Nuevo inicio de sesión en {0}", locale, siteName);
         };
     }
 
-    private String body(Event event, Locale locale, String siteName, Instant when) {
+    private String body(Event event, Locale locale, String siteName, Instant when, String detail) {
         return switch (event) {
             case PASSWORD_CHANGED -> messages.translate("La contraseña de tu cuenta en {0} acaba de cambiarse "
                     + "desde una sesión abierta y las demás sesiones se han cerrado.", locale, siteName);
@@ -98,6 +113,9 @@ public class AccountSecurityMailer {
                     siteName);
             case PASSKEY_REMOVED -> messages.translate("Acaba de retirarse una llave de acceso de tu cuenta en {0} "
                     + "desde una sesión abierta.", locale, siteName);
+            case NEW_SIGN_IN -> messages.translate("Acaba de iniciarse sesión en tu cuenta en {0} desde una "
+                    + "dirección que no habías usado antes ({1}), el {2} UTC.", locale, siteName,
+                    detail == null ? "" : detail, when == null ? "" : MINUTE.format(when));
         };
     }
 }

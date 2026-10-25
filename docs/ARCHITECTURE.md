@@ -388,8 +388,11 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   `SECURITY` + correo + `totp_reset`), tras comprobar la identidad por otro canal; la
   dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
 - **Avisos de seguridad al buzón** (S-30): `AccountSecurityMailer` escribe a la dueña cuando
-  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor
-  o se pide la baja; mejor esfuerzo (sin remitente o buzón, nada), nunca deshace el cambio.
+  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor,
+  se añade o retira una llave o se pide la baja, y cuando la cuenta entra desde una dirección
+  que no figura en su historial de 90 días (`NewAddressAlert`, B-84: también notificación
+  `SECURITY` sin actor y `login_new_address` en el rastro); mejor esfuerzo (sin remitente o
+  buzón, nada), nunca deshace el cambio.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del

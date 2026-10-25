@@ -1122,6 +1122,23 @@ actividad de cuentas que ya figuran como equipo en la consola; queda cubierta po
 permiso que el registro de seguridad. La SPA solo la pide cuando `AuthStore.can('admin.audit')`
 y la API la exige por su cuenta.
 
+## Sexagésima cuarta pasada (2026-10-25, v2.155.0): enterarse a tiempo
+
+Pregunta: si a pesar de todo alguien entra con una contraseña robada en una cuenta sin
+segundo paso, ¿cuándo se entera el titular? Revisión de las señales que llegan a la persona
+dueña de la cuenta, y repaso de que toda prueba de contraseña fuera del formulario de
+entrada siga bajo el muro de intentos.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-55 | MEDIO | El historial de direcciones de acceso (90 días) solo servía a la investigación de cuentas relacionadas: un inicio de sesión completo desde una dirección nunca usada no avisaba al titular, que es quien puede decir si fue él y reaccionar (cambiar contraseña, cerrar sesiones). | corregido (B-84): tras pasar todos los factores, si hay historial y la dirección no figura, notificación `SECURITY` sin actor, correo `NEW_SIGN_IN` con dirección y hora UTC y `login_new_address` en el rastro; `NewAddressAlertTest` |
+| — | verificado | Las pruebas de contraseña fuera de `/login` (`/2fa/enable`, `/2fa/disable`, `/change-password`, `DELETE /auth/passkeys/{id}`, `/login/verify`, `/login/passkey`) pasan por `LoginRateGuard.checkLogin` con la cuenta o el reto como clave; no hay oráculo de contraseña sin cuota. | sin cambios |
+
+La dirección que se cita en el aviso es la del propio acceso del titular, que el foro ya
+guardaba; no se añade ningún dato nuevo ni se expone a terceros. La prueba de `AiGatewayTest`
+que fallaba de forma intermitente bajo carga (presupuesto de 100 ms para el primer hilo del
+pool) pasa a 1 s: no cambia el código de producción.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -92,12 +92,15 @@ class AiGatewayTest {
     @Test
     void aSlowOrFailingProviderFallsBackAndOpensTheBreakerAfterRepeatedFailures() {
         AiProvider local = provider("local", AiLocality.LOCAL);
-        gateway = new AiGateway(FAST, List.of(local), clock);
+        // A full second of budget: under a loaded test run, spinning up the
+        // pool thread for the very first task has taken longer than 100 ms
+        // and turned a good answer into a fallback (flaky breaker counts).
+        gateway = new AiGateway(new AiProperties(true, false, 1_000, 3, 60), List.of(local), clock);
 
         assertThat(gateway.call(local, AiCapability.RISK_CLASSIFICATION, () -> "ok", () -> "fallback"))
                 .isEqualTo("ok");
         assertThat(gateway.call(local, AiCapability.RISK_CLASSIFICATION, () -> {
-            Thread.sleep(2_000);
+            Thread.sleep(3_000);
             return "late";
         }, () -> "fallback")).as("a slow provider is cut at the budget").isEqualTo("fallback");
         assertThat(gateway.call(local, AiCapability.RISK_CLASSIFICATION, () -> {
