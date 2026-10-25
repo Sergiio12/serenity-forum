@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 /**
  * Authentication endpoints: register, login and current session.
  */
@@ -103,6 +105,26 @@ public class AuthController {
     public AuthResponse verifySecondFactor(@Valid @RequestBody TotpVerifyRequest request, HttpServletRequest http) {
         rateGuard.checkLogin(ClientIp.of(http), request.challengeToken());
         return authService.verifySecondFactor(request, ClientIp.of(http));
+    }
+
+    /**
+     * WebAuthn request options for answering the second factor with a passkey
+     * (ADR 0043). Shares the sign-in budget: the challenge token is the key.
+     */
+    @PostMapping("/login/passkey/options")
+    public Map<String, Object> passkeyOptions(@Valid @RequestBody PasskeyChallengeRequest request,
+            HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), request.challengeToken());
+        return authService.passkeyOptions(request.challengeToken());
+    }
+
+    /**
+     * Second step of the login with a passkey assertion instead of a code.
+     */
+    @PostMapping("/login/passkey")
+    public AuthResponse verifyPasskey(@Valid @RequestBody PasskeyAssertionRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), request.challengeToken());
+        return authService.verifyPasskey(request, ClientIp.of(http));
     }
 
     /**

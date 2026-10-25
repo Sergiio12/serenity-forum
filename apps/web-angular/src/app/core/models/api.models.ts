@@ -341,6 +341,29 @@ export interface TotpSetup {
   otpauthUri: string;
 }
 
+/** One passkey registered as second factor (ADR 0043); never the key itself. */
+export interface Passkey {
+  id: number;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  userVerified: boolean;
+  transports: string | null;
+}
+
+/**
+ * The serialised `PublicKeyCredential` the browser returns (`toJSON()` shape,
+ * base64url fields); the API verifies it, the SPA never looks inside.
+ */
+export interface PasskeyCredentialJson {
+  id: string;
+  type?: string;
+  response: Record<string, unknown>;
+}
+
+/** `PublicKeyCredentialCreationOptions`/`RequestOptions` as JSON, straight from the API. */
+export type WebAuthnOptionsJson = Record<string, unknown>;
+
 /** One saved revision of the edit history of a message. */
 export interface EditRevision {
   id: number;
@@ -834,6 +857,11 @@ export interface AuthResponse {
   user: SelfUser | null;
   totpRequired?: boolean;
   challengeToken?: string;
+  /**
+   * Which second factors can answer the challenge (ADR 0043). Absent on older
+   * servers: then only the code applies.
+   */
+  secondFactor?: { totp: boolean; passkey: boolean } | null;
   /** Present when the password would be refused today; never blocks. */
   passwordAdvice?: PasswordAdvice | null;
   /**

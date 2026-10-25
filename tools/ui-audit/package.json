@@ -12,7 +12,8 @@
     "snapshots": "node snapshots.mjs",
     "states": "node states.mjs",
     "outages": "node outages.mjs",
-    "csp": "node csp.mjs"
+    "csp": "node csp.mjs",
+    "passkeys": "node passkeys.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^153.0.0",

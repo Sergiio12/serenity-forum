@@ -70,6 +70,9 @@ import {
   UsernameAvailability,
   QuickResults,
   TotpSetup,
+  Passkey,
+  PasskeyCredentialJson,
+  WebAuthnOptionsJson,
   QuarantinedPost,
   MoodSummary,
   WordFilter,
@@ -841,6 +844,25 @@ export class ForumApi {
   /** Generates (not activates) the TOTP secret of the caller. */
   setupTotp(): Observable<TotpSetup> {
     return this.http.post<TotpSetup>('/api/auth/2fa/setup', {});
+  }
+
+  // ── Passkeys (ADR 0043) ─────────────────────────────────────────────────
+
+  listPasskeys(): Observable<Passkey[]> {
+    return this.http.get<Passkey[]>('/api/auth/passkeys');
+  }
+
+  passkeyCreationOptions(): Observable<WebAuthnOptionsJson> {
+    return this.http.post<WebAuthnOptionsJson>('/api/auth/passkeys/options', {});
+  }
+
+  registerPasskey(label: string, credential: PasskeyCredentialJson): Observable<Passkey> {
+    return this.http.post<Passkey>('/api/auth/passkeys', { label, credential });
+  }
+
+  /** The password travels with the removal: a stolen session must not strip the factor. */
+  removePasskey(id: number, currentPassword: string): Observable<void> {
+    return this.http.delete<void>(`/api/auth/passkeys/${id}`, { body: { currentPassword } });
   }
 
   enableTotp(code: string): Observable<void> {

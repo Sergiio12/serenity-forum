@@ -23,17 +23,34 @@
     }
 
     @if (challengeToken() !== null) {
-      <div class="totp-step">
-        <div class="form-field">
-          <label for="totp">{{ 'Código de verificación en dos pasos' | t }}</label>
-          <input id="totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
-                 placeholder="000000" class="totp-input" [ngModel]="totpCode()"
-                 (ngModelChange)="totpCode.set($event)" name="totp" required appFocusOnShow />
-        </div>
-        <p class="muted">{{ 'Abre tu app de autenticación e introduce el código de 6 dígitos.' | t }}</p>
-        <p class="muted small">{{ '¿Ya no tienes la app? Escribe al equipo desde la' | t }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a>{{ ': comprobarán que eres tú y la restablecerán.' | t }}</p>
-        <button class="btn btn-primary btn-block" type="button" [appBusy]="sending()"
-                (click)="verifyTotp()">{{ 'Verificar' | t }}</button>
+      <div class="totp-step" appFocusOnShow>
+        @if (passkeyOffered()) {
+          <div class="passkey-step">
+            <p class="muted">{{ 'Confirma que eres tú con la llave de acceso de este dispositivo (huella, cara, PIN o llave física).' | t }}</p>
+            @if (!passkeySupported()) {
+              <p class="form-error" role="alert">{{ 'Este navegador no admite llaves de acceso.' | t }}</p>
+            }
+            <button class="btn btn-primary btn-block" type="button" id="passkey-signin" [appBusy]="sending()"
+                    [disabled]="!passkeySupported()" (click)="verifyPasskey()">
+              <app-icon name="shield" [size]="14" /> {{ 'Usar llave de acceso' | t }}
+            </button>
+            @if (totpOffered()) {
+              <p class="muted small passkey-or">{{ 'o escribe el código de tu app:' | t }}</p>
+            }
+          </div>
+        }
+        @if (totpOffered()) {
+          <div class="form-field">
+            <label for="totp">{{ 'Código de verificación en dos pasos' | t }}</label>
+            <input id="totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+                   placeholder="000000" class="totp-input" [ngModel]="totpCode()"
+                   (ngModelChange)="totpCode.set($event)" name="totp" required />
+          </div>
+          <p class="muted">{{ 'Abre tu app de autenticación e introduce el código de 6 dígitos.' | t }}</p>
+          <button class="btn btn-primary btn-block" type="button" [appBusy]="sending()"
+                  (click)="verifyTotp()">{{ 'Verificar' | t }}</button>
+        }
+        <p class="muted small">{{ '¿Ya no tienes la app ni la llave? Escribe al equipo desde la' | t }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a>{{ ': comprobarán que eres tú y la restablecerán.' | t }}</p>
         <button class="btn btn-ghost btn-block" type="button" (click)="challengeToken.set(null); totpCode.set('')">
           {{ 'Volver' | t }}
         </button>

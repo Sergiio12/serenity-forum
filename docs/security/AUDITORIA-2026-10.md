@@ -1091,6 +1091,20 @@ informes; ensayo en vivo contra el build de producción. Sin dependencias nuevas
 | — | — | (v2.152.0) Un informe que solo vive en el registro no despierta a nadie. | `serenity_csp_reports_total{directive}` en `GET /api/metrics` y alerta `SerenityCspViolations` en `docs/API.md`; la etiqueta se acota a las directivas declaradas (cualquier otra, `other`) para que un cuerpo anónimo no pueda crear series y agotar la exposición (probado: seis directivas distintas → tres series) |
 | — | — | `report-to` + `Reporting-Endpoints` en lugar de `report-uri`. | aplazado con motivo: con ambas presentes Chromium ignora `report-uri` y un endpoint mal resuelto dejaría de avisar en silencio; se migrará cuando pueda verificarse con el dominio real (ADR 0042) |
 
+## Sexagésima segunda pasada (2026-10-25, v2.153.0): un segundo factor que el phishing no retransmite
+
+Pregunta: ¿qué pasa si un miembro —o la administración— escribe usuario, contraseña **y**
+código TOTP en una copia del foro? Hasta aquí, el atacante entraba: el TOTP demuestra
+posesión de la app, no que la página sea la correcta. Revisión del flujo completo de
+segundo factor, del rescate administrativo y de lo que una sesión robada puede desarmar.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-52 | MEDIO | El único segundo factor (TOTP) es retransmisible en tiempo real por una página de *phishing*; las cuentas con permisos de administración no tenían ninguna opción resistente a ello. | corregido: llaves de acceso WebAuthn como segundo factor (B-82, ADR 0043) con verificador propio acotado —atestación `none`, ES256/RS256, CBOR estricto, punto P-256 en curva, `origin`, `rpIdHash`, `challenge` de un solo uso, UP y contador—; retirar una llave exige la contraseña actual (una sesión robada no basta); el rescate administrativo retira TOTP y llaves y lo audita; las firmas rechazadas se auditan como `passkey_rejected`. Pruebas: repetición del reto → 400, clon (contador estancado) y origen ajeno → 401, y verificación en vivo con el autenticador virtual de Chromium (`tools/ui-audit/passkeys.mjs`) |
+
+Sin cambios en la CSP ni en Trusted Types: la SPA solo mueve JSON entre la API y
+`navigator.credentials`. `make ui-csp` sigue en 0 violaciones.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

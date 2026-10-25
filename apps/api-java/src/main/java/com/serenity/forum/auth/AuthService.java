@@ -69,13 +69,19 @@ public class AuthService {
     private final EmailVerificationService emailVerification;
     private final AccountSecurityMailer securityMail;
     private final SessionRevoker sessions;
+    private final PasskeyService passkeys;
 
     /**
-     * Short-lived second-factor challenges (TOTP enabled): the password was
-     * right but the session is not issued until the six-digit code arrives.
-     * In-memory on purpose: a restart simply asks for the password again.
+     * Short-lived second-factor challenges (TOTP or passkey enabled): the
+     * password was right but the session is not issued until the code or the
+     * key assertion arrives. In-memory on purpose: a restart simply asks for
+     * the password again. {@code passkeyChallenge} is the WebAuthn challenge
+     * handed out by /login/passkey/options, null until asked for.
      */
-    private record Challenge(String username, Instant expiresAt, String passwordAdvice) {
+    private record Challenge(String username, Instant expiresAt, String passwordAdvice, byte[] passkeyChallenge) {
+        Challenge withPasskeyChallenge(byte[] bytes) {
+            return new Challenge(username, expiresAt, passwordAdvice, bytes);
+        }
     }
 
     private final Map<String, Challenge> challenges = new ConcurrentHashMap<>();
@@ -86,8 +92,9 @@ public class AuthService {
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
             UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit,
             TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification,
-            AccountSecurityMailer securityMail, SessionRevoker sessions) {
+            AccountSecurityMailer securityMail, SessionRevoker sessions, PasskeyService passkeys) {
         this.sessions = sessions;
+        this.passkeys = passkeys;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -221,9 +228,10 @@ public class AuthService {
             // The only moment the clear password is at hand: the advice is
             // computed here and never stored, logged or audited.
             String advice = PasswordPolicy.advice(request.password(), user.getUsername(), user.getEmail());
-            if (user.isTotpEnabled()) {
-                if (request.totp() == null || request.totp().isBlank()) {
-                    return secondFactorChallenge(user, advice);
+            boolean passkeyFactor = passkeys.hasAny(user);
+            if (user.isTotpEnabled() || passkeyFactor) {
+                if (!user.isTotpEnabled() || request.totp() == null || request.totp().isBlank()) {
+                    return secondFactorChallenge(user, advice, passkeyFactor);
                 }
                 if (!totp.verifyOnce(user.getUsername(), user.getTotpSecret(), request.totp())) {
                     throw new BadCredentialsException("Código de segundo factor incorrecto.");
@@ -300,12 +308,57 @@ public class AuthService {
      * Issues the short-lived, single-use token that the second factor step
      * exchanges for the session once the code is verified.
      */
-    private AuthResponse secondFactorChallenge(ForumUser user, String passwordAdvice) {
+    private AuthResponse secondFactorChallenge(ForumUser user, String passwordAdvice, boolean passkeyFactor) {
         purgeExpiredChallenges();
         String challengeToken = java.util.UUID.randomUUID().toString();
         challenges.put(challengeToken,
-                new Challenge(user.getUsername(), Instant.now().plusSeconds(180), passwordAdvice));
-        return AuthResponse.challenge(challengeToken);
+                new Challenge(user.getUsername(), Instant.now().plusSeconds(180), passwordAdvice, null));
+        return AuthResponse.challenge(challengeToken,
+                new AuthResponse.SecondFactor(user.isTotpEnabled(), passkeyFactor));
+    }
+
+    /**
+     * WebAuthn options for answering a pending challenge with a passkey
+     * (ADR 0043). The challenge token stays valid: the person may still type
+     * the code instead. Asking again replaces the previous WebAuthn challenge.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> passkeyOptions(String challengeToken) {
+        purgeExpiredChallenges();
+        Challenge challenge = challenges.get(challengeToken);
+        if (challenge == null) {
+            throw new BadRequestException("El desafío del segundo factor caducó; vuelve a entrar.");
+        }
+        ForumUser user = requireUser(challenge.username());
+        if (!passkeys.hasAny(user)) {
+            throw new BadRequestException("Esa cuenta no tiene llaves de acceso.");
+        }
+        byte[] bytes = passkeys.newChallenge();
+        challenges.put(challengeToken, challenge.withPasskeyChallenge(bytes));
+        return passkeys.requestOptions(user, bytes);
+    }
+
+    /**
+     * Exchanges a second-factor challenge plus a passkey assertion for the
+     * session. Single use like the code path: a refused key burns the
+     * challenge and the person starts again from the password.
+     */
+    @Transactional
+    public AuthResponse verifyPasskey(PasskeyAssertionRequest request, String clientIp) {
+        purgeExpiredChallenges();
+        Challenge challenge = challenges.remove(request.challengeToken());
+        if (challenge == null || challenge.passkeyChallenge() == null) {
+            throw new BadRequestException("El desafío del segundo factor caducó; vuelve a entrar.");
+        }
+        ForumUser user = requireUser(challenge.username());
+        if (passkeys.verifyAssertion(user, challenge.passkeyChallenge(), request.credential()).isEmpty()) {
+            audit.record(challenge.username(), "login_failed",
+                    "Llave de acceso rechazada tras una contraseña correcta.");
+            throw new BadCredentialsException("La llave de acceso no se pudo verificar.");
+        }
+        recordSuccessfulAccess(user, clientIp);
+        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
+                user.getTokenVersion(), false), userMapper.toSelf(user), challenge.passwordAdvice());
     }
 
     private void purgeExpiredChallenges() {

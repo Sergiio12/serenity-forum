@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**56 migraciones (última V56) · 55 tablas de aplicación (+26 sombra `_aud`) · 686 columnas · 75 claves foráneas · 51 índices**
+**57 migraciones (última V57) · 56 tablas de aplicación (+26 sombra `_aud`) · 698 columnas · 76 claves foráneas · 52 índices**
 
 ```mermaid
 erDiagram
@@ -35,6 +35,7 @@ erDiagram
     users ||--o{ moderation_log : "moderator_id"
     users ||--o{ notifications : "recipient_id"
     users ||--o{ notifications : "actor_id"
+    users ||--|{ passkey_credentials : "user_id"
     polls ||--|{ poll_options : "poll_id"
     users ||--o{ poll_votes : "user_id"
     poll_options ||--|{ poll_votes : "option_id"
@@ -522,6 +523,29 @@ Relaciones:
 Índices:
 - idx_notifications_recipient ON (recipient_id, created_at)
 - idx_notifications_deleted ON (deleted, deleted_at)
+
+## `passkey_credentials` — 12 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `user_id` | BIGINT | no | — |
+| `credential_id` | VARCHAR(1400) | no | UNICA |
+| `public_key` | VARCHAR(1024) | no | — |
+| `algorithm` | INTEGER | no | — |
+| `sign_count` | BIGINT | no | por defecto `0` |
+| `label` | VARCHAR(60) | no | — |
+| `transports` | VARCHAR(120) | sí | — |
+| `aaguid` | VARCHAR(32) | sí | — |
+| `user_verified` | BOOLEAN | no | por defecto `FALSE` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `last_used_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_passkey_credentials_user ON (user_id)
 
 ## `poll_options` — 11 columnas
 

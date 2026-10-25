@@ -26,6 +26,7 @@ import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
 import { EmailDigestComponent } from './email-digest.component';
+import { PasskeysComponent } from './passkeys.component';
 import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
 import { LanguagePreferenceService } from '../../core/i18n/language-preference.service';
@@ -62,7 +63,7 @@ interface CoverOption {
   selector: 'app-settings',
   standalone: true,
   imports: [BusyDirective, TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent, LoadErrorComponent,
-    AccountDeletionComponent, EmailDigestComponent, FocusOnShowDirective, ReturnFocusDirective],
+    AccountDeletionComponent, EmailDigestComponent, PasskeysComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',

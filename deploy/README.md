@@ -99,6 +99,8 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `SERENITY_PUBLIC_BASE_URL` | sí | URL pública del foro; con ella se construyen los enlaces del RSS. |
 | `SERENITY_HTTP_PORT` | no (8080) | Puerto del anfitrión en el que escucha nginx. |
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
+| `SERENITY_WEBAUTHN_RP_ID` | no (host de `SERENITY_PUBLIC_BASE_URL`) | Dominio (*relying party id*) de las llaves de acceso (ADR 0043). Solo si el foro se sirve desde varios subdominios y se quiere el registrable común. Cambiarlo invalida las llaves ya registradas. |
+| `SERENITY_WEBAUTHN_ORIGINS` | no (`SERENITY_PUBLIC_BASE_URL`) | Orígenes `https://host[:puerto]` desde los que se aceptan las firmas, separados por comas. |
 | `SERENITY_PASSWORD_COST` | no (12) | Coste BCrypt (log2 de rondas, 4..31) de los hashes nuevos; los antiguos se recalculan al entrar su dueño. |
 | `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
 | `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |

@@ -4,7 +4,7 @@ import { NotificationStreamService } from './notification-stream.service';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 
-import { AuthResponse, PasswordAdvice, SelfUser } from './models/api.models';
+import { AuthResponse, PasskeyCredentialJson, PasswordAdvice, SelfUser, WebAuthnOptionsJson } from './models/api.models';
 import { FeedbackService } from './feedback.service';
 import { I18nService, isLang } from './i18n/i18n.service';
 
@@ -253,6 +253,22 @@ export class AuthStore {
   verifyLogin(challengeToken: string, code: string) {
     return this.http
       .post<AuthResponse>('/api/auth/login/verify', { challengeToken, code })
+      .pipe(tap((response) => {
+        if (response.token) {
+          this.store(response);
+        }
+      }));
+  }
+
+  /** WebAuthn request options for answering the challenge with a passkey (ADR 0043). */
+  passkeyOptions(challengeToken: string) {
+    return this.http.post<WebAuthnOptionsJson>('/api/auth/login/passkey/options', { challengeToken });
+  }
+
+  /** Second step of the login with a passkey: the assertion the browser produced. */
+  verifyPasskey(challengeToken: string, credential: PasskeyCredentialJson) {
+    return this.http
+      .post<AuthResponse>('/api/auth/login/passkey', { challengeToken, credential })
       .pipe(tap((response) => {
         if (response.token) {
           this.store(response);

@@ -98,6 +98,8 @@
                 <button class="btn btn-primary" id="totp-start" type="button" (click)="startTotpSetup()">{{ 'Configurar ahora' | t }}</button>
               }
             </div>
+
+            <app-passkeys />
           }
 
           @case ('perfil') {

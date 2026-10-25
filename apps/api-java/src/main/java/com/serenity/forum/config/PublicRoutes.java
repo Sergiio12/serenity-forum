@@ -31,7 +31,8 @@ public final class PublicRoutes {
      * token and must work on a device without a session).
      */
     public static final String[] PUBLIC_ANY = {
-        "/api/auth/register", "/api/auth/login", "/api/auth/login/verify", "/api/auth/username-available",
+        "/api/auth/register", "/api/auth/login", "/api/auth/login/verify", "/api/auth/login/passkey/options",
+        "/api/auth/login/passkey", "/api/auth/username-available",
         "/api/auth/verify-email", "/api/auth/password-reset", "/api/auth/password-reset/confirm",
         "/api/notifications/stream", "/api/search/quick", "/api/digest/confirm", "/api/digest/unsubscribe",
         // The browser files CSP violation reports without a session (B-81).

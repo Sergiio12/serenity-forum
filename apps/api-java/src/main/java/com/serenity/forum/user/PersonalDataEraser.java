@@ -28,12 +28,12 @@ public class PersonalDataEraser {
     /** How many rows each statement removed, for the audit trail. */
     public record Erased(int moodEntries, int pushSubscriptions, int digestSubscriptions, int bookmarks,
             int watches, int follows, int ignores, int notifications, int trophies, int visits,
-            int loginAddresses, int settings, int permissions) {
+            int loginAddresses, int settings, int permissions, int passkeys) {
 
         /** Total rows removed across every table. */
         public int total() {
             return moodEntries + pushSubscriptions + digestSubscriptions + bookmarks + watches + follows + ignores
-                    + notifications + trophies + visits + loginAddresses + settings + permissions;
+                    + notifications + trophies + visits + loginAddresses + settings + permissions + passkeys;
         }
 
         /** One-line summary for the audit record. */
@@ -43,7 +43,8 @@ public class PersonalDataEraser {
                     + ", seguimientos de hilos y etiquetas " + watches + ", seguidos y seguidores " + follows
                     + ", ignorados " + ignores + ", notificaciones " + notifications + ", trofeos " + trophies
                     + ", visitas " + visits + ", direcciones de acceso " + loginAddresses
-                    + ", preferencias " + settings + ", permisos delegados " + permissions;
+                    + ", preferencias " + settings + ", permisos delegados " + permissions
+                    + ", llaves de acceso " + passkeys;
         }
     }
 
@@ -73,9 +74,10 @@ public class PersonalDataEraser {
         int logins = delete("delete from user_login_ips where username = ?1", username);
         int settings = delete("delete from user_settings where user_id = ?1", userId);
         int permissions = delete("delete from user_permissions where user_id = ?1", userId);
+        int passkeys = delete("delete from passkey_credentials where user_id = ?1", userId);
         entityManager.clear();
         return new Erased(moods, push, digests, bookmarks, threadWatches + tagWatches, follows, ignores,
-                notifications, trophies, visits, logins, settings, permissions);
+                notifications, trophies, visits, logins, settings, permissions, passkeys);
     }
 
     private int delete(String sql, Object key) {

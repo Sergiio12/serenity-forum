@@ -116,6 +116,16 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   `serenity`), el texto enriquecido de un hilo pintado (firma `angular`) y que el
   índice no lleve scripts en línea. Requiere `make web-build` y la API; escucha en
   `SERENITY_CSP_PORT` (4310). `make ui-csp` (S-50).
+- `npm run passkeys` — las llaves de acceso de extremo a extremo (B-82, ADR 0043)
+  con el **autenticador virtual de Chromium** (dominio CDP `WebAuthn`, CTAP2,
+  interno, con verificación de usuario): registra una llave desde Ajustes, comprueba
+  que la contraseña sola devuelve el reto `{totp: false, passkey: true}`, entra por
+  la SPA con el botón «Usar llave de acceso», prueba que una contraseña incorrecta no
+  retira la llave y la retira con la buena, dejando la cuenta como estaba. Requiere
+  la SPA (`:4200`) y la API; `SERENITY_USER` (por defecto `paso_a_paso`). Si una
+  ejecución anterior quedó a medias, retira el factor con la cuenta `admin` antes de
+  empezar. Cuenta contra el muro de login (8 intentos/15 min por IP): no encadenar
+  más de una ejecución seguida. `make ui-passkeys`.
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del

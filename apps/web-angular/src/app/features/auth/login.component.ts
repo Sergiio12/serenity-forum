@@ -13,6 +13,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { WebAuthnError, WebAuthnService } from '../../core/webauthn.service';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -24,7 +26,8 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent,
+    AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',
@@ -51,6 +54,11 @@ export class LoginComponent {
   readonly challengeToken = signal<string | null>(null);
   readonly totpCode = signal('');
   readonly sending = signal(false);
+  /** Which second factors the challenged account can answer with (ADR 0043). */
+  readonly totpOffered = signal(true);
+  readonly passkeyOffered = signal(false);
+  readonly passkeySupported = signal(false);
+  private readonly webauthn = inject(WebAuthnService);
 
   constructor() {
     this.returnUrl.set(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
@@ -84,6 +92,9 @@ export class LoginComponent {
           this.sending.set(false);
           if (response.totpRequired) {
             // Second factor active: the backend only issued a short challenge.
+            this.totpOffered.set(response.secondFactor?.totp ?? true);
+            this.passkeyOffered.set(response.secondFactor?.passkey === true);
+            this.passkeySupported.set(this.webauthn.supported());
             this.challengeToken.set(response.challengeToken ?? null);
             return;
           }
@@ -118,6 +129,49 @@ export class LoginComponent {
       error: () => {
         this.sending.set(false);
         this.toast.error(this.i18n.t('Código incorrecto o caducado. Inténtalo de nuevo.'));
+      },
+    });
+  }
+
+  /**
+   * Second step with a passkey (ADR 0043): options from the API, the
+   * authenticator signs them, the API checks the signature and opens the
+   * session. A cancelled prompt is not an error worth a toast.
+   */
+  verifyPasskey(): void {
+    const challenge = this.challengeToken();
+    if (!challenge || this.sending() || !this.passkeySupported()) {
+      return;
+    }
+    this.sending.set(true);
+    this.auth.passkeyOptions(challenge).subscribe({
+      next: (options) => {
+        this.webauthn.get(options).then(
+          (credential) => this.auth.verifyPasskey(challenge, credential).subscribe({
+            next: () => {
+              this.sending.set(false);
+              void this.router.navigateByUrl(this.destination());
+            },
+            error: (error) => {
+              this.sending.set(false);
+              // The challenge is single use: back to the password.
+              this.challengeToken.set(null);
+              this.toast.error(problemMessage(error,
+                this.i18n.t('La llave de acceso no se pudo verificar. Vuelve a entrar.')));
+            },
+          }),
+          (error: unknown) => {
+            this.sending.set(false);
+            if (error instanceof WebAuthnError && error.kind === 'cancelled') {
+              return;
+            }
+            this.toast.error(this.i18n.t('No se pudo usar la llave de acceso en este dispositivo.'));
+          });
+      },
+      error: (error) => {
+        this.sending.set(false);
+        this.challengeToken.set(null);
+        this.toast.error(problemMessage(error, this.i18n.t('El desafío caducó. Vuelve a entrar.')));
       },
     });
   }

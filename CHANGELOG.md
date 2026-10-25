@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.153.0] — 2026-10-25
+
+### Seguridad
+
+- **Llaves de acceso (passkeys / WebAuthn) como segundo factor** (S-52, B-82, ADR 0043).
+  Desde Ajustes › Cuenta se registran hasta cinco llaves (huella, cara, PIN del dispositivo
+  o llave física) con un nombre; al entrar, tras la contraseña, el foro ofrece «Usar llave
+  de acceso» además del código TOTP si lo hay. La firma va atada al origen y a un desafío de
+  un solo uso: una página que imite al foro no puede retransmitirla. Retirar una llave exige
+  la contraseña actual; el rescate administrativo retira TOTP y llaves a la vez; altas,
+  bajas y firmas rechazadas quedan auditadas (`passkey_added`, `passkey_removed`,
+  `passkey_rejected`) y las dos primeras avisan por correo. Verificador propio y acotado
+  (atestación `none`, ES256/RS256, CBOR estricto, punto en curva, contador) sin
+  dependencias nuevas; tabla `passkey_credentials` (V57); `SERENITY_WEBAUTHN_RP_ID` y
+  `SERENITY_WEBAUTHN_ORIGINS` opcionales. Probado con el autenticador virtual de Chromium
+  (`tools/ui-audit/passkeys.mjs`).
+- `POST /api/auth/login` añade `secondFactor: {totp, passkey}` al reto (`totpRequired`
+  se mantiene); `POST /api/auth/login/verify` responde `401` a un código cuando la cuenta
+  solo tiene llaves.
+
 ## [2.152.0] — 2026-10-25
 
 ### Seguridad

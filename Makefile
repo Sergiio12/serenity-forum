@@ -227,6 +227,9 @@ ui-outages: ## Abre cada ruta desde la portada con la API respondiendo 503 y com
 ui-csp: ## Sirve el build de producción con la CSP real de deploy/nginx (Trusted Types incluido) y recorre las 45 rutas como invitado y con sesión: ninguna violación, el worker registrado y el texto enriquecido pintado. Requiere web-build y la API. Filtro opcional: ROUTE=/t/4
 	cd tools/ui-audit && SERENITY_API=$${SERENITY_API:-http://localhost:8080} node csp.mjs $(ROUTE)
 
+ui-passkeys: ## Llaves de acceso de extremo a extremo con el autenticador virtual de Chromium (alta en Ajustes, entrada con la llave, retirada con contraseña). Requiere la SPA (:4200) y la API (:8080). SERENITY_USER=paso_a_paso por defecto
+	cd tools/ui-audit && node passkeys.mjs
+
 ui-states-phone: ## Lo mismo en un teléfono pequeño exigente: 390×667 con la letra del navegador a 20 px (menús, fichas y diálogos deben caber o desplazarse). Filtro opcional: ROUTE=/t/4
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} SERENITY_STATES_WIDTHS=390 SERENITY_STATES_HEIGHT=667 SERENITY_STATES_FONT=20 SERENITY_STATES_REFLOW=0 node states.mjs $(ROUTE)
 

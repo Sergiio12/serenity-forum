@@ -30,7 +30,7 @@ public class AccountSecurityMailer {
 
     /** What happened; each value is one subject and one explanation. */
     public enum Event {
-        PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED
+        PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED, PASSKEY_REMOVED
     }
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityMailer.class);
@@ -75,6 +75,8 @@ public class AccountSecurityMailer {
             case TOTP_DISABLED -> messages.translate("Verificación en dos pasos desactivada en {0}", locale,
                     siteName);
             case DELETION_REQUESTED -> messages.translate("Baja de tu cuenta en {0} pedida", locale, siteName);
+            case PASSKEY_ADDED -> messages.translate("Llave de acceso añadida en {0}", locale, siteName);
+            case PASSKEY_REMOVED -> messages.translate("Llave de acceso retirada en {0}", locale, siteName);
         };
     }
 
@@ -91,6 +93,11 @@ public class AccountSecurityMailer {
             case DELETION_REQUESTED -> messages.translate("Has pedido la baja de tu cuenta en {0}. Se aplicará el "
                     + "{1}; hasta entonces puedes cancelarla desde Ajustes y no se tocará nada.", locale, siteName,
                     when == null ? "" : DAY.format(when));
+            case PASSKEY_ADDED -> messages.translate("Acaba de registrarse una llave de acceso en tu cuenta en {0} "
+                    + "desde una sesión abierta: a partir de ahora entrar pide también esa llave o tu código.", locale,
+                    siteName);
+            case PASSKEY_REMOVED -> messages.translate("Acaba de retirarse una llave de acceso de tu cuenta en {0} "
+                    + "desde una sesión abierta.", locale, siteName);
         };
     }
 }

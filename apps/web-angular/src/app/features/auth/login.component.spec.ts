@@ -6,6 +6,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthResponse } from '../../core/models/api.models';
+import { WebAuthnError, WebAuthnService } from '../../core/webauthn.service';
 import { LoginComponent } from './login.component';
 
 const BOARD_PUBLIC = { accessMode: 'PUBLIC' as const, name: 'Serenity', privateMessage: '', announcements: [] };
@@ -20,6 +21,10 @@ describe('LoginComponent — puerta de entrada', () => {
   let remembered: { identifier: string } | null;
   let loginResponder: () => ReturnType<typeof of>;
   let verifyFails: boolean;
+  let passkeyOptionsCalls: number;
+  let passkeyVerifyCalls: Array<{ challenge: string; credential: unknown }>;
+  let passkeyVerifyFails: boolean;
+  let ceremony: () => Promise<{ id: string; response: Record<string, unknown> }>;
   let board: typeof BOARD_PUBLIC;
   let router: Router;
   let authenticated: boolean;
@@ -38,6 +43,10 @@ describe('LoginComponent — puerta de entrada', () => {
     nudges = [];
     remembered = null;
     verifyFails = false;
+    passkeyOptionsCalls = 0;
+    passkeyVerifyCalls = [];
+    passkeyVerifyFails = false;
+    ceremony = async () => ({ id: 'cred', response: {} });
     board = BOARD_PUBLIC;
     authenticated = false;
     queryParams = {};
@@ -65,8 +74,17 @@ describe('LoginComponent — puerta de entrada', () => {
               verifyCalls.push({ challenge, code });
               return verifyFails ? throwError(() => new Error('bad code')) : of({ token: 'jwt', user: null });
             },
+            passkeyOptions: () => {
+              passkeyOptionsCalls++;
+              return of({ challenge: 'AQID' });
+            },
+            verifyPasskey: (challenge: string, credential: unknown) => {
+              passkeyVerifyCalls.push({ challenge, credential });
+              return passkeyVerifyFails ? throwError(() => ({ status: 401 })) : of({ token: 'jwt', user: null });
+            },
           },
         },
+        { provide: WebAuthnService, useValue: { supported: () => false, get: () => ceremony() } },
         {
           provide: FeedbackService,
           useValue: { error: (m: string) => toasts.push(m), info: (m: string) => nudges.push(m) },
@@ -202,6 +220,75 @@ describe('LoginComponent — puerta de entrada', () => {
     expect(toasts).toEqual(['Código incorrecto o caducado. Inténtalo de nuevo.']);
     expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(component.sending()).toBe(false);
+  });
+
+  it('el desafío anuncia qué segundos factores valen: solo llave, solo código o ambos', () => {
+    loginResponder = () => of({
+      token: null, user: null, totpRequired: true, challengeToken: 'ch-1', secondFactor: { totp: false, passkey: true },
+    } as AuthResponse);
+    const component = boot();
+    component.identifier.set('admin');
+    component.password.set('secreto');
+    component.submit();
+    fixture.detectChanges();
+
+    expect(component.passkeyOffered()).toBe(true);
+    expect(component.totpOffered()).toBe(false);
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('#passkey-signin')).not.toBeNull();
+    expect(page.querySelector('#totp')).toBeNull();
+    // jsdom has no authenticator: the button says so instead of failing silently
+    expect(page.textContent).toContain('Este navegador no admite llaves de acceso.');
+
+    // without the field (older API) the code step is the only one, as before
+    loginResponder = () => of({ token: null, user: null, totpRequired: true, challengeToken: 'ch-2' } as AuthResponse);
+    component.challengeToken.set(null);
+    component.submit();
+    fixture.detectChanges();
+    expect(component.totpOffered()).toBe(true);
+    expect(component.passkeyOffered()).toBe(false);
+    expect(page.querySelector('#totp')).not.toBeNull();
+    expect(page.querySelector('#passkey-signin')).toBeNull();
+  });
+
+  it('entrar con la llave: opciones → autenticador → verificación → navega; cancelar no avisa', async () => {
+    const component = boot();
+    component.challengeToken.set('ch-1');
+    component.passkeyOffered.set(true);
+    component.passkeySupported.set(true);
+
+    component.verifyPasskey();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(passkeyOptionsCalls).toBe(1);
+    expect(passkeyVerifyCalls).toEqual([{ challenge: 'ch-1', credential: { id: 'cred', response: {} } }]);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(component.sending()).toBe(false);
+
+    ceremony = () => Promise.reject(new WebAuthnError('cancelled'));
+    component.verifyPasskey();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toasts).toEqual([]);
+    expect(component.challengeToken()).toBe('ch-1');
+    expect(component.sending()).toBe(false);
+  });
+
+  it('una llave rechazada por la API vuelve al primer paso con aviso', async () => {
+    passkeyVerifyFails = true;
+    const component = boot();
+    component.challengeToken.set('ch-1');
+    component.passkeyOffered.set(true);
+    component.passkeySupported.set(true);
+
+    component.verifyPasskey();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(toasts).toEqual(['La llave de acceso no se pudo verificar. Vuelve a entrar.']);
+    expect(component.challengeToken()).toBeNull();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('un error de la API enseña el detalle del servidor o el mensaje genérico', () => {
