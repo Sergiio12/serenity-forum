@@ -1,3 +1,5 @@
+@use '../../../styles/rank-tints' as tints;
+
 .directory-tools {
   display: flex;
   align-items: center;
@@ -86,11 +88,15 @@
 }
 
 .member-row {
+  @include tints.tint-classes;
+
   display: grid;
   grid-template-columns: 2rem 42px minmax(0, 1fr);
   gap: 0.35rem 0.85rem;
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
+  // El rango se lee también de un vistazo: un filete del color de su chapa.
+  box-shadow: inset 3px 0 0 rgb(var(--tint) / 55%);
   align-items: center;
   transition: background-color 0.16s var(--ease-out, ease);
 

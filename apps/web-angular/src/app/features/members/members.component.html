@@ -72,7 +72,8 @@
   } @else {
     <ol class="member-list" [attr.start]="position(0)">
       @for (member of members().items; track member.username; let index = $index) {
-        <li class="member-row" [class.top-three]="!query().trim() && unit() && position(index) <= 3">
+        <li class="member-row" [class]="'member-row ' + rankTint(member)"
+            [class.top-three]="!query().trim() && unit() && position(index) <= 3">
           @if (unit()) {
             <span class="position" aria-hidden="true">{{ position(index) }}</span>
           } @else {

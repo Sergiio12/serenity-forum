@@ -46,7 +46,7 @@ describe('MemberHoverCardComponent', () => {
   it('shows four stats, the rank plate, the cover tint and the stretch to the next rank', () => {
     const { root } = mount();
     expect(root.querySelectorAll('.pop-stat')).toHaveLength(4);
-    expect(root.querySelector('.member-pop')!.classList.contains('cover-active')).toBe(true);
+    expect(root.querySelector('.member-pop')!.classList.contains('tint-rank--active')).toBe(true);
     expect(root.querySelector('app-rank-badge .rank')!.textContent).toContain('Miembro activo');
     expect(root.querySelector('.pop-ladder-text')!.textContent).toContain('15 pts para Miembro conocido');
     expect(root.querySelector('.pop-ladder-bar span')!.getAttribute('style')).toContain('width: 50%');
@@ -74,13 +74,13 @@ describe('MemberHoverCardComponent', () => {
     const { host, root, render } = mount();
     host.state.set(popup({ card: { ...CARD, staff: true, role: 'STAFF' } }));
     render();
-    expect(root.querySelector('.member-pop')!.classList.contains('cover-team')).toBe(true);
+    expect(root.querySelector('.member-pop')!.classList.contains('tint-team')).toBe(true);
     host.state.set(popup({ card: { ...CARD, staff: true, role: 'ADMIN' } }));
     render();
-    expect(root.querySelector('.member-pop')!.classList.contains('cover-admin')).toBe(true);
+    expect(root.querySelector('.member-pop')!.classList.contains('tint-admin')).toBe(true);
     host.state.set(popup({ card: null, loading: true }));
     render();
-    expect(root.querySelector('.member-pop')!.classList.contains('cover-plain')).toBe(true);
+    expect(root.querySelector('.member-pop')!.classList.contains('tint-plain')).toBe(true);
     expect(root.querySelectorAll('.pop-stat')).toHaveLength(0);
   });
 });

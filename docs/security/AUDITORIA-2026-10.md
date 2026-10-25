@@ -1197,6 +1197,18 @@ le decía «cierra las demás sesiones desde Ajustes», cosa que no existía.
 |---|---|---|---|
 | S-59 | MEDIO | Sin forma de expulsar las sesiones ajenas conservando la propia; el aviso prometía una acción inexistente. Diseño elegido: `POST /auth/logout-others` rota `tokenVersion` y devuelve un token nuevo al que llama. Como —a diferencia de `logout-sessions`— el que llama **se queda dentro**, un token robado podría usarlo para expulsar al titular y permanecer: por eso lleva `@StepUp` (hay que demostrar contraseña o llave en los últimos 10 minutos). | corregido (B-88): endpoint, rastro `sessions_revoked_others`, botón en Ajustes, `LogoutOthersFlowTest` + sonda en vivo (otro dispositivo 401, este 200, sesión de la SPA sustituida) |
 
+## Sexagésima novena pasada (2026-10-25, v2.159.1): las herramientas que viven fuera del perímetro
+
+Pregunta: `StaffPerimeterTest` (S-27) prueba que todo lo mapeado bajo `/api/admin/**` y
+`/api/moderation/**` rechaza a miembros e invitados; pero las herramientas del equipo que
+cuelgan de rutas corrientes (`/threads/{id}/move`, `/posts/{id}/pin`, `/reports/{id}/resolve`,
+`/tags/{slug}`…) dependen de que **cada** manejador recuerde su comprobación. ¿La recuerdan
+todas, y antes de hacer nada?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-60 | verificado | 17 herramientas fuera de los prefijos, con hilo, mensaje, denuncia, etiqueta y entrada de muro reales y cuerpos válidos: quien no es ni equipo ni autor recibe `403` en todas (ni `200`, ni `404` que delate existencia, ni `400` que describa el esquema), el invitado `401`, y el hilo conserva título, estado y denuncia abierta. | sin cambios; `StaffToolsOutsidePerimeterTest` queda como guardia: una herramienta nueva fuera del perímetro se añade a su lista |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

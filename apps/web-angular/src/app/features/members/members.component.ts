@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { titleStep } from '../../core/member-titles';
 import { MemberCard, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -110,6 +111,14 @@ export class MembersComponent implements OnInit {
   }
 
   /** The figure that justifies the row's place in the active ranking. */
+  /** Tint class of the row: the colour of the member's rank, or of the team. */
+  rankTint(member: MemberCard): string {
+    if (member.role === 'ADMIN') {
+      return 'tint-admin';
+    }
+    return member.staff ? 'tint-team' : 'tint-' + titleStep(member.title).css;
+  }
+
   leadFigure(member: MemberCard): number {
     switch (this.activeSort()) {
       case 'posts': return member.postCount;

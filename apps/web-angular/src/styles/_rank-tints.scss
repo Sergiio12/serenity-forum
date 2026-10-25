@@ -1,0 +1,24 @@
+// Tono de cada peldaño de la escalera de rangos (y del equipo y la
+// administración) como terna RGB, para teñir fondos y barras con `rgb(var(--tint) / 40%)`.
+// La misma paleta que las placas de `_badges.scss`; úsala con el mixin para que
+// perfil, tarjeta de miembro y listas digan el rango con el mismo color.
+
+$rank-tints: (
+  'rank--new': 148 163 184,
+  'rank--active': 75 163 227,
+  'rank--known': 46 168 134,
+  'rank--veteran': 224 169 93,
+  'rank--expert': 196 120 220,
+  'rank--legend': 224 90 90,
+  'team': 46 168 134,
+  'admin': 242 193 78,
+);
+
+// Emite `&.tint-<clave> { --tint: r g b; }` para cada entrada, con un valor neutro por defecto.
+@mixin tint-classes($var: --tint) {
+  #{$var}: 124 138 160;
+
+  @each $key, $rgb in $rank-tints {
+    &.tint-#{$key} { #{$var}: #{$rgb}; }
+  }
+}

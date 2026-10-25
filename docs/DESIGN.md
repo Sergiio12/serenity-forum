@@ -95,8 +95,10 @@ cambia entre temas es el **papel**:
   tiene glifo propio —hoja, mensaje, personas, medalla, estrella, corona— y la placa lleva bisel
   (`inset` arriba claro, abajo oscuro), un destello que la recorre cada pocos segundos (más vivo en
   equipo y administración, apagado con `prefers-reduced-motion`) y tooltip con el umbral y lo que
-  falta. La tarjeta de miembro y el bloque «Rango» del perfil tiñen su fondo con el mismo tono
-  (`--pop-tint` / `--tint` en RGB) para que rango y color se asocien en los tres sitios.
+  falta. La tarjeta de miembro, el bloque «Rango» del perfil y las filas de la lista de
+  miembros tiñen su fondo o su filete con el mismo tono: la terna RGB sale de
+  `styles/_rank-tints.scss` (mixin `tint-classes`, clases `tint-rank--*`, `tint-team`,
+  `tint-admin`), para que rango y color se asocien en todos los sitios sin repetir la paleta.
 
 ## 4. Ilustración
 

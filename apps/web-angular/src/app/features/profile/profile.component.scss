@@ -1,3 +1,5 @@
+@use '../../../styles/rank-tints' as tints;
+
 // ============================================================
 // Member profile — XenForo classic member page (CubeCraft style)
 // Sidebar with avatar, stats, social grids and information, plus
@@ -412,14 +414,7 @@
 
 /* Escalera de rangos en la lateral: chapa, barra y lo que falta para el siguiente peldaño. */
 .rank-block {
-  --tint: 124 138 160;
-
-  &.tint-rank--new { --tint: 148 163 184; }
-  &.tint-rank--active { --tint: 75 163 227; }
-  &.tint-rank--known { --tint: 46 168 134; }
-  &.tint-rank--veteran { --tint: 224 169 93; }
-  &.tint-rank--expert { --tint: 196 120 220; }
-  &.tint-rank--legend { --tint: 224 90 90; }
+  @include tints.tint-classes;
 
   background:
     radial-gradient(220px 80px at 100% 0%, rgb(var(--tint) / 14%), transparent 70%),

@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.159.1] — 2026-10-25
+
+### Seguridad
+
+- Pasada 69 (S-60): matriz de autorización de las **herramientas del equipo fuera de los
+  prefijos** `/admin` y `/moderation` (fijar/cerrar, renombrar, mover, borrar y restaurar
+  hilos; etiquetas y prefijo; mejor respuesta; fijar y marcar spam un mensaje; resolver,
+  descartar y lote de denuncias; renombrar etiqueta; editar o borrar el muro ajeno). Con
+  recursos reales y cuerpos válidos, quien no es ni equipo ni autor recibe `403` en las 17 y
+  el invitado `401`; nada cambia. Sin hallazgos; queda `StaffToolsOutsidePerimeterTest` como
+  guardia permanente junto a `StaffPerimeterTest` (S-27).
+
+### Mejorado
+
+- Paleta de rango en un solo sitio (`styles/_rank-tints.scss`, mixin `tint-classes`): la usan
+  la portada de la tarjeta de miembro, el bloque «Rango» del perfil y, nueva, la lista de
+  miembros, cuyas filas llevan un filete del color de la chapa (esmeralda equipo, oro
+  administración, el tono del peldaño para el resto).
+
 ## [2.159.0] — 2026-10-25
 
 ### Seguridad

@@ -64,15 +64,15 @@ export class MemberHoverCardComponent {
   get coverClass(): string {
     const card = this.display;
     if (!card) {
-      return 'cover-plain';
+      return 'tint-plain';
     }
     if (card.role === 'ADMIN') {
-      return 'cover-admin';
+      return 'tint-admin';
     }
     if (card.staff) {
-      return 'cover-team';
+      return 'tint-team';
     }
-    return 'cover-' + titleStep(card.title).css.replace('rank--', '');
+    return 'tint-' + titleStep(card.title).css;
   }
 
   get location(): string | null {

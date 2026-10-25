@@ -1,20 +1,13 @@
+@use '../../../styles/rank-tints' as tints;
+
+/* La portada toma el matiz del rango (o del equipo): la misma paleta que las chapas. */
 .member-pop {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --pop-tint: 124 138 160;
-}
 
-/* La portada toma el matiz del rango (o del equipo): la misma paleta que las chapas. */
-.cover-plain { --pop-tint: 124 138 160; }
-.cover-new { --pop-tint: 148 163 184; }
-.cover-active { --pop-tint: 75 163 227; }
-.cover-known { --pop-tint: 46 168 134; }
-.cover-veteran { --pop-tint: 224 169 93; }
-.cover-expert { --pop-tint: 196 120 220; }
-.cover-legend { --pop-tint: 224 90 90; }
-.cover-team { --pop-tint: 46 168 134; }
-.cover-admin { --pop-tint: 242 193 78; }
+  @include tints.tint-classes(--pop-tint);
+}
 
 .pop-cover {
   position: relative;
