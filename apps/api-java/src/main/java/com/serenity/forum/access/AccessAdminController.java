@@ -4,6 +4,7 @@ import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
+import com.serenity.forum.security.StepUp;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -140,6 +141,7 @@ public class AccessAdminController {
      * @param limit  rows to return; clamped to {@link AuditExportService#MAX_LIMIT}
      */
     @GetMapping(value = "/audit/export", produces = "application/x-ndjson;charset=UTF-8")
+    @StepUp
     public ResponseEntity<String> exportAudit(@AuthenticationPrincipal UserDetails principal,
             @RequestParam(required = false) String actor,
             @RequestParam(required = false) String action,

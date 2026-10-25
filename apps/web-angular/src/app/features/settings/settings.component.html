@@ -313,6 +313,9 @@
               <p class="muted">
                 {{ 'Descarga en un archivo JSON todo lo que has escrito y guardado aquí: perfil, ajustes, hilos, mensajes, muro, tus mensajes privados, diario de ánimo, marcadores y a quién sigues. Lo que escribieron otras personas no va incluido.' | t }}
               </p>
+              <p class="muted">
+                {{ 'Si tu sesión lleva un rato abierta te pediremos la contraseña o la llave antes, y cada descarga te la avisamos en la campana y por correo.' | t }}
+              </p>
               <button class="btn btn-ghost btn-sm" type="button" [appBusy]="exporting()" (click)="exportData()">
                 <app-icon name="download" [size]="13" />
                 {{ exporting() ? ('Preparando…' | t) : ('Descargar mis datos' | t) }}

@@ -31,7 +31,7 @@ public class AccountSecurityMailer {
     /** What happened; each value is one subject and one explanation. */
     public enum Event {
         PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED, PASSKEY_REMOVED,
-        NEW_SIGN_IN
+        NEW_SIGN_IN, DATA_EXPORTED
     }
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityMailer.class);
@@ -67,7 +67,7 @@ public class AccountSecurityMailer {
         }
         Locale locale = settings.localeOf(user);
         String siteName = site.current().siteName();
-        String closing = event == Event.NEW_SIGN_IN
+        String closing = event == Event.NEW_SIGN_IN || event == Event.DATA_EXPORTED
                 ? messages.translate("Si no has sido tú, cambia tu contraseña ahora mismo, cierra las demás "
                         + "sesiones desde Ajustes y avisa al equipo.", locale)
                 : messages.translate("Si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al "
@@ -92,6 +92,7 @@ public class AccountSecurityMailer {
             case PASSKEY_ADDED -> messages.translate("Llave de acceso añadida en {0}", locale, siteName);
             case PASSKEY_REMOVED -> messages.translate("Llave de acceso retirada en {0}", locale, siteName);
             case NEW_SIGN_IN -> messages.translate("Nuevo inicio de sesión en {0}", locale, siteName);
+            case DATA_EXPORTED -> messages.translate("Copia de tus datos descargada en {0}", locale, siteName);
         };
     }
 
@@ -116,6 +117,9 @@ public class AccountSecurityMailer {
             case NEW_SIGN_IN -> messages.translate("Acaba de iniciarse sesión en tu cuenta en {0} desde una "
                     + "dirección que no habías usado antes ({1}), el {2} UTC.", locale, siteName,
                     detail == null ? "" : detail, when == null ? "" : MINUTE.format(when));
+            case DATA_EXPORTED -> messages.translate("Acaba de descargarse una copia de todos tus datos en {0} "
+                    + "(mensajes, conversaciones, diario de ánimo y ajustes) desde una sesión abierta, el {1} UTC.",
+                    locale, siteName, when == null ? "" : MINUTE.format(when));
         };
     }
 }

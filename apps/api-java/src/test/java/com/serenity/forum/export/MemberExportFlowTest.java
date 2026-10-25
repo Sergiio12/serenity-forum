@@ -1,8 +1,14 @@
 package com.serenity.forum.export;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.serenity.forum.auth.JwtService;
+import com.serenity.forum.auth.StaleTokens;
 import com.serenity.forum.support.BaseIntegrationTest;
+import com.serenity.forum.support.MailRecorder;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.ArrayList;
@@ -18,6 +24,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The download is rate limited per account and leaves a trail.
  */
 class MemberExportFlowTest extends BaseIntegrationTest {
+
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private JwtService jwt;
+    @Autowired
+    private MailRecorder outbox;
 
     @Test
     void theExportHoldsTheMembersOwnWordsAndNothingFromAnybodyElse() throws Exception {
@@ -141,6 +154,43 @@ class MemberExportFlowTest extends BaseIntegrationTest {
     @Test
     void theExportNeedsASession() throws Exception {
         getAs("/api/members/me/export", null).andExpect(status().isUnauthorized());
+    }
+
+    /**
+     * The archive is what a stolen session would want most: it needs a
+     * recent proof of credentials, and when it leaves, the owner hears about
+     * it in the bell and in the mailbox (S-57). The audit download of the
+     * administration, with everybody's addresses, is guarded the same way.
+     */
+    @Test
+    void anOldSessionCannotDownloadTheArchiveAndTheOwnerHearsAboutEveryDownload() throws Exception {
+        String username = registerNamed("quien_vigila");
+        String token = login(username, "Serenidad123");
+        ForumUser member = users.findByUsername(username).orElseThrow();
+        String stale = StaleTokens.of(jwt, member);
+        outbox.clear();
+
+        getAs("/api/auth/me", stale).andExpect(status().isOk());
+        JsonNode refusal = jsonOf(getAs("/api/members/me/export", stale).andExpect(status().isForbidden()));
+        assertThat(refusal.path("type").asText()).isEqualTo("urn:serenity:problem:step-up-required");
+        assertThat(outbox.sent()).isEmpty();
+
+        getAs("/api/members/me/export", token).andExpect(status().isOk());
+        JsonNode notice = jsonOf(getAs("/api/notifications", token)).path("items").get(0);
+        assertThat(notice.path("type").asText()).isEqualTo("SECURITY");
+        assertThat(notice.path("message").asText()).contains("copia de todos tus datos")
+                .contains("cierra las demás sesiones");
+        assertThat(notice.path("actorUsername").isNull()).isTrue();
+        String address = username + "@test.local";
+        assertThat(outbox.sentTo(address)).hasSize(1);
+        assertThat(outbox.sentTo(address).get(0).subject()).contains("Copia de tus datos descargada");
+        assertThat(outbox.sentTo(address).get(0).text()).contains("UTC").contains("cierra las demás sesiones");
+
+        ForumUser admin = users.findByUsername("admin").orElseThrow();
+        String staleAdmin = StaleTokens.of(jwt, admin);
+        getAs("/api/admin/audit?limit=5", staleAdmin).andExpect(status().isOk());
+        getAs("/api/admin/audit/export?limit=5", staleAdmin).andExpect(status().isForbidden());
+        getAs("/api/admin/audit/export?limit=5", login("admin", "Serenidad2026")).andExpect(status().isOk());
     }
 
     private static List<String> texts(JsonNode export, String section, String field) {

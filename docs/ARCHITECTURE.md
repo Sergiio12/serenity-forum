@@ -389,13 +389,15 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
 - **Avisos de seguridad al buzón** (S-30): `AccountSecurityMailer` escribe a la dueña cuando
   desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor,
-  se añade o retira una llave o se pide la baja, y cuando la cuenta entra desde una dirección
+  se añade o retira una llave, se pide la baja o se descarga el archivo de datos propios
+  (`ExportNotice`, B-86: también notificación `SECURITY` y `data_exported`), y cuando la cuenta entra desde una dirección
   que no figura en su historial de 90 días (`NewAddressAlert`, B-84: también notificación
   `SECURITY` sin actor y `login_new_address` en el rastro); mejor esfuerzo (sin remitente o
   buzón, nada), nunca deshace el cambio.
 - **Reautenticación para las acciones delicadas** (ADR 0044): `@StepUp` (10 min sobre el
   `iat` del token; no hay refresco silencioso) en cambiar rol, delegar permisos, eliminar
-  cuenta, retirar segundo factor y configurar el sitio → `403 step-up-required`;
+  cuenta, retirar segundo factor, configurar el sitio y las dos descargas masivas (archivo
+  personal y NDJSON del rastro, S-57) → `403 step-up-required`;
   `POST /auth/reauth` (contraseña o llave) renueva el token sin tocar las demás sesiones y
   audita `step_up`; la SPA repite la petición original tras el diálogo.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona

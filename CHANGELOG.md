@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.157.0] — 2026-10-25
+
+### Seguridad
+
+- **La exportación de datos exige una sesión reciente y avisa al titular** (S-57, B-86).
+  `GET /api/members/me/export` y `GET /api/admin/audit/export` se suman a las acciones con
+  reautenticación (ADR 0044): con un token de más de 10 minutos responden `403
+  step-up-required` y la SPA pide la contraseña o la llave antes de descargar. Cada descarga
+  del archivo personal deja ahora, además del rastro `data_exported`, una notificación de
+  seguridad en la campana y un correo («Copia de tus datos descargada») con qué hacer si no
+  fue el titular. Ajustes lo anuncia junto al botón.
+
 ## [2.156.0] — 2026-10-25
 
 ### Seguridad

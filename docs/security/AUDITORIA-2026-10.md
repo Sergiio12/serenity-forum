@@ -1156,6 +1156,22 @@ La reautenticación no sube `tokenVersion` a propósito: confirmar la identidad 
 castigar al titular con varios dispositivos; para expulsar a los demás sigue existiendo
 `POST /auth/logout-sessions`.
 
+## Sexagésima sexta pasada (2026-10-25, v2.157.0): por dónde se va un archivo entero
+
+Pregunta: tras cerrar la gobernanza a los tokens viejos, ¿qué puede **llevarse** todavía
+una sesión robada? Revisión de los puntos que entregan datos en bloque y de las señales que
+llegan al titular cuando salen. Se comprobó también que no existe cambio de correo de
+contacto desde la sesión (el correo se fija en el alta), con lo que no hay secuestro por
+«cambiar el correo y pedir un restablecimiento».
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-57 | ALTO | `GET /members/me/export` entregaba a cualquier portador de la sesión, durante todo su plazo, un solo archivo con mensajes privados, diario de ánimo, correo y ajustes; el titular no veía más señal que una fila de auditoría reservada a la administración. `GET /admin/audit/export` (NDJSON con las direcciones de toda la comunidad) tenía la misma exposición ante un token de administración viejo. | corregido (B-86): `@StepUp` en ambas descargas (`403 step-up-required` con token de más de 10 min; las lecturas corrientes siguen abiertas) y `ExportNotice`: notificación `SECURITY` sin actor, correo `DATA_EXPORTED` con hora UTC y `data_exported` en el rastro en cada descarga; Ajustes lo anuncia. `MemberExportFlowTest` (+1) |
+| — | verificado | No hay endpoint que cambie el correo de contacto; `PUT /members/me` solo toca biografía, ubicación, firma y fecha de nacimiento. Pedir la baja, retirar una llave y cambiar la contraseña ya exigen la contraseña actual. | sin cambios |
+
+Tres descargas al día por cuenta acotan el ruido del aviso; el correo solo sale con remitente
+configurado y nunca deshace la descarga (mejor esfuerzo, como el resto de avisos de seguridad).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

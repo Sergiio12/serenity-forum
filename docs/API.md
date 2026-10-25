@@ -64,11 +64,12 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 **Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
-`DELETE /admin/users/{u}/second-factor` y `PUT /admin/site` exigen que el token haya
+`DELETE /admin/users/{u}/second-factor`, `PUT /admin/site` y las dos descargas masivas
+(`GET /members/me/export`, `GET /admin/audit/export`; S-57) exigen que el token haya
 demostrado una credencial (contraseña, código o llave) hace **menos de 10 minutos** (`iat`).
 Si no, responden `403` con `type: urn:serenity:problem:step-up-required` y el cliente debe
 pasar por `POST /auth/reauth` (o su pareja con llave) y repetir la petición con el token
-nuevo; las lecturas nunca lo piden. La SPA lo hace sola con un diálogo.
+nuevo; las lecturas corrientes nunca lo piden. La SPA lo hace sola con un diálogo.
 
 ## Foros y categorías — `/categories`
 
@@ -171,7 +172,7 @@ por qué.
 | DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro. Además de los interruptores, `PUT` acepta `pauseDays` (1–30 empieza o reajusta la **pausa de bienestar** por esos días; 0 la termina) y la respuesta lleva `quietUntil` (instante ISO o ausente). `lang` (`es`/`en`, nulo si nunca se eligió) es el idioma de la interfaz y de los correos del foro: se guarda al tocar el selector con sesión, vuelve en `SelfUser.lang` y la SPA lo aplica al entrar (ADR 0028); otro valor → 400 «idioma no disponible». `showBirthday` (verdadero por defecto) decide si los demás ven el día-mes de nacimiento, la edad y la entrada del widget de cumpleaños (S-06). Mientras dura la pausa, las notificaciones sociales se guardan pero no se empujan (SSE ni Web Push) y la SPA esconde contadores; sanciones, avisos, cambios de rol y resoluciones llegan igual (ADR 0016) |
-| GET    | `/members/me/export`              | **Mis datos** (ADR 0013): JSON descargable (`attachment`, `no-store`) con `format`, `profile` (correo incluido), `settings` y las secciones `threads`, `posts`, `wallPosts`, `wallComments`, `privateMessages` (solo los propios), `moodEntries`, `bookmarks`, `following` y, desde la edición `serenity-member-export/2` (2.104.0), el bloque `activity` con `watchedThreads`, `watchedTags`, `ignoredMembers`, `pollVotes`, `reactions`, `thanks`, `appeals` (solo el texto propio), `reportsFiled` (solo el motivo propio) y `trophies`; cada sección `{items, count, truncated}` con tope de 5000 filas. Direcciones de acceso y suscripciones push quedan fuera a propósito (datos de seguridad, ADR 0013). Nada escrito por otros. **3 por día y cuenta** (`429`); deja `data_exported` en `audit_log` |
+| GET    | `/members/me/export`              | **Mis datos** (ADR 0013): JSON descargable (`attachment`, `no-store`) con `format`, `profile` (correo incluido), `settings` y las secciones `threads`, `posts`, `wallPosts`, `wallComments`, `privateMessages` (solo los propios), `moodEntries`, `bookmarks`, `following` y, desde la edición `serenity-member-export/2` (2.104.0), el bloque `activity` con `watchedThreads`, `watchedTags`, `ignoredMembers`, `pollVotes`, `reactions`, `thanks`, `appeals` (solo el texto propio), `reportsFiled` (solo el motivo propio) y `trophies`; cada sección `{items, count, truncated}` con tope de 5000 filas. Direcciones de acceso y suscripciones push quedan fuera a propósito (datos de seguridad, ADR 0013). Nada escrito por otros. **3 por día y cuenta** (`429`); deja `data_exported` en `audit_log`. **Reautenticación** (ADR 0044, S-57): con un token de más de 10 min responde `403 step-up-required`; cada descarga avisa al titular con una notificación `SECURITY` sin actor y un correo si hay remitente |
 | POST   | `/members/me/deletion`            | **Baja de cuenta** (ADR 0018): `{password, totp?}` prueba que es la propia persona (cuenta contra el muro de login de la IP y la cuenta: `429` con `Retry-After`); devuelve `SelfDto` con `deletionScheduledFor` = ahora + 14 días. La cuenta sigue funcionando hasta entonces. `403` para cuentas del equipo; `400` con contraseña o código incorrectos. Deja `account_deletion_requested` en `audit_log` |
 | DELETE | `/members/me/deletion`            | Cancela la baja pendiente (`400` si no hay ninguna); nada se tocó. Deja `account_deletion_cancelled`. Pasado el plazo, la tarea nocturna (04:45) aplica la tumba V15 y borra diario de ánimo, suscripciones push, marcadores, seguimientos, avatar, bandeja, ignorados, trofeos, visitas, direcciones de acceso, preferencias y permisos delegados (`record_deleted`, `personal_data_erased`), cierra el canal en vivo y nada vuelve a notificar a la cuenta (S-38); los mensajes permanecen con el nombre de usuario |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
@@ -351,7 +352,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (permiso `admin.site`)                |
 | GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (permiso `admin.audit`); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
 | GET    | `/admin/audit/actions`      | Códigos de evento presentes en el registro con su recuento, de más a menos frecuente (permiso `admin.audit`); alimenta el filtro de la consola |
-| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | (permiso `admin.audit`) Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
+| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | (permiso `admin.audit`; **reautenticación**, ADR 0044) Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
 exige sesión salvo el arranque (login, registro, `/site`, `/health`, `/health/ready`), el registro exige un
