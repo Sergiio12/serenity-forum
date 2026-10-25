@@ -1234,6 +1234,18 @@ alguno? Un barrido estático de los `@GetMapping` bajo prefijos públicos solo s
 |---|---|---|---|
 | S-62 | verificado | 56 rutas públicas del mapeo vivo (variables rellenas, cuerpo `{}`): 27×`200`, 14×`404`, 12×`400`, 1×`204` (`csp-report`), 1×`403` (`/api/metrics` sin token) y un único `401`, el canal SSE `/notifications/stream`, que por diseño exige su ticket de un solo uso porque `EventSource` no envía cabeceras. Ningún `5xx`. | sin cambios; `AnonymousReadPerimeterTest` queda como guardia: una ruta pública nueva que falle sin sesión rompe la prueba |
 
+## Septuagésima segunda pasada (2026-10-25, v2.162.0): los topes de las lecturas públicas
+
+Pregunta: sin sesión no hay límite por cuenta; una lectura pública con `size` o `limit` sin
+tope sería la forma más barata de hacer trabajar a la base de datos gratis. `Pagination.limited`
+acota a 100, pero varias rutas (`/members/highlights?limit`, `/presence/online?limit`,
+`/tags?limit`, `/members/birthdays?windowDays`, `/threads/{id}/similar?limit`…) llevan su
+propio parámetro. ¿Lo acotan todas?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-63 | verificado | 15 lecturas públicas con parámetro de tamaño (del mapeo vivo y las firmas de los manejadores), con foro, hilo, etiqueta y miembro reales detrás de las variables de ruta, pedidas con `1000000`, `2147483647`, `0` y `-5`: paginadas (`members`, `whats-new`, `events`, `categories/{slug}/threads`, `tags/{slug}/threads`, `members/{u}/wall`, `categories/{slug}/resources`, `threads/{id}`) → 100 como máximo; `tags` y `tags/search` → 15; `members/highlights` → 6; `members/birthdays` → la ventana se acota sin desbordar; `presence/online` → 0 en pruebas; `threads/{id}/similar` → `400` fuera de rango. Ninguna `5xx`, ninguna sin probar por `404`. | sin cambios; `PublicListCapsTest` queda como guardia: una lectura pública nueva con tamaño elegible se recorre sola |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

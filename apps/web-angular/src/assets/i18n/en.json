@@ -2194,5 +2194,6 @@
   "1 miembro tiene el rango «{rank}».": "1 member holds the rank “{rank}”.",
   "{n} miembros tienen el rango «{rank}».": "{n} members hold the rank “{rank}”.",
   "Pulsa un peldaño para ver quién está en él.": "Press a step to see who is on it.",
-  "Miembros con el título {title}": "Members with the title {title}"
+  "Miembros con el título {title}": "Members with the title {title}",
+  "Ver quién tiene este rango": "See who holds this rank"
 }

@@ -60,6 +60,12 @@ export class MemberHoverCardComponent {
     return card ? ladderProgress(card.trophyPoints) : null;
   }
 
+  /** The directory filter that lists the member's peers: the team, or the step of the ladder. */
+  get rankFilter(): string {
+    const card = this.display;
+    return card?.staff ? 'team' : titleStep(card?.title).slug;
+  }
+
   /** Cover tint: team emerald, administration gold, otherwise the rank's own hue. */
   get coverClass(): string {
     const card = this.display;

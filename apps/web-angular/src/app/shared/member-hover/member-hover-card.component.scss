@@ -182,9 +182,27 @@
   }
 
   .pop-ladder-text {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
     font-size: 0.74rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  // Discreet link to the directory narrowed to this rank (or the team). The
+  // text keeps a readable colour (the pale tints fall under AA for small type);
+  // the tint goes on the underline.
+  .pop-ladder-peers {
+    color: var(--text-soft);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--pop-tint));
+    text-underline-offset: 2px;
+
+    &:hover { color: var(--text); text-decoration-thickness: 2px; }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   }
 }
 

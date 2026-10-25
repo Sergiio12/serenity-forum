@@ -50,6 +50,8 @@ describe('MemberHoverCardComponent', () => {
     expect(root.querySelector('app-rank-badge .rank')!.textContent).toContain('Miembro activo');
     expect(root.querySelector('.pop-ladder-text')!.textContent).toContain('15 pts para Miembro conocido');
     expect(root.querySelector('.pop-ladder-bar span')!.getAttribute('style')).toContain('width: 50%');
+    // The peers link opens the directory narrowed to this very step.
+    expect(root.querySelector<HTMLAnchorElement>('.pop-ladder-peers')!.getAttribute('href')).toBe('/miembros?rango=active');
     expect(root.querySelector('.pop-close')).toBeNull();
     expect(root.querySelector('.pop-meta.presence')!.textContent).toContain('En línea ahora');
   });
@@ -75,6 +77,8 @@ describe('MemberHoverCardComponent', () => {
     host.state.set(popup({ card: { ...CARD, staff: true, role: 'STAFF' } }));
     render();
     expect(root.querySelector('.member-pop')!.classList.contains('tint-team')).toBe(true);
+    // For the team the peers are the team, not the step its points would say.
+    expect(root.querySelector<HTMLAnchorElement>('.pop-ladder-peers')!.getAttribute('href')).toBe('/miembros?rango=team');
     host.state.set(popup({ card: { ...CARD, staff: true, role: 'ADMIN' } }));
     render();
     expect(root.querySelector('.member-pop')!.classList.contains('tint-admin')).toBe(true);

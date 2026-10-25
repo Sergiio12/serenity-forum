@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.162.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 72 (S-63): **topes de las lecturas públicas**. Para cada ruta `GET` abierta al
+  invitado que deja elegir cuánto leer (`size`, `limit`, `windowDays`…, nombres tomados de las
+  firmas del mapeo vivo), se piden `1000000`, `2147483647`, `0` y `-5` con recursos reales
+  detrás de las variables de ruta (foro, hilo, etiqueta, miembro). Las 15 lecturas responden
+  `200` acotadas a 100 elementos como máximo (o `400` en `similar`), ninguna `5xx` y ninguna
+  quedó sin probar por un `404`. Sin hallazgos; queda `PublicListCapsTest` como guardia.
+
+### Mejorado
+
+- **Tarjeta de miembro** (B-93): junto al progreso de rango, el enlace «Ver quién tiene este
+  rango» abre el directorio acotado al peldaño del miembro (o al equipo si es del equipo),
+  subrayado con el tinte de la tarjeta y texto en color legible.
+
 ## [2.161.0] — 2026-10-25
 
 ### Seguridad

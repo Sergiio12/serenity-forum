@@ -59,6 +59,9 @@
             } @else {
               {{ 'Rango máximo' | t }}
             }
+            <a class="pop-ladder-peers" routerLink="/miembros" [queryParams]="{ rango: rankFilter }" (click)="goProfile.emit()">
+              {{ 'Ver quién tiene este rango' | t }}
+            </a>
           </span>
         </div>
       }
