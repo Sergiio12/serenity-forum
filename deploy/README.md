@@ -95,7 +95,7 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 
 | Variable | Obligatoria | Qué es |
 |---|---|---|
-| `SERENITY_JWT_SECRET` | sí | Clave de firma de las sesiones (≥ 32 bytes; 64 caracteres aleatorios). Cambiarla cierra todas las sesiones. |
+| `SERENITY_JWT_SECRET` | sí | Clave de firma de las sesiones (≥ 32 bytes; 64 caracteres aleatorios). Cambiarla cierra todas las sesiones. Con `prod` o `postgres` activos la API no arranca si es la clave de desarrollo de `application.yml` (S-66). |
 | `SERENITY_PUBLIC_BASE_URL` | sí | URL pública del foro; con ella se construyen los enlaces del RSS. |
 | `SERENITY_HTTP_PORT` | no (8080) | Puerto del anfitrión en el que escucha nginx. |
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |

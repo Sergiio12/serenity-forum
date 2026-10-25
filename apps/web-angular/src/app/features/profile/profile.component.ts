@@ -27,7 +27,7 @@ import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
-import { shortDate, xenDate } from './profile-format';
+import { clockTime, dayLabel, shortDate, xenDate } from './profile-format';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -157,6 +157,7 @@ export class ProfileComponent implements OnInit {
   /** Dates in the forum tone, shared with the wall (`profile-format.ts`). */
   protected readonly shortDate = (iso: string) => shortDate(iso, this.i18n.t.bind(this.i18n));
   protected readonly xenDate = (iso: string) => xenDate(iso, this.i18n.t.bind(this.i18n), this.i18n.locale());
+  protected readonly clockTime = (iso: string) => clockTime(iso, this.i18n.locale());
 
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
@@ -774,5 +775,22 @@ export class ProfileComponent implements OnInit {
       })),
     ];
     return feed.sort((left, right) => new Date(right.when).getTime() - new Date(left.when).getTime());
+  });
+
+  /** The same feed grouped under a heading per day («Hoy», «Ayer», «12 sep»), newest day first. */
+  readonly activityDays = computed(() => {
+    const t = this.i18n.t.bind(this.i18n);
+    const feed = this.activityFeed();
+    const days: { label: string; items: typeof feed }[] = [];
+    for (const item of feed) {
+      const label = dayLabel(item.when, t);
+      const last = days[days.length - 1];
+      if (last && last.label === label) {
+        last.items.push(item);
+      } else {
+        days.push({ label, items: [item] });
+      }
+    }
+    return days;
   });
 }

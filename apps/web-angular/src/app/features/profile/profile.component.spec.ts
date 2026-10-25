@@ -286,6 +286,37 @@ describe('ProfileComponent', () => {
       .toBe('/miembros?rango=team');
   });
 
+  it('«Actividad reciente» es una línea de tiempo agrupada por día, con verbo, hora y extracto (B-98)', () => {
+    const today = new Date();
+    const yesterday = new Date(today.getTime() - 86400000);
+    const component = create(profile({
+      recentThreads: [{ id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno',
+        categoryName: 'Sueño', replyCount: 2, createdAt: yesterday.toISOString() }],
+      recentPosts: [{ id: 11, threadId: 9, threadKey: 'k9', threadTitle: 'Primer día sin café',
+        excerpt: 'Yo también lo intenté…', createdAt: today.toISOString() }],
+    }));
+    component.openTab('actividad');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const days = root.querySelectorAll('.timeline-day');
+    expect(days).toHaveLength(2);
+    expect(days[0].querySelector('.timeline-date')!.textContent).toBe('Hoy');
+    expect(days[1].querySelector('.timeline-date')!.textContent).toBe('Ayer');
+
+    const post = days[0].querySelector('.timeline-item')!;
+    expect(post.classList).toContain('is-post');
+    expect(post.querySelector('.timeline-verb')!.textContent).toContain('Respondió en');
+    expect(post.querySelector('.timeline-time')!.textContent).toMatch(/^\d{2}:\d{2}$/);
+    expect(post.querySelector<HTMLAnchorElement>('.timeline-title')!.getAttribute('href')).toBe('/t/k9');
+    expect(post.querySelector('.timeline-excerpt')!.textContent).toContain('Yo también');
+
+    const thread = days[1].querySelector('.timeline-item')!;
+    expect(thread.classList).toContain('is-thread');
+    expect(thread.querySelector('.timeline-verb')!.textContent).toContain('Abrió un hilo en Sueño');
+    expect(thread.querySelector('.timeline-excerpt')).toBeNull();
+  });
+
   it('los trofeos del miembro se ven en la barra lateral', () => {
     create(profile({ trophies: [
       { code: 'FIRST_POST', title: 'Primer mensaje', points: 1, awardedAt: '2026-01-02T00:00:00Z' },

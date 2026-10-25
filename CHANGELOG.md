@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.164.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 75 (S-66): **la clave de firma de desarrollo en un despliegue**. `application-prod.yml`
+  ya impedía heredar el secreto JWT publicado en `application.yml` (riesgo aceptado como S-09), pero quedaban dos
+  huecos: un despliegue que activara `postgres` sin `prod` —base real, clave pública— y un
+  operador que rellenara `SERENITY_JWT_SECRET` pegando el literal del repositorio. Con esa clave
+  cualquiera firma un token de administrador. `SigningKeyGuard` conoce el literal y aborta el
+  arranque con `prod` o `postgres` activos; en desarrollo sólo avisa en el log.
+  `SigningKeyGuardTest` liga el `application.yml` real para que la constante no se desvíe.
+  Revisados además, sin hallazgo: `@RequestParam` libres (todos acotados o validados contra
+  listas cerradas), cabeceras leídas (`X-Request-Id` saneado, `X-Forwarded-For` sólo con saltos
+  declarados), tope de píxeles y formato real del avatar, reinicio de contraseña (HMAC ligado al
+  hash, 1 h, 3/h por cuenta, 202 uniforme) y consumo único del TOTP en el inicio de sesión.
+
+### Mejorado
+
+- **«Actividad reciente» del perfil** (B-98): línea de tiempo agrupada por día («Hoy», «Ayer»,
+  «12 sep»), cada entrada con su verbo («Abrió un hilo en {foro}» / «Respondió en»), la hora,
+  el título enlazado y, en las respuestas, el extracto recortado a dos líneas. Antes era una
+  lista plana con el icono sin explicar y la fecha completa repetida en cada fila.
+
 ## [2.163.1] — 2026-10-25
 
 ### Seguridad

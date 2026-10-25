@@ -1264,6 +1264,15 @@ con SQL sin ligar, o donde un `ORDER BY` se construya a partir de texto del clie
 |---|---|---|---|
 | S-65 | verificado | Revisadas las seis consultas `nativeQuery = true` (`WordFilterRepository`, `PushSubscriptionRepository`, `PostRepository`, `ForumThreadRepository`, `EmailDigestSubscriptionRepository`, `SafetyTermRepository`): todas con parámetros ligados. `SearchIndexQuery` compone el `ORDER BY` mediante un `switch` sobre `SearchFilters.ORDERS` (`relevance|newest|oldest|replies`; cualquier otro valor es `400` en la validación del filtro) y liga los términos como `:q0..n` y `:prefix`; `SearchAnalyzer` descarta todo lo que no sea letra o dígito, así que ningún comodín ni carácter de escape llega a los `LIKE` de prefijo. El cuerpo JSON ya estaba acotado por `RequestBodyLimitFilter` (S-23, `413`) y nginx con `client_max_body_size 2m`. | sin hallazgo; guardia `SearchAnalyzerTest.queryTermsNeverCarryLikeWildcardsOrEscapes` para que un cambio futuro en el analizador no abra el hueco |
 
+## Septuagésima quinta pasada (2026-10-25, v2.164.0): entradas sin Bean Validation y la clave de firma
+
+Pregunta: ¿qué entra en la API sin pasar por `@Valid` —parámetros de consulta sueltos, cabeceras,
+el fichero del avatar— y qué pasa si el despliegue no es el que `prod` supone?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-66 | MEDIO | La clave JWT de `application.yml` es un literal del repositorio. `application-prod.yml` la elimina y S-09 lo dio por aceptado («riesgo únicamente si alguien ejecuta el jar a pelo sin perfil»), pero (a) un despliegue con el perfil `postgres` sin `prod` la hereda tal cual, y (b) nada impedía definir `SERENITY_JWT_SECRET` con ese mismo literal copiado de la documentación. En ambos casos cualquiera firma un token de administrador válido. Sin hallazgo en el resto de la pasada: los `@RequestParam` de texto están acotados (`q` de miembros truncado, nombre contra la expresión regular, filtros de búsqueda y `rank`/`sort` contra listas cerradas con `400`), `X-Request-Id` se acepta sólo si cumple `^[A-Za-z0-9-]{8,64}$`, `X-Forwarded-For` sólo con saltos declarados y literal de dirección, el avatar se valida por formato real y tope de píxeles antes de decodificar, el reinicio de contraseña liga el HMAC al hash vigente (1 h, 3/h por cuenta, `202` uniforme) y el TOTP de inicio de sesión se consume una vez. | corregido: `config/SigningKeyGuard` aborta el arranque si la clave es la publicada y hay perfil `prod` o `postgres`; en local avisa. `SigningKeyGuardTest` (constante = `application.yml` real; `postgres` solo; `prod` con la clave pegada; clave propia y desarrollo arrancan) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

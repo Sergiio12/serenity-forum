@@ -297,14 +297,37 @@
             @if (activityFeed().length === 0) {
               <div class="card-body muted">{{ 'Sin actividad pública todavía.' | t }}</div>
             }
-            @for (item of activityFeed(); track item.kind + '-' + item.id + '-' + item.when) {
-              <div class="activity-row">
-                <app-icon [name]="item.kind === 'thread' ? 'message' : 'reply'" [size]="13" />
-                <a [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
-                <span class="muted">
-                  @if (item.kind === 'post') { {{ item.detail }} · } {{ xenDate(item.when) }}
-                </span>
-              </div>
+            @if (activityDays().length > 0) {
+              <ol class="timeline">
+                @for (day of activityDays(); track day.label) {
+                  <li class="timeline-day">
+                    <h3 class="timeline-date">{{ day.label }}</h3>
+                    <ol class="timeline-items">
+                      @for (item of day.items; track item.kind + '-' + item.id + '-' + item.when) {
+                        <li class="timeline-item" [class.is-thread]="item.kind === 'thread'" [class.is-post]="item.kind === 'post'">
+                          <span class="timeline-dot" aria-hidden="true">
+                            <app-icon [name]="item.kind === 'thread' ? 'message' : 'reply'" [size]="12" />
+                          </span>
+                          <div class="timeline-body">
+                            <span class="timeline-verb muted">
+                              @if (item.kind === 'thread') {
+                                {{ 'Abrió un hilo en {category}' | t: { category: item.detail } }}
+                              } @else {
+                                {{ 'Respondió en' | t }}
+                              }
+                              <time class="timeline-time" [attr.datetime]="item.when">{{ clockTime(item.when) }}</time>
+                            </span>
+                            <a class="timeline-title" [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
+                            @if (item.kind === 'post' && item.detail) {
+                              <p class="timeline-excerpt muted">{{ item.detail }}</p>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  </li>
+                }
+              </ol>
             }
           </section>
         }
