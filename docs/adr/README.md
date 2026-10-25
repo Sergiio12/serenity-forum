@@ -51,6 +51,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0038](0038-moderacion-en-linea-y-barra-del-equipo.md) | Moderación en línea y barra del equipo (patrón XenForo): `pending-count` con desglose, barra bajo la navegación solo para el equipo, casillas y barra flotante en hilo y tablón (N llamadas a los endpoints individuales, sin endpoint de lote), consolas con navegación lateral agrupada | aceptada |
 | [0039](0039-consola-por-permiso-efectivo.md) | La consola se abre por permiso efectivo: `SelfDto.permissions` en login y `/auth/me`, `AuthStore.can()`/`canModerate()`, guardas, enlace, barra del equipo y pestañas por clave; `/admin` sigue siendo de ADMIN | aceptada (§3 modificado por 0040) |
 | [0040](0040-autoridad-de-contenido-por-clave.md) | La autoridad sobre contenido ajeno (editar, retirar, etiquetar, cerrar, mover, fijar, solución) la da `moderation.posts` vía `ContentAuthority`, no el rol; negativas auditadas; la lectura sigue siendo de rol; `AuthStore.canModerateContent()` | aceptada |
+| [0041](0041-trusted-types-en-la-csp.md) | La CSP de la SPA exige Trusted Types (`require-trusted-types-for 'script'; trusted-types angular serenity`): sin `angular#unsafe-bypass`, política propia `serenity` solo para la URL del worker, `make ui-csp` como prueba sobre el build real; SRI descartado por el importmap en línea | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

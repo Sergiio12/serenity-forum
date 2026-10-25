@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.150.0] — 2026-10-25
+
+### Seguridad
+
+- **Trusted Types en la CSP de la SPA** (S-50, ADR 0041): la política de producción exige
+  `require-trusted-types-for 'script'` con solo dos políticas, `angular` (lo que pasa por el
+  saneador) y `serenity` (la URL del service worker). Un XSS que llegue a `innerHTML`, `eval`
+  o a la URL de un worker ya no se ejecuta aunque entre en los scripts propios; no se admite
+  `bypassSecurityTrust*`.
+- **`make ui-csp`**: sirve el build de producción con las cabeceras reales de `deploy/nginx` y
+  recorre las 45 rutas como invitado y con sesión; falla ante cualquier violación de la
+  política, comprueba el worker registrado, el texto enriquecido pintado y que el índice no
+  lleve scripts en línea.
+- **Angular 22.2.3** (endurecimiento de la codificación de parámetros HTTP frente a
+  contaminación de prototipos), CLI 22.2.4 y linters al día; `npm audit` de producción a cero.
+
 ## [2.149.0] — 2026-10-24
 
 ### Corregido

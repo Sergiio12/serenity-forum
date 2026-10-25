@@ -73,9 +73,18 @@ server {
     # algo externo (fuentes, imágenes), se añade aquí su origen, no se quita
     # la política.
     #
+    # Trusted Types (S-50): con `require-trusted-types-for 'script'` ningún
+    # sumidero del DOM (innerHTML, eval, URL de un worker) acepta una cadena
+    # suelta, solo valores firmados por las políticas de `trusted-types`:
+    # `angular` (lo que pasa por el saneador del framework) y `serenity` (la
+    # URL del service worker, core/trusted-types.ts). La SPA no usa
+    # bypassSecurityTrust*, así que `angular#unsafe-bypass` no se declara a
+    # propósito: si alguien lo introduce, la CSP lo delata. `make ui-csp`
+    # recorre todas las rutas con esta política en vigor.
+    #
     # nginx no hereda `add_header` en un bloque que declare el suyo, así que
     # el fragmento se incluye de nuevo en los `location` que añaden Cache-Control.
-    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular serenity";
     include /etc/nginx/snippets/security-headers.conf;
 
     gzip on;

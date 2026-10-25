@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { workerScriptUrl } from './trusted-types';
 
 /**
  * The subset of the install event supported by Chromium based browsers.
@@ -103,7 +104,8 @@ export class PwaService {
       return;
     }
     try {
-      this.registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      // La URL va firmada por la política de Trusted Types de la SPA (S-50).
+      this.registration = await navigator.serviceWorker.register(workerScriptUrl('/sw.js'), { updateViaCache: 'none' });
       this.watchWorker(this.registration);
       navigator.serviceWorker.addEventListener('message', this.handleWorkerMessage);
     } catch {

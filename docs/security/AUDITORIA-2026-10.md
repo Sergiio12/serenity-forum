@@ -1063,6 +1063,21 @@ superficie nueva: no toca datos ni rutas). Sin dependencias nuevas.
 | --- | --- | --- | --- |
 | S-49 | MEDIO | (seguimiento) La corrección de v2.148.0 era solo de cliente: la API seguía tratando un lema, unas normas o un correo ausentes (`null`) como «vaciar», así que cualquier consola antigua o cualquier reintento con borrador incompleto podía dejar la configuración en blanco con un 200. | defensa en profundidad: `SiteConfigService.update` aplica regla de parche a los tres textos (`null` conserva, «» vacía); nombre, registro y modo siguen siendo `@NotBlank`/`@NotNull`. La SPA envía solo nombre, registro y modo desde «Aplicar modo de acceso» y «» explícito para vaciar el correo. `SiteConfigFlowTest.omittedTextsKeepTheirValueAndEmptyStringsClearThem` + 2 specs; comprobado en vivo con `curl` (parche conserva, nombre en blanco → 400) |
 
+## Sexagésima pasada (2026-10-25, v2.150.0): el navegador como segunda barrera
+
+Alcance: qué queda entre un XSS y la sesión si el saneador falla o alguien lo rodea; revisión
+de los 13 `[innerHTML]` de la SPA y de todo acceso a sumideros del DOM; recruce de la pila
+Java fijada (Boot 3.5.16, Framework 6.2.19, Security 6.5.11, Tomcat 10.1.61, Jackson 2.21.7,
+Logback 1.5.34, Micrometer 1.15.12, pgjdbc 42.7.14) con la base de avisos de GitHub a fecha
+de hoy; `npm outdated`/`npm audit` de la SPA. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-50 | MEDIO | La CSP (S-04) frena scripts nuevos pero no un XSS **por sumidero del DOM**: una cadena que llegue a `innerHTML`/`eval`/URL de worker corre dentro de los scripts propios. Los 13 `[innerHTML]` pasan por el saneador de Angular y no hay `bypassSecurityTrust*`, pero la garantía era de revisión, no del navegador: bastaba una dependencia futura o un `bypass` bienintencionado. | corregido: `require-trusted-types-for 'script'; trusted-types angular serenity` (ADR 0041); política `serenity` solo firma `/sw.js`; **sin** `angular#unsafe-bypass`. Prueba nueva `make ui-csp` (build de producción + cabeceras reales de nginx + 45 rutas × invitado/sesión): 0 violaciones, worker registrado, texto enriquecido pintado; ensayo negativo (quitar `serenity`) → 1 worker sin registrar + 2 violaciones detectadas |
+| S-03 | ALTO | (seguimiento, recruce 2026-10-25) Boot 3.5 sigue sin parches desde 3.5.16; Boot 4.0.9/4.1.2 y Security 7.0.8/7.1.2 salieron el 2026-10-22. Avisos abiertos contra la pila fijada: CVE-2026-47884 (XsltView) y CVE-2026-47890 (SSE con fragmentos de vista), ambos solo corregidos en Framework 7.0.9 y **ambos no aplicables** (la API no tiene vistas; su SSE emite JSON con `SseEmitter`, no fragmentos). Logback y Micrometer ya van parcheados por el BOM de 3.5.16. | aceptado con fecha; sale con B-38 (fase 1) en cuanto haya Maven Central o Actions |
+| — | BAJO | Angular 22.2.2 → **22.2.3** (`common/http`: «harden param encoding against prototype pollution»), CLI 22.2.4, angular-eslint 22.6.0, typescript-eslint 8.72.0. `npm audit --omit=dev`: 0. | actualizado; typecheck, lint, 877 pruebas Jest y build en verde |
+| — | — | `subresourceIntegrity` evaluado y descartado: el builder inyecta un `importmap` en línea que la propia CSP bloquea; sin CDN la ganancia no compensa un hash por build en nginx (ADR 0041). | documentado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

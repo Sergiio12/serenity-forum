@@ -11,7 +11,8 @@
     "brand": "node brand.mjs",
     "snapshots": "node snapshots.mjs",
     "states": "node states.mjs",
-    "outages": "node outages.mjs"
+    "outages": "node outages.mjs",
+    "csp": "node csp.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^153.0.0",

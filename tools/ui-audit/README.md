@@ -105,6 +105,17 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   suyo. Falla con `notfound` o `silent` (`SERENITY_OUTAGES_ALLOW` para excepciones
   justificadas; `SERENITY_OUTAGES_PAGES` para otras rutas). `make ui-outages`
   (U-72/U-73).
+- `npm run csp -- [filtro]` — la SPA **de producción bajo la Content-Security-Policy
+  real** del despliegue: sirve `dist/web/browser` con las cabeceras de
+  `deploy/nginx` (la CSP se lee de `default.conf.template`, así que probar un
+  cambio de política es editarla y volver a correr), hace de proxy de `/api` y
+  recorre las 45 rutas como invitado y con sesión anotando cada
+  `securitypolicyviolation`, cada error de consola de la política o de Trusted
+  Types y cada error de página. Comprueba además lo que la política podría romper
+  en silencio: el service worker registrado (su URL va firmada por la política
+  `serenity`), el texto enriquecido de un hilo pintado (firma `angular`) y que el
+  índice no lleve scripts en línea. Requiere `make web-build` y la API; escucha en
+  `SERENITY_CSP_PORT` (4310). `make ui-csp` (S-50).
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del
@@ -122,6 +133,7 @@ SERENITY_USER=admin npm run snapshots -- check     # después; make ui-snapshots
 SERENITY_USER=admin npm run states -- /admin       # contraste por estado de una ruta; make ui-states ROUTE=/admin
 make ui-states-phone                               # 390×667 con letra a 20 px: menús, fichas y diálogos caben o se desplazan
 SERENITY_USER=admin npm run outages                # cada ruta con la API en 503: «Reintentar», nunca «no encontrado» ni silencio; make ui-outages
+make web-build && SERENITY_USER=admin npm run csp  # el build de producción bajo la CSP real (Trusted Types): sin violaciones en 45 rutas; make ui-csp
 ```
 
 Las capturas dependen del estado de los datos (hilos leídos, avisos
