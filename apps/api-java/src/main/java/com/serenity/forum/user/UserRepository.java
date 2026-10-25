@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -187,4 +188,24 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     @org.springframework.data.jpa.repository.Query(
             "select u from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null")
     Page<ForumUser> findAllActive(Pageable pageable);
+
+    /**
+     * The directory narrowed to one step of the ladder: members whose points
+     * lie in {@code [min, maxExclusive)}, optionally by username too. An empty
+     * {@code query} matches every name.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%'))"
+                    + " and u.trophyPoints >= ?2 and u.trophyPoints < ?3"
+                    + " and u.deletedAt is null and u.emailVerifiedAt is not null")
+    Page<ForumUser> findActiveWithPointsBetween(String query, int min, int maxExclusive, Pageable pageable);
+
+    /**
+     * The directory narrowed to the team (the given roles), optionally by
+     * username too. An empty {@code query} matches every name.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%'))"
+                    + " and u.role in ?2 and u.deletedAt is null and u.emailVerifiedAt is not null")
+    Page<ForumUser> findActiveWithRoleIn(String query, Collection<Role> roles, Pageable pageable);
 }

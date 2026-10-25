@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { MEMBER_TITLES, ladderProgress, titleStep } from './member-titles';
 
 describe('member-titles — la escalera de rangos, igual que en la API', () => {
-  it('copia paso a paso MemberTitle.java: mismo orden, mismos puntos, mismos títulos', () => {
+  it('copia paso a paso MemberTitle.java: mismo orden, mismos puntos, mismos títulos, mismos slugs', () => {
     const source = readFileSync(join(__dirname, '../../../../api-java/src/main/java/com/serenity/forum/trophy/MemberTitle.java'), 'utf8');
-    const steps = Array.from(source.matchAll(/^\s+[A-Z_]+\((\d+), "([^"]+)"\)/gm))
-      .map((match) => ({ points: Number(match[1]), title: match[2] }));
+    const steps = Array.from(source.matchAll(/^\s+[A-Z_]+\((\d+), "([^"]+)", "([^"]+)"\)/gm))
+      .map((match) => ({ points: Number(match[1]), title: match[2], slug: match[3] }));
     expect(steps.length).toBeGreaterThanOrEqual(6);
-    expect(MEMBER_TITLES.map((step) => ({ points: step.points, title: step.title }))).toEqual(steps);
+    expect(MEMBER_TITLES.map((step) => ({ points: step.points, title: step.title, slug: step.slug }))).toEqual(steps);
+    // El modificador CSS de la placa deriva del slug: una sola fuente de nombres.
+    MEMBER_TITLES.forEach((step) => expect(step.css).toBe('rank--' + step.slug));
   });
 
   it('resuelve el rango por puntos como la API y dice cuánto falta para el siguiente', () => {

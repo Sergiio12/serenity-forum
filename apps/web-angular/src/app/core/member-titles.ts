@@ -10,6 +10,8 @@ export interface MemberTitleStep {
   title: string;
   /** Trophy points that unlock the step. */
   points: number;
+  /** Language-free name of the step, as `GET /api/members?rank=` accepts it (`MemberTitle.slug`). */
+  slug: string;
   /** Label key for the interface (the API title is the Spanish source text). */
   label: string;
   /** Icon of the plate (`app-icon` name). */
@@ -24,12 +26,12 @@ export interface MemberTitleStep {
  * the plate, pick its glyph and tell how far the next step is.
  */
 export const MEMBER_TITLES: readonly MemberTitleStep[] = [
-  { title: 'Nuevo miembro', points: 0, label: tk('Nuevo miembro'), icon: 'leaf', css: 'rank--new' },
-  { title: 'Miembro activo', points: 15, label: tk('Miembro activo'), icon: 'message', css: 'rank--active' },
-  { title: 'Miembro conocido', points: 45, label: tk('Miembro conocido'), icon: 'users', css: 'rank--known' },
-  { title: 'Veterano del foro', points: 90, label: tk('Veterano del foro'), icon: 'medal', css: 'rank--veteran' },
-  { title: 'Experto del foro', points: 150, label: tk('Experto del foro'), icon: 'star', css: 'rank--expert' },
-  { title: 'Leyenda del foro', points: 250, label: tk('Leyenda del foro'), icon: 'crown', css: 'rank--legend' },
+  { title: 'Nuevo miembro', points: 0, slug: 'new', label: tk('Nuevo miembro'), icon: 'leaf', css: 'rank--new' },
+  { title: 'Miembro activo', points: 15, slug: 'active', label: tk('Miembro activo'), icon: 'message', css: 'rank--active' },
+  { title: 'Miembro conocido', points: 45, slug: 'known', label: tk('Miembro conocido'), icon: 'users', css: 'rank--known' },
+  { title: 'Veterano del foro', points: 90, slug: 'veteran', label: tk('Veterano del foro'), icon: 'medal', css: 'rank--veteran' },
+  { title: 'Experto del foro', points: 150, slug: 'expert', label: tk('Experto del foro'), icon: 'star', css: 'rank--expert' },
+  { title: 'Leyenda del foro', points: 250, slug: 'legend', label: tk('Leyenda del foro'), icon: 'crown', css: 'rank--legend' },
 ];
 
 /**

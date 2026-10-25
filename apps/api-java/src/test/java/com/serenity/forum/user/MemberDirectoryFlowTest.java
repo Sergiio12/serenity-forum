@@ -75,6 +75,36 @@ class MemberDirectoryFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    @Test
+    void theRankFilterKeepsOneStepOfTheLadderOrTheTeam() throws Exception {
+        String suffix = String.valueOf(System.nanoTime() % 1_000_000);
+        String newcomer = registerNamed("Brote" + suffix);
+        String token = login("EquipoSerenidad", "Serenidad2026");
+
+        // A fresh account has no points yet: it is on the first step and nowhere else.
+        JsonNode firstStep = jsonOf(mockMvc.perform(get("/api/members").param("rank", "new")
+                .param("q", "brote" + suffix).param("sort", "newest")));
+        assertThat(usernames(firstStep)).containsExactly(newcomer);
+        firstStep.path("items").forEach(item -> assertThat(item.path("trophyPoints").asInt()).isLessThan(15));
+        for (String step : List.of("active", "known", "veteran", "expert", "legend")) {
+            JsonNode page = jsonOf(mockMvc.perform(get("/api/members").param("rank", step)
+                    .param("q", "brote" + suffix)));
+            assertThat(usernames(page)).as(step).isEmpty();
+        }
+
+        // The team is a rank of its own, by role and not by points.
+        JsonNode team = jsonOf(getAs("/api/members?rank=team&size=100", token));
+        assertThat(usernames(team)).contains("EquipoSerenidad", "admin").doesNotContain(newcomer);
+        team.path("items").forEach(item -> assertThat(item.path("staff").asBoolean()).isTrue());
+
+        // Blank keeps everyone; an unknown rank is a 400 like an unknown sort.
+        mockMvc.perform(get("/api/members").param("rank", " ")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/members").param("rank", "jefes"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "Rango desconocido: jefes. Usa team o el nombre de un peldaño de la escalera."));
+    }
+
     private static List<String> usernames(JsonNode page) {
         List<String> names = new ArrayList<>();
         page.path("items").forEach(item -> names.add(item.path("username").asText()));

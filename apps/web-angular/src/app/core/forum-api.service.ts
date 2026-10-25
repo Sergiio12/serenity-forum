@@ -350,10 +350,14 @@ export class ForumApi {
 
   // ---- Members ----
 
-  members(page = 0, size = 20, sort = 'points', query?: string): Observable<Page<MemberCard>> {
+  /** `rank` is `team` or the slug of a step of the ladder (`MEMBER_TITLES[].slug`). */
+  members(page = 0, size = 20, sort = 'points', query?: string, rank?: string): Observable<Page<MemberCard>> {
     let params = pageParams(page, size).set('sort', sort);
     if (query) {
       params = params.set('q', query);
+    }
+    if (rank) {
+      params = params.set('rank', rank);
     }
     return this.http.get<Page<MemberCard>>('/api/members', { params });
   }

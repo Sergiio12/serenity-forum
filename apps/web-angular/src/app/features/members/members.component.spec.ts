@@ -7,7 +7,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard, Page } from '../../core/models/api.models';
 import { I18nService } from '../../core/i18n/i18n.service';
 
-type MembersCall = { page: number; size: number; sort: string; query: string | undefined };
+type MembersCall = { page: number; size: number; sort: string; query: string | undefined; rank?: string };
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'nube_tinta',
@@ -46,8 +46,8 @@ describe('MembersComponent — directorio de miembros', () => {
         {
           provide: ForumApi,
           useValue: {
-            members: (page: number, size: number, sort: string, query?: string) => {
-              calls.push({ page, size, sort, query });
+            members: (page: number, size: number, sort: string, query?: string, rank?: string) => {
+              calls.push(rank === undefined ? { page, size, sort, query } : { page, size, sort, query, rank });
               return 'fail' in response ? throwError(() => new Error('500')) : of(response);
             },
           },
@@ -143,6 +143,58 @@ describe('MembersComponent — directorio de miembros', () => {
     expect(url()).toBe('/');
     expect(calls.at(-1)!.query).toBeUndefined();
     expect(element().textContent).toContain('nube_tinta');
+  }));
+
+  it('los chips de rango acotan vía URL (?rango=), se desactivan al repulsar y vuelven a la primera página', fakeAsync(() => {
+    const component = setup();
+    const chips = Array.from(element().querySelectorAll<HTMLButtonElement>('.rank-chip'));
+    // «Todos», el equipo y los seis peldaños de la escalera, en ese orden y con su tinte.
+    expect(chips.map((chip) => chip.textContent!.trim())).toEqual([
+      'Todos los rangos', 'Equipo', 'Nuevo miembro', 'Miembro activo', 'Miembro conocido',
+      'Veterano del foro', 'Experto del foro', 'Leyenda del foro',
+    ]);
+    expect(chips[1].classList).toContain('tint-team');
+    expect(chips[7].classList).toContain('tint-rank--legend');
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+
+    component.goToPage(2);
+    tick();
+    chips[4].click();
+    tick();
+    fixture.detectChanges();
+    expect(url()).toBe('/?rango=known');
+    expect(calls.at(-1)).toEqual({ page: 0, size: 20, sort: 'points', query: undefined, rank: 'known' });
+    expect(element().querySelector('.rank-chip.active')!.textContent!.trim()).toBe('Miembro conocido');
+    expect(element().querySelector('.subtitle')!.textContent).toContain('2 miembros tienen el rango «Miembro conocido»');
+    // Con un rango acotado la posición ya no es la del ranking general: sin podio.
+    expect(element().querySelector('.member-row.top-three')).toBeNull();
+
+    element().querySelector<HTMLButtonElement>('.rank-chip.active')!.click();
+    tick();
+    expect(url()).toBe('/');
+    expect(calls.at(-1)!.rank).toBeUndefined();
+
+    // Un rango desconocido en la URL se ignora en vez de pedir algo que la API rechazaría.
+    void TestBed.inject(Router).navigate([], { queryParams: { rango: 'jefes' } });
+    tick();
+    expect(calls.at(-1)!.rank).toBeUndefined();
+    expect(component.activeRank()).toBeNull();
+  }));
+
+  it('un rango sin nadie explica cómo se ganan los puntos y permite quitar el filtro', fakeAsync(() => {
+    response = buildPage([]);
+    setup();
+    void TestBed.inject(Router).navigate([], { queryParams: { rango: 'legend' } });
+    tick();
+    fixture.detectChanges();
+
+    const empty = element().querySelector('.empty-state')!;
+    expect(empty.textContent).toContain('Nadie tiene ese rango todavía');
+    expect(empty.textContent).toContain('Leyenda del foro');
+    expect(empty.querySelector('a')!.getAttribute('href')).toBe('/trofeos');
+    empty.querySelector<HTMLButtonElement>('button')!.click();
+    tick();
+    expect(url()).toBe('/');
   }));
 
   it('un orden desconocido en la URL cae al de puntos', fakeAsync(() => {

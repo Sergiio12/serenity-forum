@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { titleStep } from '../../core/member-titles';
+import { MEMBER_TITLES, titleStep } from '../../core/member-titles';
 import { MemberCard, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -25,6 +25,16 @@ export const MEMBER_SORTS = [
 ] as const;
 
 export type MemberSort = (typeof MEMBER_SORTS)[number]['key'];
+
+/**
+ * The ranks the directory can be narrowed to: the team, then each step of
+ * the ladder. `key` is what `GET /api/members?rank=` accepts and what the URL
+ * carries (`?rango=`); `tint` is the colour class of `_rank-tints.scss`.
+ */
+export const MEMBER_RANKS: readonly { key: string; label: string; icon: string; tint: string }[] = [
+  { key: 'team', label: tk('Equipo'), icon: 'shield', tint: 'tint-team' },
+  ...MEMBER_TITLES.map((step) => ({ key: step.slug, label: step.label, icon: step.icon, tint: 'tint-' + step.css })),
+];
 
 const PAGE_SIZE = 20;
 /** Keystrokes settle for this long before the directory asks the server. */
@@ -54,7 +64,10 @@ export class MembersComponent implements OnInit {
   private readonly typed = new Subject<string>();
 
   readonly sorts = MEMBER_SORTS;
+  readonly ranks = MEMBER_RANKS;
   readonly activeSort = signal<MemberSort>('points');
+  /** Key of the rank the directory is narrowed to, or null for everyone. */
+  readonly activeRank = signal<string | null>(null);
   readonly query = signal('');
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -63,6 +76,8 @@ export class MembersComponent implements OnInit {
 
   /** Unit of the leading figure of each row, following the active sort. */
   readonly unit = computed(() => this.sorts.find((sort) => sort.key === this.activeSort())?.unit ?? null);
+  /** The rank entry behind `activeRank`, for the empty state and the heading. */
+  readonly rank = computed(() => this.ranks.find((rank) => rank.key === this.activeRank()) ?? null);
 
   ngOnInit(): void {
     const filterSubscription = this.typed
@@ -74,6 +89,8 @@ export class MembersComponent implements OnInit {
       const rawSort = params.get('orden');
       const sort = this.sorts.some((option) => option.key === rawSort) ? rawSort as MemberSort : 'points';
       const page = Math.max(0, Number.parseInt(params.get('pagina') ?? '0', 10) || 0);
+      const rawRank = params.get('rango');
+      this.activeRank.set(this.ranks.some((rank) => rank.key === rawRank) ? rawRank : null);
       this.activeSort.set(sort);
       this.query.set(params.get('q') ?? '');
       this.load(page);
@@ -86,6 +103,12 @@ export class MembersComponent implements OnInit {
       return;
     }
     this.navigate({ orden: sort === 'points' ? null : sort, pagina: null });
+  }
+
+  /** Narrows the directory to one rank; pressing the active one lifts the filter. */
+  filterByRank(rank: string | null): void {
+    const next = rank === this.activeRank() ? null : rank;
+    this.navigate({ rango: next, pagina: null });
   }
 
   /** Keystrokes go through the debounce; the URL changes once the typing settles. */
@@ -132,7 +155,7 @@ export class MembersComponent implements OnInit {
     this.loading.set(true);
     this.currentPage.set(page);
     const term = this.query().trim();
-    this.api.members(page, PAGE_SIZE, this.activeSort(), term || undefined).subscribe({
+    this.api.members(page, PAGE_SIZE, this.activeSort(), term || undefined, this.activeRank() ?? undefined).subscribe({
       next: (members) => {
         this.members.set(members);
         this.loading.set(false);

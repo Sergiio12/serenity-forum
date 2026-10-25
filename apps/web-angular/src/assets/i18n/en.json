@@ -2186,5 +2186,11 @@
   "Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.": "If you think your account was left open on a computer you don't control (or a device went missing), you can close the other sessions and stay in this one — we'll ask for your password or passkey if you've been signed in for a while — or close them all, this one included.",
   "Cerrar las demás sesiones": "Close the other sessions",
   "Las demás sesiones se han cerrado. Esta sigue abierta.": "The other sessions are closed. This one stays open.",
-  "Demás sesiones cerradas": "Other sessions closed"
+  "Demás sesiones cerradas": "Other sessions closed",
+  "Filtrar por rango": "Filter by rank",
+  "Todos los rangos": "All ranks",
+  "Nadie tiene ese rango todavía": "Nobody holds that rank yet",
+  "Ningún miembro está en «{rank}» ahora mismo. Los rangos se ganan con puntos de trofeo.": "No member is at “{rank}” right now. Ranks are earned with trophy points.",
+  "1 miembro tiene el rango «{rank}».": "1 member holds the rank “{rank}”.",
+  "{n} miembros tienen el rango «{rank}».": "{n} members hold the rank “{rank}”."
 }

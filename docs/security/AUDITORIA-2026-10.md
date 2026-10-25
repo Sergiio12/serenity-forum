@@ -1209,6 +1209,19 @@ todas, y antes de hacer nada?
 |---|---|---|---|
 | S-60 | verificado | 17 herramientas fuera de los prefijos, con hilo, mensaje, denuncia, etiqueta y entrada de muro reales y cuerpos válidos: quien no es ni equipo ni autor recibe `403` en todas (ni `200`, ni `404` que delate existencia, ni `400` que describa el esquema), el invitado `401`, y el hilo conserva título, estado y denuncia abierta. | sin cambios; `StaffToolsOutsidePerimeterTest` queda como guardia: una herramienta nueva fuera del perímetro se añade a su lista |
 
+## Septuagésima pasada (2026-10-25, v2.160.0): lo que es del autor y lo que es del equipo por rol
+
+Pregunta: S-60 recorrió las herramientas del equipo fuera del perímetro. Quedaban dos familias
+con la misma dependencia de «que cada manejador recuerde su comprobación»: las acciones que
+solo el **autor** (o el equipo) puede hacer sobre su propio contenido —editar y borrar un
+mensaje, cerrar su encuesta, actuar en una conversación privada— y las que son del equipo
+**por rol** y no por permiso delegado (calendario y recursos), que no pasan por
+`StaffConsoleInterceptor` ni por `PermissionService`.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-61 | verificado | 12 acciones con hilo, mensaje, encuesta, conversación, evento y recurso reales y cuerpos válidos: `PUT`/`DELETE /posts/{id}` y `POST /threads/{id}/poll/close` responden `403` a quien no es autor; `POST /conversations/{id}/messages|read|leave` responden `404` a quien no participa (la existencia misma es privada); `POST|PUT|DELETE /events[/{ref}]` y `/categories/{slug}/resources[/{ref}]` responden `403` a un miembro; el invitado recibe `401` en las 12 (el `permitAll` de `/api/events/**` y `/api/categories/**` es solo `GET`, `PublicRoutes.PUBLIC_GET`). El mensaje conserva su texto, la encuesta sigue abierta, la conversación tiene un mensaje y el evento sigue publicado. | sin cambios; `AuthorAndTeamToolsTest` queda como guardia: una acción nueva de autor o de rol se añade a su lista |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

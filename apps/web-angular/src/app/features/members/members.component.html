@@ -7,6 +7,8 @@
       @if (!loading() && !failed()) {
         @if (query().trim()) {
           {{ members().totalElements === 1 ? ('1 miembro coincide con «{q}».' | t: { q: query().trim() }) : ('{n} miembros coinciden con «{q}».' | t: { n: members().totalElements, q: query().trim() }) }}
+        } @else if (rank(); as rank) {
+          {{ members().totalElements === 1 ? ('1 miembro tiene el rango «{rank}».' | t: { rank: (rank.label | t) }) : ('{n} miembros tienen el rango «{rank}».' | t: { n: members().totalElements, rank: (rank.label | t) }) }}
         } @else {
           {{ members().totalElements === 1 ? ('1 persona forma la comunidad.' | t) : ('{n} personas forman la comunidad.' | t: { n: members().totalElements }) }}
           {{ 'Ordena el directorio como prefieras o busca a alguien por su nombre.' | t }}
@@ -39,6 +41,16 @@
         </button>
       }
     </label>
+    <div class="rank-filter" role="group" [attr.aria-label]="'Filtrar por rango' | t">
+      <button type="button" class="rank-chip" [class.active]="activeRank() === null" [attr.aria-pressed]="activeRank() === null"
+              (click)="filterByRank(null)">{{ 'Todos los rangos' | t }}</button>
+      @for (rank of ranks; track rank.key) {
+        <button type="button" [class]="'rank-chip ' + rank.tint" [class.active]="activeRank() === rank.key"
+                [attr.aria-pressed]="activeRank() === rank.key" (click)="filterByRank(rank.key)">
+          <app-icon [name]="rank.icon" [size]="12" aria-hidden="true" />{{ rank.label | t }}
+        </button>
+      }
+    </div>
   </div>
 
   @if (loading()) {
@@ -62,6 +74,14 @@
         <p>{{ 'Ningún nombre de usuario contiene «{q}». Prueba con menos letras.' | t: { q: query().trim() } }}</p>
         <button class="btn btn-ghost" type="button" (click)="clearQuery()">{{ 'Quitar el filtro' | t }}</button>
       </div>
+    } @else if (rank(); as rank) {
+      <div class="empty-state">
+        <app-illustration class="empty-art" name="seedling" />
+        <h3>{{ 'Nadie tiene ese rango todavía' | t }}</h3>
+        <p>{{ 'Ningún miembro está en «{rank}» ahora mismo. Los rangos se ganan con puntos de trofeo.' | t: { rank: (rank.label | t) } }}</p>
+        <a class="btn btn-ghost" routerLink="/trofeos">{{ 'Cómo se ganan los puntos' | t }}</a>
+        <button class="btn btn-ghost" type="button" (click)="filterByRank(null)">{{ 'Quitar el filtro' | t }}</button>
+      </div>
     } @else {
       <div class="empty-state">
         <app-illustration class="empty-art" name="seedling" />
@@ -73,7 +93,7 @@
     <ol class="member-list" [attr.start]="position(0)">
       @for (member of members().items; track member.username; let index = $index) {
         <li class="member-row" [class]="'member-row ' + rankTint(member)"
-            [class.top-three]="!query().trim() && unit() && position(index) <= 3">
+            [class.top-three]="!query().trim() && !activeRank() && unit() && position(index) <= 3">
           @if (unit()) {
             <span class="position" aria-hidden="true">{{ position(index) }}</span>
           } @else {

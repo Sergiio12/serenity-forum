@@ -34,6 +34,8 @@ public class UserService {
     private static final int RECENT_ITEMS = 5;
     /** Longest username filter the directory bothers with (usernames are 20 characters at most). */
     private static final int MAX_QUERY_LENGTH = 40;
+    /** The {@code rank} value that selects the team instead of a step of the ladder. */
+    private static final String TEAM_RANK = "team";
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -62,24 +64,43 @@ public class UserService {
      * console used to go through the global search for this, which also ran
      * the thread and message queries and capped the members at ten.
      *
-     * @throws BadRequestException on a sort the directory does not know, like
-     *                             the moderation log does with an unknown
-     *                             action: a typo must not silently become
-     *                             "by points"
+     * <p>{@code rank} narrows it further to one rank: {@code team} for STAFF
+     * and ADMIN accounts, or the slug of a step of the ladder
+     * ({@link MemberTitle#getSlug()}) for the members whose points fall in
+     * that step. A blank {@code rank} keeps the whole directory.
+     *
+     * @throws BadRequestException on a sort or a rank the directory does not
+     *                             know, like the moderation log does with an
+     *                             unknown action: a typo must not silently
+     *                             become "by points" or "everyone"
      */
     @Transactional(readOnly = true)
-    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query) {
+    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query, String rank) {
         // Ties are broken by arrival (smaller id first), the same rule `rankOf`
         // uses, so the directory never disagrees with the announced position.
         Pageable pageable = Pagination.limited(page, size,
                 Sort.by(Sort.Direction.DESC, sortProperty(sort)).and(Sort.by(Sort.Direction.ASC, "id")));
-        String term = query == null ? "" : query.trim();
-        Page<ForumUser> users = term.isEmpty()
-                ? userRepository.findAllActive(pageable)
-                : userRepository.findByUsernameContainingIgnoreCase(truncate(term, MAX_QUERY_LENGTH), pageable);
+        String term = truncate(query == null ? "" : query.trim(), MAX_QUERY_LENGTH);
+        Page<ForumUser> users = rankedMembers(term, rank == null ? "" : rank.trim(), pageable);
         Map<Long, MemberCardDto> cards = userMapper.toCards(users.getContent());
         return new PageResponse<>(users.map(user -> cards.get(user.getId())).getContent(), users.getNumber(),
                 users.getSize(), users.getTotalElements(), users.getTotalPages());
+    }
+
+    private Page<ForumUser> rankedMembers(String term, String rank, Pageable pageable) {
+        if (rank.isEmpty()) {
+            return term.isEmpty()
+                    ? userRepository.findAllActive(pageable)
+                    : userRepository.findByUsernameContainingIgnoreCase(term, pageable);
+        }
+        if (TEAM_RANK.equals(rank)) {
+            return userRepository.findActiveWithRoleIn(term, List.of(Role.STAFF, Role.ADMIN), pageable);
+        }
+        MemberTitle step = MemberTitle.fromSlug(rank).orElseThrow(() -> new BadRequestException(
+                "Rango desconocido: {0}. Usa team o el nombre de un peldaño de la escalera.",
+                truncate(rank, MAX_QUERY_LENGTH)));
+        return userRepository.findActiveWithPointsBetween(term, step.getRequiredPoints(),
+                step.getPointsOfNextStep(), pageable);
     }
 
     private static String truncate(String value, int max) {

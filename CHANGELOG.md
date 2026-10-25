@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.160.0] — 2026-10-25
+
+### Añadido
+
+- **Filtro por rango en el directorio de miembros** (B-89). `GET /api/members?rank=` acota a
+  `team` (equipo, por rol) o a un peldaño de la escalera (`new`…`legend`, por puntos de
+  trofeo); se combina con `q` y `sort`, y un valor desconocido responde `400` como un orden
+  desconocido. En la SPA, una fila de chips teñidos con la paleta de rango
+  (`_rank-tints.scss`) bajo las pestañas de orden: `?rango=` en la URL, repulsar quita el
+  filtro, el subtítulo cuenta «n miembros tienen el rango …» y un rango vacío explica que se
+  gana con puntos y enlaza a `/trofeos`. Con un rango acotado la lista no marca podio. El
+  *slug* vive en `MemberTitle` (API) y en `MEMBER_TITLES[].slug` (SPA); la prueba de paridad
+  comprueba también los slugs y que el modificador CSS deriva de ellos.
+
+### Seguridad
+
+- Pasada 70 (S-61): segunda mitad de la matriz de autorización tras S-60 — **lo que es de su
+  autor** (editar y borrar un mensaje, cerrar una encuesta, escribir, marcar leída o abandonar
+  una conversación ajena) y **lo que es del equipo por rol** (crear, editar y borrar entradas
+  del calendario y recursos de un foro). Con recursos reales y cuerpos válidos, quien no es ni
+  autor ni equipo recibe `403` (o `404` donde la existencia misma es privada: la conversación),
+  el invitado `401`, y nada cambia. Sin hallazgos; queda `AuthorAndTeamToolsTest` como guardia.
+
 ## [2.159.1] — 2026-10-25
 
 ### Seguridad
