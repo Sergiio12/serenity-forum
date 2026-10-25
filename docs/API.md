@@ -56,6 +56,7 @@ que se genera desde las propias migraciones).
 | POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled`; los intentos cuentan contra el muro de login (`429`) |
 | POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled`; mismo muro |
 | POST   | `/auth/logout-sessions` | —                                   | Cierra la sesión en todos los dispositivos, este incluido (sube `tokenVersion`); `204`, audita `sessions_revoked` |
+| POST   | `/auth/logout-others`   | —                                   | Cierra la sesión en los **demás** dispositivos y devuelve `{token, user}` nuevo para este (conserva `remembered`); acción con reautenticación (S-59), audita `sessions_revoked_others` |
 | POST   | `/auth/reauth`     | `{password}`                            | **Confirmar la identidad sin cerrar nada** (ADR 0044): `200 {token, user}` con un token nuevo de la misma `tokenVersion` (las demás sesiones siguen) y el mismo plazo largo si la sesión era «recordada»; audita `step_up`. `401` contraseña incorrecta (+ `login_failed`); cada intento cuenta contra el muro de login de la cuenta (`429`). Lo pide la SPA cuando una acción marcada responde `403 step-up-required` |
 | POST   | `/auth/reauth/passkey/options` | —                          | Opciones WebAuthn (`challenge` de un solo uso, 5 min; `allowCredentials` de la propia cuenta) para confirmar la identidad con una llave; `400` si la cuenta no tiene llaves |
 | POST   | `/auth/reauth/passkey` | `{credential}`                      | Confirma la identidad con la firma de la llave; misma respuesta que `/auth/reauth`. `400` reto caducado o reutilizado, `401` firma, origen o contador inválidos (`passkey_rejected`) |
@@ -64,8 +65,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 **Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
-`DELETE /admin/users/{u}/second-factor`, `PUT /admin/site` y las dos descargas masivas
-(`GET /members/me/export`, `GET /admin/audit/export`; S-57) exigen que el token haya
+`DELETE /admin/users/{u}/second-factor`, `PUT /admin/site`, las dos descargas masivas
+(`GET /members/me/export`, `GET /admin/audit/export`; S-57) y `POST /auth/logout-others`
+(S-59; `logout-sessions` no lo necesita porque también mata al que llama) exigen que el token haya
 demostrado una credencial (contraseña, código o llave) hace **menos de 10 minutos** (`iat`).
 Si no, responden `403` con `type: urn:serenity:problem:step-up-required` y el cliente debe
 pasar por `POST /auth/reauth` (o su pareja con llave) y repetir la petición con el token

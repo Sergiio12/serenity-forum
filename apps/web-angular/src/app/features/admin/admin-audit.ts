@@ -31,6 +31,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   password_changed: tk('Contraseña cambiada'),
   password_reset: tk('Contraseña restablecida por correo'),
   sessions_revoked: tk('Sesiones cerradas'),
+  sessions_revoked_others: tk('Demás sesiones cerradas'),
   data_exported: tk('Datos propios descargados'),
   invite_created: tk('Invitación creada'),
   invite_revoked: tk('Invitación retirada'),

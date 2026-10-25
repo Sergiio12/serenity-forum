@@ -17,9 +17,9 @@
 > `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 >
-> **Estado a 2026-10-25 (v2.158.0)**, para quien llegue aquí buscando cifras: 57
-> migraciones (H2 y dialecto PostgreSQL), 597 pruebas Java, 916 pruebas Jest en 141
-> suites, 2185 claves i18n en 74/74 plantillas, `make check` como puerta única (Actions en
+> **Estado a 2026-10-25 (v2.159.0)**, para quien llegue aquí buscando cifras: 57
+> migraciones (H2 y dialecto PostgreSQL), 598 pruebas Java, 918 pruebas Jest en 141
+> suites, 2188 claves i18n en 74/74 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
 > `docs/security/AUDITORIA-2026-10.md` (S-01…S-57); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
 > la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.

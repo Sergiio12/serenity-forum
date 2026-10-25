@@ -50,9 +50,13 @@
 
             <div class="settings-block">
               <h3><app-icon name="shield" [size]="13" /> {{ 'Sesiones en otros dispositivos' | t }}</h3>
-              <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.' | t }}</p>
-              <button class="btn btn-danger" type="button" [appBusy]="closingSessions()"
-                      (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
+              <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.' | t }}</p>
+              <div class="actions-row">
+                <button class="btn btn-primary" type="button" [appBusy]="closingOthers()"
+                        (click)="closeOtherSessions()">{{ 'Cerrar las demás sesiones' | t }}</button>
+                <button class="btn btn-danger" type="button" [appBusy]="closingSessions()"
+                        (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
+              </div>
             </div>
 
             <div class="settings-block" id="totp-block" tabindex="-1">

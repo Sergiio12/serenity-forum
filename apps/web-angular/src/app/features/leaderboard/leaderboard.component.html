@@ -47,7 +47,7 @@
             <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
               {{ entry.member.username }}
             </a>
-            <app-rank-badge [title]="entry.member.title" [isStaff]="entry.member.staff"
+            <app-rank-badge [title]="entry.member.title" [points]="entry.member.trophyPoints" [isStaff]="entry.member.staff"
                             [role]="entry.member.role" />
           </div>
           <div class="highlight-metrics">
@@ -101,7 +101,7 @@
         <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
            [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
-        <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+        <app-rank-badge [title]="member.title" [points]="member.trophyPoints" [isStaff]="member.staff" [role]="member.role" />
         <span class="podium-points"><strong>{{ member.trophyPoints }}</strong> {{ 'puntos' | t }}</span>
       </article>
     }

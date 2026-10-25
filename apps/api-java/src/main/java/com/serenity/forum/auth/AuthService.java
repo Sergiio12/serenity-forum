@@ -493,6 +493,25 @@ public class AuthService {
     }
 
     /**
+     * Signs the member out of every OTHER device and keeps this one: the
+     * token version bump kills every token issued so far and the caller
+     * receives a fresh one, remembered or not as the current session was.
+     * Because the caller keeps a live session, the controller demands a
+     * recent proof of credentials ({@code @StepUp}): a stolen token alone
+     * cannot use this to evict the owner and stay (S-59).
+     */
+    @Transactional
+    public AuthResponse revokeOtherSessions(String username, boolean remembered) {
+        ForumUser user = requireUser(username);
+        sessions.revokeAll(user);
+        userRepository.save(user);
+        audit.record(username, "sessions_revoked_others",
+                "El miembro cerró la sesión en los demás dispositivos y conservó esta.");
+        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
+                user.getTokenVersion(), remembered), userMapper.toSelf(user));
+    }
+
+    /**
      * Loads a member entity by username or fails with a 404.
      */
     @Transactional(readOnly = true)

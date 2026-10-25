@@ -223,4 +223,18 @@ public class AuthController {
     public void revokeAllSessions(@AuthenticationPrincipal UserDetails principal) {
         authService.revokeSessions(principal.getUsername());
     }
+
+    /**
+     * Closes the session on every OTHER device and answers with a fresh token
+     * for this one. Unlike {@link #revokeAllSessions} the caller stays signed
+     * in, so a recent proof of credentials is required (S-59): with an old
+     * token the answer is {@code 403 step-up-required} and the SPA asks for
+     * the password or the passkey first.
+     */
+    @StepUp
+    @PostMapping("/logout-others")
+    public AuthResponse revokeOtherSessions(@AuthenticationPrincipal UserDetails principal,
+            HttpServletRequest http) {
+        return authService.revokeOtherSessions(principal.getUsername(), remembered(http));
+    }
 }

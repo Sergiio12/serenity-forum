@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.159.0] — 2026-10-25
+
+### Seguridad
+
+- **«Cerrar las demás sesiones» sin perder esta** (S-59, B-88). Nuevo `POST /api/auth/logout-others`:
+  sube `tokenVersion` (mueren todos los tokens emitidos y se cierran los canales en vivo) y
+  devuelve un token nuevo para el dispositivo que lo pide, recordado o no como estaba. Como el
+  que llama conserva una sesión viva, es una acción con reautenticación (ADR 0044): con un
+  token de más de 10 minutos responde `403 step-up-required` y la SPA pide la contraseña o la
+  llave antes. Audita `sessions_revoked_others`. En Ajustes → Cuenta el botón se suma a «Cerrar
+  sesión en todos los dispositivos», y el aviso de «inicio de sesión desde una dirección nueva»
+  (que ya enviaba a Ajustes) deja de pedir algo que no existía. `LogoutOthersFlowTest`.
+
+### Mejorado
+
+- La placa de rango recibe los puntos también en la lista de miembros, la clasificación, los
+  hilos, las categorías, el muro y las conversaciones: el tooltip dice en todas partes cuánto
+  falta para el siguiente rango.
+
 ## [2.158.0] — 2026-10-25
 
 ### Corregido

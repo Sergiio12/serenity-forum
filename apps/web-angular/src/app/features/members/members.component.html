@@ -81,7 +81,7 @@
           <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="42" />
           <div class="member-id">
             <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
-            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+            <app-rank-badge [title]="member.title" [points]="member.trophyPoints" [isStaff]="member.staff" [role]="member.role" />
             @if (member.online) {
               <span class="online"><app-presence-dot [online]="true" /> {{ 'en línea ahora' | t }}</span>
             } @else if (member.lastSeenAt) {

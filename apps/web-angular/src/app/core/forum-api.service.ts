@@ -766,6 +766,14 @@ export class ForumApi {
     return this.http.post<void>('/api/auth/logout-sessions', {});
   }
 
+  /**
+   * Closes every other session and answers with a fresh token for this one.
+   * A step-up action: an old session is asked for the password or the passkey first.
+   */
+  logoutOtherSessions(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/logout-others', {});
+  }
+
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
     return this.http.post<Report>('/api/reports', { postId, reason, category });
   }

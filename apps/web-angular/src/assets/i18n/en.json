@@ -1524,7 +1524,6 @@
   "Si ahora mismo estás en crisis:": "If you are in crisis right now:",
   "Si ahora mismo lo estás pasando mal, no tienes que atravesarlo en soledad. Hay personas disponibles para escucharte a cualquier hora, de forma gratuita y confidencial.": "If you are having a hard time right now, you don't have to go through it alone. There are people available to listen at any hour, free and confidential.",
   "Si alguien habla de hacerse daño, dile que llame a la línea de crisis de su país y avisa a la moderación.": "If someone talks about hurting themselves, tell them to call their country's crisis line and alert the moderators.",
-  "Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.": "If you think your account was left open on a computer you do not control (or a device went missing), you can sign out of every session now, including this one.",
   "Si decides irte, la cuenta se elimina catorce días después de pedirlo, no hoy: un plazo para pensarlo con calma, y una forma de cancelarlo aquí mismo si cambias de idea.": "If you decide to leave, the account is deleted fourteen days after you ask, not today: time to think it over calmly, and a way to cancel it right here if you change your mind.",
   "Si la apagas, tus mensajes dejan de llevarla.": "If you turn it off, your posts stop carrying it.",
   "Si lo apagas, tu punto de presencia y tu última conexión desaparecen para los demás.": "If you turn it off, your presence dot and last seen time disappear for others.",
@@ -2183,5 +2182,9 @@
   "Sigue a {n}": "Follows {n}",
   "{n} pts para {title}": "{n} pts to {title}",
   "Administración del foro": "Forum administration",
-  "Equipo de moderación": "Moderation team"
+  "Equipo de moderación": "Moderation team",
+  "Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.": "If you think your account was left open on a computer you don't control (or a device went missing), you can close the other sessions and stay in this one — we'll ask for your password or passkey if you've been signed in for a while — or close them all, this one included.",
+  "Cerrar las demás sesiones": "Close the other sessions",
+  "Las demás sesiones se han cerrado. Esta sigue abierta.": "The other sessions are closed. This one stays open.",
+  "Demás sesiones cerradas": "Other sessions closed"
 }

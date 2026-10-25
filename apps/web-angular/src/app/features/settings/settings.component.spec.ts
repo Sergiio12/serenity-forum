@@ -439,6 +439,36 @@ describe('SettingsComponent', () => {
     });
   });
 
+  describe('cerrar las demás sesiones (S-59)', () => {
+    it('conserva esta sesión con el token nuevo que devuelve el servidor', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.closeOtherSessions();
+
+      expect(component.closingOthers()).toBe(true);
+      http.expectOne('/api/auth/logout-others').flush({ token: 'fresco', user: { username: 'yo' } });
+      expect(applyCalls).toEqual(['fresco']);
+      expect(logoutCalls).toBe(0);
+      expect(component.closingOthers()).toBe(false);
+    });
+
+    it('si el servidor falla, nada cambia y el botón queda libre', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.closeOtherSessions();
+
+      http.expectOne('/api/auth/logout-others').flush({}, { status: 500, statusText: 'Server Error' });
+      expect(applyCalls).toEqual([]);
+      expect(component.closingOthers()).toBe(false);
+    });
+  });
+
   describe('cerrar sesión en todos los dispositivos', () => {
     function bootSettings(): [SettingsComponent, Router] {
       const fixture = TestBed.createComponent(SettingsComponent);

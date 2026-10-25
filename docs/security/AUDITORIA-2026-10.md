@@ -1187,6 +1187,16 @@ De paso, en la SPA: el clic que abre la tarjeta de miembro deja de navegar (U-78
 clics con modificador conservan el enlace real, de modo que no hay diferencia observable
 entre perfiles existentes e inexistentes antes de pedirlos.
 
+## Sexagésima octava pasada (2026-10-25, v2.159.0): responder a un aviso sin quedarse fuera
+
+Pregunta: cuando el titular recibe «acceso desde una dirección nueva», ¿qué puede hacer y a
+qué precio? Solo tenía `logout-sessions`, que le expulsa a él también; además el propio aviso
+le decía «cierra las demás sesiones desde Ajustes», cosa que no existía.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-59 | MEDIO | Sin forma de expulsar las sesiones ajenas conservando la propia; el aviso prometía una acción inexistente. Diseño elegido: `POST /auth/logout-others` rota `tokenVersion` y devuelve un token nuevo al que llama. Como —a diferencia de `logout-sessions`— el que llama **se queda dentro**, un token robado podría usarlo para expulsar al titular y permanecer: por eso lleva `@StepUp` (hay que demostrar contraseña o llave en los últimos 10 minutos). | corregido (B-88): endpoint, rastro `sessions_revoked_others`, botón en Ajustes, `LogoutOthersFlowTest` + sonda en vivo (otro dispositivo 401, este 200, sesión de la SPA sustituida) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

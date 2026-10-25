@@ -137,6 +137,7 @@ export class SettingsComponent implements OnInit {
 
   readonly currentPassword = signal('');
   readonly closingSessions = signal(false);
+  readonly closingOthers = signal(false);
 
   /** Two-factor (TOTP) state: secret pending activation and code inputs. */
   readonly totpSetup = signal<TotpSetup | null>(null);
@@ -482,6 +483,29 @@ export class SettingsComponent implements OnInit {
       },
       error: (error) => {
         this.closingSessions.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cerrar las sesiones. Inténtalo otra vez.')));
+      },
+    });
+  }
+
+  /**
+   * Evicts every other device and keeps this one: the answer is a fresh token
+   * that replaces the current session. The step-up interceptor asks for the
+   * password or the passkey first when this session is older than the window.
+   */
+  closeOtherSessions(): void {
+    if (this.closingOthers()) {
+      return;
+    }
+    this.closingOthers.set(true);
+    this.api.logoutOtherSessions().subscribe({
+      next: (response) => {
+        this.closingOthers.set(false);
+        this.auth.applyResponse(response);
+        this.toast.success(this.i18n.t('Las demás sesiones se han cerrado. Esta sigue abierta.'));
+      },
+      error: (error) => {
+        this.closingOthers.set(false);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cerrar las sesiones. Inténtalo otra vez.')));
       },
     });

@@ -94,6 +94,13 @@
   padding-top: 1rem;
   border-top: 1px solid var(--line);
 
+  // Two session buttons side by side; stacked on a narrow screen.
+  .actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   // A preference row right above already closes with its own rule.
   .setting-row + & {
     border-top: 0;
