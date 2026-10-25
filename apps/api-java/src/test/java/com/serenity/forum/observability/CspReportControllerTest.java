@@ -59,7 +59,8 @@ class CspReportControllerTest extends BaseIntegrationTest {
     @Test
     void parsingKeepsWhatExplainsTheViolationAndDropsWhatIdentifiesThePerson() {
         TechIncidentRecorder incidents = mock(TechIncidentRecorder.class);
-        CspReportController controller = new CspReportController(objectMapper, new RateLimiter(), incidents);
+        CspReportController controller = new CspReportController(objectMapper, new RateLimiter(), incidents,
+                new CspReportMetrics());
         String legacy = "{\"csp-report\":{\"document-uri\":\"http://foro/correo/verificar?token=SECRETO#x\","
                 + "\"violated-directive\":\"script-src 'self'\",\"blocked-uri\":\"https://malo.example/x.js?k=1\","
                 + "\"source-file\":\"http://foro/main.js\",\"line-number\":4,\"disposition\":\"enforce\"}}";
@@ -88,7 +89,8 @@ class CspReportControllerTest extends BaseIntegrationTest {
     @Test
     void everyReportBecomesATechnicalSignalWithoutTheQueryString() throws Exception {
         TechIncidentRecorder incidents = mock(TechIncidentRecorder.class);
-        CspReportController controller = new CspReportController(objectMapper, new RateLimiter(), incidents);
+        CspReportController controller = new CspReportController(objectMapper, new RateLimiter(), incidents,
+                new CspReportMetrics());
         var request = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/csp-report");
         request.addHeader("User-Agent", "Navegador/1.0");
         String legacy = "{\"csp-report\":{\"document-uri\":\"http://foro/t/4?x=1\","
@@ -99,5 +101,33 @@ class CspReportControllerTest extends BaseIntegrationTest {
         verify(incidents).record(anyString(), anyString(), anyString(),
                 org.mockito.ArgumentMatchers.argThat((String d) -> d.contains("documento=http://foro/t/4 ")
                         && !d.contains("x=1") && d.contains("agente=Navegador/1.0")));
+    }
+
+    @Test
+    void theCounterNeverTakesALabelFromTheBody() throws Exception {
+        CspReportMetrics metrics = new CspReportMetrics();
+        CspReportController controller = new CspReportController(objectMapper, new RateLimiter(),
+                mock(TechIncidentRecorder.class), metrics);
+        var request = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/csp-report");
+        for (String directive : List.of("script-src 'self'", "require-trusted-types-for", "SCRIPT-SRC",
+                "serie-inventada-1", "serie-inventada-2", "")) {
+            String body = "{\"csp-report\":{\"violated-directive\":\"" + directive + "\",\"blocked-uri\":\"x\"}}";
+            controller.receive(request, body.getBytes(StandardCharsets.UTF_8));
+        }
+        assertThat(metrics.reports()).containsOnlyKeys("script-src", "require-trusted-types-for", "other")
+                .containsEntry("script-src", 2L).containsEntry("other", 3L);
+        assertThat(CspReportMetrics.label(null)).isEqualTo("other");
+    }
+
+    @Test
+    void theExpositionCarriesTheFamily() throws Exception {
+        String report = "{\"csp-report\":{\"effective-directive\":\"img-src\",\"blocked-uri\":\"https://x/\"}}";
+        mockMvc.perform(post("/api/csp-report").contentType("application/csp-report").content(report))
+                .andExpect(status().isNoContent());
+        String body = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/metrics").header("Authorization", "Bearer test-metrics-token"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).contains("# TYPE serenity_csp_reports_total counter")
+                .contains("serenity_csp_reports_total{directive=\"img-src\"} ");
     }
 }

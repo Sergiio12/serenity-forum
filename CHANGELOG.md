@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.152.0] — 2026-10-25
+
+### Seguridad
+
+- **Las violaciones de la CSP cuentan en las métricas**: `serenity_csp_reports_total{directive}`
+  en `GET /api/metrics` y la alerta `SerenityCspViolations` en el manual de operación, para
+  que un intento de inyección o una política rota avisen sin leer el registro. La etiqueta
+  solo admite las directivas declaradas en la política (el resto cuenta como `other`): un
+  cuerpo anónimo no puede crear series.
+
 ## [2.151.0] — 2026-10-25
 
 ### Seguridad

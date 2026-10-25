@@ -147,6 +147,10 @@ public class MetricsController {
                 .sample("serenity_mail_sent_total", sources.mail().sent());
         text.counter("serenity_mail_failures_total", "Correos que el relé rechazó o no llegó a recibir.")
                 .sample("serenity_mail_failures_total", sources.mail().failures());
+        text.counter("serenity_csp_reports_total",
+                "Informes de violación de la CSP recibidos del navegador, por directiva (other = no declarada).");
+        sources.csp().reports().forEach((directive, count) ->
+                text.sample("serenity_csp_reports_total", "directive", directive, count));
 
         text.gauge("serenity_build_info", "Versión en ejecución, como etiqueta.")
                 .sample("serenity_build_info", "version", version, 1);

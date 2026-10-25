@@ -92,7 +92,8 @@ class MetricsEndpointTest extends BaseIntegrationTest {
         ObjectProvider<BuildProperties> noBuild = mock(ObjectProvider.class);
         MetricsController closed = new MetricsController(new MetricsProperties(" "),
                 new TechMetricCollector(null), mock(AiGateway.class), new RateLimiter(), noEmitter,
-                new ApplicationVersion(noBuild), new MetricSources(null, new SearchMetrics(), null, new MailMetrics()));
+                new ApplicationVersion(noBuild),
+                new MetricSources(null, new SearchMetrics(), null, new MailMetrics(), new CspReportMetrics()));
 
         assertThatThrownBy(() -> closed.scrape("Bearer anything")).isInstanceOf(NotFoundException.class);
     }

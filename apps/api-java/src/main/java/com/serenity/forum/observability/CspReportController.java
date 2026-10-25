@@ -33,7 +33,8 @@ import java.util.List;
  * file {@link #REPORTS_PER_HOUR} reports an hour, only the fields that explain
  * the violation are kept, every URL loses its query string and fragment (the
  * mail links carry tokens there) and nothing is stored: the report becomes a
- * WARN line and a technical signal, which already have retention rules.
+ * WARN line, a technical signal and a counter per directive
+ * ({@code serenity_csp_reports_total}), which already have retention rules.
  *
  * <p>Both shapes are accepted: the legacy {@code application/csp-report}
  * object ({@code {"csp-report": {...}}}) and the Reporting API array
@@ -58,11 +59,14 @@ public class CspReportController {
     private final ObjectMapper objectMapper;
     private final RateLimiter limiter;
     private final TechIncidentRecorder incidents;
+    private final CspReportMetrics metrics;
 
-    public CspReportController(ObjectMapper objectMapper, RateLimiter limiter, TechIncidentRecorder incidents) {
+    public CspReportController(ObjectMapper objectMapper, RateLimiter limiter, TechIncidentRecorder incidents,
+            CspReportMetrics metrics) {
         this.objectMapper = objectMapper;
         this.limiter = limiter;
         this.incidents = incidents;
+        this.metrics = metrics;
     }
 
     /**
@@ -85,6 +89,7 @@ public class CspReportController {
                     + " agente=" + clean(request.getHeader("User-Agent"));
             log.warn("{} ({})", message, detail);
             incidents.record("WARN", "csp", message, detail);
+            metrics.record(violation.directive());
         }
         return ResponseEntity.noContent().build();
     }
