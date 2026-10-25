@@ -1139,6 +1139,23 @@ guardaba; no se añade ningún dato nuevo ni se expone a terceros. La prueba de 
 que fallaba de forma intermitente bajo carga (presupuesto de 100 ms para el primer hilo del
 pool) pasa a 1 s: no cambia el código de producción.
 
+## Sexagésima quinta pasada (2026-10-25, v2.156.0): lo que puede hacer un token viejo
+
+Pregunta: con el inicio de sesión protegido por contraseña, código y llave, ¿qué puede hacer
+quien se hace con el token **después**? Revisión de la vida útil de la sesión frente a las
+acciones que cambian la gobernanza del foro, y verificación en vivo con un token firmado con
+`iat` de hace veinte minutos contra la consola de administración.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-56 | ALTO | Un token de sesión servía durante todo su plazo (12 h; 30 días con «recordarme») para cambiar roles, delegar permisos, eliminar cuentas, retirar el segundo factor de otra persona y cambiar la configuración del sitio. Un puesto del equipo desatendido, una extensión que lea `sessionStorage` o un XSS residual disponían de ese margen entero; ningún punto volvía a pedir una prueba de identidad. | corregido (B-85, ADR 0044): `@StepUp` con ventana de 10 min sobre `iat` en los cinco endpoints y `StepUpInterceptor` al final de la cadena → `403 step-up-required`; `POST /auth/reauth` (contraseña) y `/auth/reauth/passkey(/options)` renuevan el token sin tocar las demás sesiones, bajo `LoginRateGuard` y con `step_up` en el rastro; la SPA repite la petición original tras el diálogo. `StepUpFlowTest` (3) |
+| — | corregido en la propia ronda | La primera prueba en vivo destapó que un `401` por contraseña errónea en el diálogo de reautenticación lo trataba `api-error.interceptor` como sesión caducada y expulsaba a la persona. | `/api/auth/reauth` se suma a los endpoints cuyo `401` es parte del flujo; spec añadido |
+| — | verificado | Las lecturas de las consolas (`GET /admin/*`, `/moderation/*`) y el resto de escrituras no cambian: la ventana solo alcanza a las acciones marcadas. Un token viejo sigue abriendo `/auth/me` (`200`) y recibe `403` tipado en `PUT /admin/site` (probado con un token firmado con el secreto de desarrollo). | sin cambios |
+
+La reautenticación no sube `tokenVersion` a propósito: confirmar la identidad no debe
+castigar al titular con varios dispositivos; para expulsar a los demás sigue existiendo
+`POST /auth/logout-sessions`.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

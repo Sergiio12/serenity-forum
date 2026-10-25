@@ -34,7 +34,11 @@ class JwtServiceTest {
         String token = service.generateToken("nube_tinta", "MEMBER", 3);
         assertThat(token.split("\\.")).hasSize(3);
         assertThat(service.parseUsername(token)).contains("nube_tinta");
-        assertThat(service.parseClaims(token)).contains(new JwtService.SessionClaims("nube_tinta", 3));
+        JwtService.SessionClaims claims = service.parseClaims(token).orElseThrow();
+        assertThat(claims.username()).isEqualTo("nube_tinta");
+        assertThat(claims.tokenVersion()).isEqualTo(3);
+        assertThat(claims.remembered()).isFalse();
+        assertThat(claims.issuedAt()).isAfter(java.time.Instant.now().minusSeconds(60));
     }
 
     @Test

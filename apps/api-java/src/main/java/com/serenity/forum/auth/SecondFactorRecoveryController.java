@@ -5,6 +5,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
+import com.serenity.forum.security.StepUp;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +48,7 @@ public class SecondFactorRecoveryController {
 
     /** Clears the TOTP of one member; 204, and their sessions are gone. */
     @DeleteMapping("/{username}/second-factor")
+    @StepUp
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reset(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
         recovery.reset(username, principal.getUsername());

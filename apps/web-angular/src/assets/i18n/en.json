@@ -2163,5 +2163,11 @@
   "El código de la app puede retransmitirse en una página falsa; una llave de acceso no.": "The app code can be relayed by a fake page; a passkey cannot.",
   "Añade una llave de acceso": "Add a passkey",
   "Control de quién entra en el foro: modo de acceso, invitaciones, segundo paso del equipo y registro de seguridad.": "Control over who enters the forum: access mode, invitations, second step of the team and security log.",
-  "Acceso desde una dirección nueva": "Sign-in from a new address"
+  "Acceso desde una dirección nueva": "Sign-in from a new address",
+  "Confirma que eres tú": "Confirm it is you",
+  "Confirmar": "Confirm",
+  "Contraseña incorrecta.": "Wrong password.",
+  "Esta acción es delicada y tu sesión lleva un rato abierta. Vuelve a escribir tu contraseña o usa tu llave de acceso; las demás sesiones no se tocan.": "This action is sensitive and your session has been open for a while. Type your password again or use your passkey; your other sessions are not touched.",
+  "La llave de acceso no se pudo verificar.": "The passkey could not be verified.",
+  "Identidad confirmada para una acción delicada": "Identity confirmed for a sensitive action"
 }

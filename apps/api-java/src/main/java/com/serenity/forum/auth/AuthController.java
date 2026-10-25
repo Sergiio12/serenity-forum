@@ -3,6 +3,7 @@ package com.serenity.forum.auth;
 import com.serenity.forum.mail.MailTokenRequest;
 import com.serenity.forum.security.ClientIp;
 import com.serenity.forum.security.LoginRateGuard;
+import com.serenity.forum.security.StepUp;
 import com.serenity.forum.user.SelfDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,11 +31,14 @@ public class AuthController {
     private final AuthService authService;
     private final LoginRateGuard rateGuard;
     private final PasswordResetService passwordReset;
+    private final StepUpService stepUp;
 
-    public AuthController(AuthService authService, LoginRateGuard rateGuard, PasswordResetService passwordReset) {
+    public AuthController(AuthService authService, LoginRateGuard rateGuard, PasswordResetService passwordReset,
+            StepUpService stepUp) {
         this.authService = authService;
         this.rateGuard = rateGuard;
         this.passwordReset = passwordReset;
+        this.stepUp = stepUp;
     }
 
     /**
@@ -175,6 +179,38 @@ public class AuthController {
         rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.changePassword(principal.getUsername(), request);
         return authService.issueSessionAfterPasswordChange(principal.getUsername());
+    }
+
+    /**
+     * Re-proves the credentials of this session with the password (S-56): the
+     * answer is a token issued now, which the {@code @StepUp} gate accepts for
+     * ten minutes. Other sessions are untouched.
+     */
+    @PostMapping("/reauth")
+    public AuthResponse reauth(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody ReauthRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
+        return stepUp.withPassword(principal.getUsername(), request.password(), remembered(http));
+    }
+
+    /** WebAuthn request options to re-prove the credentials with one of the member's keys. */
+    @PostMapping("/reauth/passkey/options")
+    public Map<String, Object> reauthPasskeyOptions(@AuthenticationPrincipal UserDetails principal,
+            HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
+        return stepUp.passkeyOptions(principal.getUsername());
+    }
+
+    /** Same as {@link #reauth}, answered with a passkey assertion. */
+    @PostMapping("/reauth/passkey")
+    public AuthResponse reauthPasskey(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody ReauthPasskeyRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
+        return stepUp.withPasskey(principal.getUsername(), request.credential(), remembered(http));
+    }
+
+    private static boolean remembered(HttpServletRequest http) {
+        return Boolean.TRUE.equals(http.getAttribute(StepUp.REMEMBERED_ATTRIBUTE));
     }
 
     /**

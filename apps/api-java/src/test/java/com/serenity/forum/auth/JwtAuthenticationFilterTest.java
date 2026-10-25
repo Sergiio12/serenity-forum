@@ -140,7 +140,8 @@ class JwtAuthenticationFilterTest {
 
     private void tokenSays(int tokenVersion) {
         when(jwtService.parseClaims(TOKEN))
-                .thenReturn(Optional.of(new JwtService.SessionClaims(USERNAME, tokenVersion)));
+                .thenReturn(Optional.of(new JwtService.SessionClaims(USERNAME, tokenVersion,
+                        java.time.Instant.now(), false)));
     }
 
     private static ForumUser member(int tokenVersion) {

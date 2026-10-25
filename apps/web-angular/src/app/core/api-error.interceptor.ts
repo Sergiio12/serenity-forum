@@ -5,8 +5,12 @@ import { catchError } from 'rxjs/operators';
 
 import { AuthStore } from './auth-store';
 
-/** Endpoints whose own 401 is part of the flow (bad credentials), not an expired session. */
-const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register'];
+/**
+ * Endpoints whose own 401 is part of the flow (bad credentials), not an
+ * expired session. `/api/auth/reauth` is the step-up dialog: a wrong password
+ * there must keep the session alive so the person can try again.
+ */
+const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/reauth'];
 
 /**
  * Global HTTP layer: surfaces a friendly critical notice when the session is

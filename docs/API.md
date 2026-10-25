@@ -56,8 +56,19 @@ que se genera desde las propias migraciones).
 | POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled`; los intentos cuentan contra el muro de login (`429`) |
 | POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled`; mismo muro |
 | POST   | `/auth/logout-sessions` | —                                   | Cierra la sesión en todos los dispositivos, este incluido (sube `tokenVersion`); `204`, audita `sessions_revoked` |
+| POST   | `/auth/reauth`     | `{password}`                            | **Confirmar la identidad sin cerrar nada** (ADR 0044): `200 {token, user}` con un token nuevo de la misma `tokenVersion` (las demás sesiones siguen) y el mismo plazo largo si la sesión era «recordada»; audita `step_up`. `401` contraseña incorrecta (+ `login_failed`); cada intento cuenta contra el muro de login de la cuenta (`429`). Lo pide la SPA cuando una acción marcada responde `403 step-up-required` |
+| POST   | `/auth/reauth/passkey/options` | —                          | Opciones WebAuthn (`challenge` de un solo uso, 5 min; `allowCredentials` de la propia cuenta) para confirmar la identidad con una llave; `400` si la cuenta no tiene llaves |
+| POST   | `/auth/reauth/passkey` | `{credential}`                      | Confirma la identidad con la firma de la llave; misma respuesta que `/auth/reauth`. `400` reto caducado o reutilizado, `401` firma, origen o contador inválidos (`passkey_rejected`) |
 
 Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
+
+**Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
+`PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
+`DELETE /admin/users/{u}/second-factor` y `PUT /admin/site` exigen que el token haya
+demostrado una credencial (contraseña, código o llave) hace **menos de 10 minutos** (`iat`).
+Si no, responden `403` con `type: urn:serenity:problem:step-up-required` y el cliente debe
+pasar por `POST /auth/reauth` (o su pareja con llave) y repetir la petición con el token
+nuevo; las lecturas nunca lo piden. La SPA lo hace sola con un diálogo.
 
 ## Foros y categorías — `/categories`
 
@@ -312,7 +323,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
 | GET    | `/moderation/isolations`                        | Todos los pares de aislamiento, para la pestaña de la consola |
 | GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
-| PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN)                |
+| PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN); **reautenticación** si el token tiene más de 10 min (ADR 0044) |
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
 | POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre, el equipo lista |
 | POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa) |
@@ -324,16 +335,16 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
-| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`, «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |
+| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`; el `PUT` exige **reautenticación**, ADR 0044; «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |
 
 ## Configuración del foro y administración de cuentas
 
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
 | GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode, minimumAge, passwordResetAvailable, contactEmail}` (`minimumAge` = 16, ADR 0019: el formulario de alta muestra el mismo número que la API exige; `contactEmail` es la dirección del equipo para quien no puede entrar, `null` si no se configuró, ADR 0037) |
-| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
-| DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400 |
-| DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
+| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
+| DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400. **Reautenticación** (ADR 0044) |
+| DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037; **reautenticación**, ADR 0044): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
 | GET    | `/admin/users/second-factor` | Cobertura del segundo paso del equipo (permiso `admin.audit`, B-83): toda cuenta ADMIN o STAFF viva más los miembros con algún permiso delegado, como `[{username, role, permissions[], totpEnabled, passkeyCount, lastSeenAt, phishingResistant}]`, las más expuestas primero (sin segundo paso → solo código → código y llave → solo llave) y después por nombre; `403` para el equipo sin ese permiso |
 | POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`) |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (permiso `admin.site`) |

@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.156.0] — 2026-10-25
+
+### Seguridad
+
+- **Reautenticación para las acciones administrativas delicadas** (S-56, B-85, ADR 0044).
+  Cambiar el rol de una cuenta, delegar permisos, eliminar una cuenta, retirar el segundo
+  factor de alguien o cambiar la configuración del sitio exigen ahora que la sesión haya
+  demostrado una credencial hace menos de 10 minutos. Si no, la API responde `403` con
+  `type: urn:serenity:problem:step-up-required` y la SPA abre un diálogo («Confirma que eres
+  tú») que acepta la contraseña o la llave de acceso, renueva el token **sin cerrar las demás
+  sesiones** y repite la acción pedida. Nuevos `POST /api/auth/reauth`,
+  `POST /api/auth/reauth/passkey/options` y `POST /api/auth/reauth/passkey`, todos bajo el muro
+  de intentos; el rastro guarda `step_up` (y `login_failed` si la contraseña no coincide).
+  Las lecturas no cambian.
+
+### Corregido
+
+- Una contraseña errónea en el diálogo de reautenticación ya no se confunde con una sesión
+  caducada (el `401` de `/api/auth/reauth` es parte del flujo).
+
 ## [2.155.0] — 2026-10-25
 
 ### Seguridad

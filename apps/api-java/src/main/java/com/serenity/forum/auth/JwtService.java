@@ -63,7 +63,14 @@ public class JwtService {
      * Builds a signed token; {@code remember} extends the session to ~30 days.
      */
     public String generateToken(String username, String role, int tokenVersion, boolean remember) {
-        Instant now = Instant.now();
+        return generateToken(username, role, tokenVersion, remember, Instant.now());
+    }
+
+    /**
+     * Same, issued at an explicit instant. Package-private: the step-up tests
+     * need a token older than the re-authentication window without waiting.
+     */
+    String generateToken(String username, String role, int tokenVersion, boolean remember, Instant now) {
         ObjectNode claims = mapper.createObjectNode();
         claims.put("sub", username);
         claims.put("role", role);
@@ -83,7 +90,10 @@ public class JwtService {
             try {
                 String[] parts = token.split("\\.");
                 JsonNode claims = mapper.readTree(DECODER.decode(parts[1]));
-                return Optional.of(new SessionClaims(subject, claims.path("ver").asInt(0)));
+                long issued = claims.path("iat").asLong(0);
+                long expires = claims.path("exp").asLong(0);
+                return Optional.of(new SessionClaims(subject, claims.path("ver").asInt(0),
+                        Instant.ofEpochSecond(issued), expires - issued > expiration.toSeconds()));
             } catch (Exception malformed) {
                 return Optional.empty();
             }
@@ -91,9 +101,14 @@ public class JwtService {
     }
 
     /**
-     * Verified contents of a valid session token.
+     * Verified contents of a valid session token. {@code issuedAt} is the
+     * moment the credentials were last proven (every token is born from a
+     * sign-in, a verified second step or a re-authentication; none is
+     * refreshed silently), which is what the step-up gate measures;
+     * {@code remembered} tells a ~30-day session from a normal one so a
+     * re-issued token keeps the lifetime the person chose.
      */
-    public record SessionClaims(String username, int tokenVersion) {
+    public record SessionClaims(String username, int tokenVersion, Instant issuedAt, boolean remembered) {
     }
 
     /**

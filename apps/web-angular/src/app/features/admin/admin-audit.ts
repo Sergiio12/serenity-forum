@@ -21,6 +21,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   register_expired: tk('Alta sin confirmar eliminada'),
   login_failed: tk('Acceso rechazado'),
   login_new_address: tk('Acceso desde una dirección nueva'),
+  step_up: tk('Identidad confirmada para una acción delicada'),
   totp_enabled: tk('Segundo factor activado'),
   totp_disabled: tk('Segundo factor desactivado'),
   totp_reset: tk('Segundo factor restablecido por la administración'),

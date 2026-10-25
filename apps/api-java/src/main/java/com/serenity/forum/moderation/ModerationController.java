@@ -3,6 +3,7 @@ package com.serenity.forum.moderation;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.PostModerationService;
 import com.serenity.forum.post.PinResultDto;
+import com.serenity.forum.security.StepUp;
 import com.serenity.forum.user.SelfDto;
 import com.serenity.forum.user.UserPermissionsDto;
 import jakarta.validation.Valid;
@@ -398,6 +399,7 @@ public class ModerationController {
      * Changes the role of a member. Administrator only.
      */
     @PutMapping("/moderation/users/{username}/role")
+    @StepUp
     public SelfDto changeRole(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody RoleRequest request) {
         return userAdminService.changeRole(username, principal.getUsername(), request.role());
@@ -409,6 +411,7 @@ public class ModerationController {
      */
     @DeleteMapping("/admin/users/{username}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @StepUp
     public void deleteAccount(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
         userAdminService.deleteAccount(username, principal.getUsername());
     }
@@ -437,6 +440,7 @@ public class ModerationController {
      * Replaces the permission overrides of one member.
      */
     @PutMapping("/admin/users/{username}/permissions")
+    @StepUp
     public UserPermissionsDto setUserPermissions(@PathVariable String username,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody PermissionsRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);

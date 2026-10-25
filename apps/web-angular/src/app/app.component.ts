@@ -13,6 +13,7 @@ import { I18nService, LANGS, tk } from './core/i18n/i18n.service';
 import { LanguagePreferenceService } from './core/i18n/language-preference.service';
 import { TPipe } from './core/i18n/t.pipe';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
+import { StepUpOutletComponent } from './shared/step-up-outlet/step-up-outlet.component';
 import { SupportCardComponent } from './shared/support-card/support-card.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
 import { CalmService } from './core/calm.service';
@@ -61,7 +62,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
+  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, StepUpOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent, StaffBarComponent,
     FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,

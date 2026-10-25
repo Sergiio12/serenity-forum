@@ -7,6 +7,7 @@ import {
 import { authInterceptor } from './core/auth.interceptor';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
 import { languageInterceptor } from './core/language.interceptor';
+import { stepUpInterceptor } from './core/step-up.interceptor';
 import { routes } from './app.routes';
 import { I18nService } from './core/i18n/i18n.service';
 import { PageTitleStrategy } from './core/i18n/page-title.strategy';
@@ -42,6 +43,6 @@ export const appConfig: ApplicationConfig = {
     // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
     // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una
     // decisión aparte, con su ronda de pruebas, no un efecto lateral de la subida.
-    provideHttpClient(withXhr(), withInterceptors([authInterceptor, languageInterceptor, apiErrorInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, languageInterceptor, apiErrorInterceptor, stepUpInterceptor])),
   ],
 };

@@ -393,6 +393,11 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   que no figura en su historial de 90 días (`NewAddressAlert`, B-84: también notificación
   `SECURITY` sin actor y `login_new_address` en el rastro); mejor esfuerzo (sin remitente o
   buzón, nada), nunca deshace el cambio.
+- **Reautenticación para las acciones delicadas** (ADR 0044): `@StepUp` (10 min sobre el
+  `iat` del token; no hay refresco silencioso) en cambiar rol, delegar permisos, eliminar
+  cuenta, retirar segundo factor y configurar el sitio → `403 step-up-required`;
+  `POST /auth/reauth` (contraseña o llave) renueva el token sin tocar las demás sesiones y
+  audita `step_up`; la SPA repite la petición original tras el diálogo.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del
