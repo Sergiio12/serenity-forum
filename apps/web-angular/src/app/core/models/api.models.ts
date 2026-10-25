@@ -530,6 +530,8 @@ export interface UserTrophy {
 export interface MemberTitleStep {
   title: string;
   requiredPoints: number;
+  /** Language-free name of the step, as `GET /api/members?rank=` accepts it. */
+  slug: string;
 }
 
 export interface RecentThread {

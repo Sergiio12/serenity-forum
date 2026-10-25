@@ -1222,6 +1222,18 @@ mensaje, cerrar su encuesta, actuar en una conversación privada— y las que so
 |---|---|---|---|
 | S-61 | verificado | 12 acciones con hilo, mensaje, encuesta, conversación, evento y recurso reales y cuerpos válidos: `PUT`/`DELETE /posts/{id}` y `POST /threads/{id}/poll/close` responden `403` a quien no es autor; `POST /conversations/{id}/messages|read|leave` responden `404` a quien no participa (la existencia misma es privada); `POST|PUT|DELETE /events[/{ref}]` y `/categories/{slug}/resources[/{ref}]` responden `403` a un miembro; el invitado recibe `401` en las 12 (el `permitAll` de `/api/events/**` y `/api/categories/**` es solo `GET`, `PublicRoutes.PUBLIC_GET`). El mensaje conserva su texto, la encuesta sigue abierta, la conversación tiene un mensaje y el evento sigue publicado. | sin cambios; `AuthorAndTeamToolsTest` queda como guardia: una acción nueva de autor o de rol se añade a su lista |
 
+## Septuagésima primera pasada (2026-10-25, v2.161.0): el perímetro anónimo
+
+Pregunta: las rutas que `PublicRoutes` abre al invitado llegan a su manejador sin principal.
+Un manejador que lo desreferencie sin guarda responde `500` en cada visita anónima: traza en
+el registro, ruido gratuito y una pista de qué rutas tienen un camino sin probar. ¿Lo hace
+alguno? Un barrido estático de los `@GetMapping` bajo prefijos públicos solo señaló
+`GET /posts/{postId}/edit-history`, que no es pública (solo `location` y `reactions` lo son).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-62 | verificado | 56 rutas públicas del mapeo vivo (variables rellenas, cuerpo `{}`): 27×`200`, 14×`404`, 12×`400`, 1×`204` (`csp-report`), 1×`403` (`/api/metrics` sin token) y un único `401`, el canal SSE `/notifications/stream`, que por diseño exige su ticket de un solo uso porque `EventSource` no envía cabeceras. Ningún `5xx`. | sin cambios; `AnonymousReadPerimeterTest` queda como guardia: una ruta pública nueva que falle sin sesión rompe la prueba |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -101,7 +101,8 @@ cambia entre temas es el **papel**:
   `tint-admin`), para que rango y color se asocien en todos los sitios sin repetir la paleta.
   El directorio de miembros ofrece además una fila de **chips de rango** (`.rank-chip`, uno por
   peldaño más «Equipo», con el icono de su placa y el mismo tinte) que acotan la lista vía
-  `?rango=`; el activo rellena el fondo con su color y repulsarlo quita el filtro.
+  `?rango=`; el activo rellena el fondo con su color y repulsarlo quita el filtro. La escalera de
+  `/trofeos` usa los mismos chips como enlaces a ese directorio acotado.
 
 ## 4. Ilustración
 

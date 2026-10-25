@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.161.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 71 (S-62): **perímetro anónimo**. Recorriendo el mapeo vivo, las 56 rutas que
+  `PublicRoutes.isPublic` abre al invitado (variables de ruta rellenas, cuerpo `{}` donde se
+  exige) responden un estado deliberado: 27×`200`, 14×`404`, 12×`400`, 1×`204`, 1×`403`
+  (`/api/metrics` sin token) y un único `401`, el canal SSE que exige su ticket de un solo
+  uso. Ningún manejador público desreferencia el principal sin guarda: ni un `5xx`. Queda
+  `AnonymousReadPerimeterTest` como guardia junto a `StaffPerimeterTest`.
+
+### Mejorado
+
+- **Escalera de títulos en `/trofeos`** (B-91): cada peldaño es ahora un enlace a
+  `/miembros?rango=<slug>` («Pulsa un peldaño para ver quién está en él»), con el icono y el
+  tinte de su placa (`_rank-tints.scss`) y la etiqueta traducida; el peldaño actual y los
+  superados se distinguen sobre el mismo tinte. `GET /api/trophies/titles` publica además
+  `slug` (añadido compatible).
+
 ## [2.160.0] — 2026-10-25
 
 ### Añadido

@@ -272,7 +272,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
 | GET    | `/trophies`           | Catálogo de trofeos (código, título, puntos, métrica y umbral) |
-| GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints}` |
+| GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints, slug}`; `slug` es el valor que acepta `GET /members?rank=` |
 | GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, último miembro); ni el total ni «último miembro» cuentan cuentas eliminadas ni altas pendientes de confirmar |
 
 ## Prefijos, etiquetas y presencia (lectura pública)

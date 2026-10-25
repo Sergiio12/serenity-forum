@@ -1,3 +1,5 @@
+@use '../../../styles/rank-tints' as tints;
+
 .my-standing {
   margin-bottom: 1rem;
   border-left: 3px solid var(--brand);
@@ -26,19 +28,43 @@
   margin: 0;
 }
 
+// Cada peldaño es un enlace al directorio acotado a ese rango, teñido con la
+// paleta compartida de `_rank-tints.scss` (la misma de la placa y del perfil).
 .rank-chip {
-  background: var(--panel-raised);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  padding: 0.25rem 0.75rem;
+  @include tints.tint-classes;
+
+  border-radius: 999px;
   font-size: 0.8rem;
-  color: var(--text-soft);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: inherit;
+    border: 1px solid rgb(var(--tint) / 35%);
+    background: rgb(var(--tint) / 8%);
+    color: var(--text-soft);
+    text-decoration: none;
+    transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+    app-icon { color: rgb(var(--tint)); }
+
+    &:hover { color: var(--text); background: rgb(var(--tint) / 18%); }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
 
   .chip-points { color: var(--text-faint); }
 
   /* Steps already passed read as done; the current one is the highlighted stop. */
-  &.reached { border-color: rgba(46, 125, 50, 0.4); color: var(--text); }
-  &.current { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+  &.reached a { border-color: rgb(var(--tint) / 60%); color: var(--text); }
+  &.current a {
+    background: rgb(var(--tint) / 28%);
+    border-color: rgb(var(--tint) / 80%);
+    box-shadow: inset 0 0 0 1px rgb(var(--tint) / 35%);
+    color: var(--text);
+    font-weight: 600;
+  }
   /* Sobre el tinte del peldaño actual el gris tenue baja de AA en oscuro (4.30:1): los puntos van en el texto base. */
   &.current .chip-points { color: var(--text); }
 }
