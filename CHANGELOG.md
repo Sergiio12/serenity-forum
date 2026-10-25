@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.151.0] — 2026-10-25
+
+### Seguridad
+
+- **Informes de violación de la CSP** (S-51, B-81, ADR 0042): la política de nginx añade
+  `report-uri /api/csp-report` y la API recibe los informes del navegador en una ruta
+  anónima que acepta el formato clásico y el de la Reporting API, responde 204 siempre
+  (413 por encima de 2 KiB, 429 tras 30 por hora y por IP), elimina cadena de consulta y
+  fragmento de las URL y emite cada violación como `WARN` e incidente técnico de origen
+  `csp`. El primer intento de inyección —o la primera regresión de la propia política— deja
+  de ocurrir en silencio. Probado de extremo a extremo con Chromium sobre el build de
+  producción.
+
 ## [2.150.0] — 2026-10-25
 
 ### Seguridad

@@ -1078,6 +1078,18 @@ de hoy; `npm outdated`/`npm audit` de la SPA. Sin dependencias nuevas.
 | — | BAJO | Angular 22.2.2 → **22.2.3** (`common/http`: «harden param encoding against prototype pollution»), CLI 22.2.4, angular-eslint 22.6.0, typescript-eslint 8.72.0. `npm audit --omit=dev`: 0. | actualizado; typecheck, lint, 877 pruebas Jest y build en verde |
 | — | — | `subresourceIntegrity` evaluado y descartado: el builder inyecta un `importmap` en línea que la propia CSP bloquea; sin CDN la ganancia no compensa un hash por build en nginx (ADR 0041). | documentado |
 
+## Sexagésima primera pasada (2026-10-25, v2.151.0): oír al navegador
+
+Alcance: qué sabe el equipo cuando la CSP o Trusted Types detienen algo en producción
+(nada: solo la consola de quien lo sufre); diseño de una entrada anónima segura para los
+informes; ensayo en vivo contra el build de producción. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-51 | BAJO | Las dos barreras del navegador (S-04, S-50) frenaban el XSS **en silencio**: ni un intento de inyección ni una regresión de la política (un `bypass` colado, una extensión escribiendo HTML, un *chunk* nuevo) llegaban al equipo. | corregido: `report-uri /api/csp-report` en la CSP de nginx y `POST /api/csp-report` (ADR 0042) que reduce el informe a directiva, URI bloqueada, documento, origen:línea, disposición y agente, sin cadena de consulta ni fragmento, y lo emite como `WARN` + incidente técnico `csp`. Probado de extremo a extremo: `script.textContent` provocado en Chromium sobre el build real → `require-trusted-types-for ← trusted-types-sink (documento=… origen=…)` en la API |
+| — | — | Revisión de la entrada nueva como superficie de ataque: anónima y abierta también en modo privado (un visitante sufre violaciones igual). | acotada: 204 a cualquier cuerpo (legible o no) sin eco, 413 por encima de 2 KiB antes de leer JSON, 429 con `Retry-After` tras 30/h por IP (`RateLimiter`, mismo contador que el resto de escenarios), ≤ 5 informes por lote, campos sin caracteres de control y con tope de 200, sin escritura en base de datos ni vínculo con cuenta; `GET` → 405. Comprobado en vivo: 27 × 204, después 429 |
+| — | — | `report-to` + `Reporting-Endpoints` en lugar de `report-uri`. | aplazado con motivo: con ambas presentes Chromium ignora `report-uri` y un endpoint mal resuelto dejaría de avisar en silencio; se migrará cuando pueda verificarse con el dominio real (ADR 0042) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -82,9 +82,16 @@ server {
     # propósito: si alguien lo introduce, la CSP lo delata. `make ui-csp`
     # recorre todas las rutas con esta política en vigor.
     #
+    # `report-uri /api/csp-report` (B-81): el navegador cuenta a la API cada
+    # violación (un XSS detenido, o una regresión de esta misma política), que
+    # la convierte en una línea WARN y una señal técnica. Se usa la directiva
+    # clásica y no `report-to`/`Reporting-Endpoints` a propósito: funciona en
+    # todos los navegadores, admite una ruta relativa y envía al momento; con
+    # las dos presentes Chromium ignoraría `report-uri`.
+    #
     # nginx no hereda `add_header` en un bloque que declare el suyo, así que
     # el fragmento se incluye de nuevo en los `location` que añaden Cache-Control.
-    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular serenity";
+    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular serenity; report-uri /api/csp-report";
     include /etc/nginx/snippets/security-headers.conf;
 
     gzip on;
