@@ -91,6 +91,12 @@ cambia entre temas es el **papel**:
   placas dentro de ella. Los prefijos de hilo con tono fijo escriben en blanco sobre fondos
   ≥ 4.5:1; el prefijo por defecto y «Guía» usan `--on-accent`. `--info`/`--info-soft` es el
   azul informativo (mensaje privado, silenciado), el único azul semántico fuera de las reacciones.
+  Desde 2.158.0 cada peldaño de la escalera (`core/member-titles.ts`, espejo de `MemberTitle.java`)
+  tiene glifo propio —hoja, mensaje, personas, medalla, estrella, corona— y la placa lleva bisel
+  (`inset` arriba claro, abajo oscuro), un destello que la recorre cada pocos segundos (más vivo en
+  equipo y administración, apagado con `prefers-reduced-motion`) y tooltip con el umbral y lo que
+  falta. La tarjeta de miembro y el bloque «Rango» del perfil tiñen su fondo con el mismo tono
+  (`--pop-tint` / `--tint` en RGB) para que rango y color se asocien en los tres sitios.
 
 ## 4. Ilustración
 

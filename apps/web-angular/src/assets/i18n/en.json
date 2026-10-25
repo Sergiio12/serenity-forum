@@ -403,7 +403,6 @@
   "Descripción": "Description",
   "Desde": "From",
   "Desde el resto del país": "From the rest of the country",
-  "Desde {place}": "From {place}",
   "Destacados de {period} en {scope}": "Highlights of {period} in {scope}",
   "Destinatarios y mensaje": "Recipients and message",
   "Destino": "Target",
@@ -2170,5 +2169,19 @@
   "Esta acción es delicada y tu sesión lleva un rato abierta. Vuelve a escribir tu contraseña o usa tu llave de acceso; las demás sesiones no se tocan.": "This action is sensitive and your session has been open for a while. Type your password again or use your passkey; your other sessions are not touched.",
   "La llave de acceso no se pudo verificar.": "The passkey could not be verified.",
   "Identidad confirmada para una acción delicada": "Identity confirmed for a sensitive action",
-  "Si tu sesión lleva un rato abierta te pediremos la contraseña o la llave antes, y cada descarga te la avisamos en la campana y por correo.": "If your session has been open for a while we will ask for your password or passkey first, and every download is announced in the bell and by email."
+  "Si tu sesión lleva un rato abierta te pediremos la contraseña o la llave antes, y cada descarga te la avisamos en la campana y por correo.": "If your session has been open for a while we will ask for your password or passkey first, and every download is announced in the bell and by email.",
+  "Nuevo miembro": "New member",
+  "Miembro activo": "Active member",
+  "Miembro conocido": "Well-known member",
+  "Veterano del foro": "Forum veteran",
+  "Experto del foro": "Forum expert",
+  "Leyenda del foro": "Forum legend",
+  "Progreso de rango": "Rank progress",
+  "Rango máximo": "Top rank",
+  "Rango máximo de la escalera.": "Top of the ladder.",
+  "Rango por puntos de trofeo: {title} (desde {points} pts)": "Rank by trophy points: {title} (from {points} pts)",
+  "Sigue a {n}": "Follows {n}",
+  "{n} pts para {title}": "{n} pts to {title}",
+  "Administración del foro": "Forum administration",
+  "Equipo de moderación": "Moderation team"
 }

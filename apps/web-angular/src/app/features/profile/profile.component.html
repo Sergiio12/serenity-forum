@@ -26,10 +26,18 @@
               }
             </div>
             <div class="cover-badges">
-              <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" />
+              <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" [points]="p.member.trophyPoints" />
               @if (p.member.banned) { <span class="chip chip-danger">{{ 'Suspendido' | t }}</span> }
               @if (isMutedNow()) { <span class="chip chip-warn">{{ 'Silenciado' | t }}</span> }
             </div>
+            @if (p.location || p.bio) {
+              <p class="cover-about">
+                @if (p.location; as location) {
+                  <span class="about-location"><app-icon name="globe" [size]="12" aria-hidden="true" /> {{ location }}</span>
+                }
+                @if (p.bio; as bio) { <span class="about-bio">{{ bio }}</span> }
+              </p>
+            }
             @if (p.status) {
               <p class="status-line">
                 <span class="quote">"{{ p.status.message }}"</span>
@@ -344,7 +352,7 @@
               <div class="card-header"><h2>{{ 'Información de {name}' | t: { name: p.member.username } }}</h2></div>
               <div class="card-body about">
                 <dl>
-                  <div><dt>{{ 'Rango' | t }}</dt><dd>{{ p.member.title }}</dd></div>
+                  <div><dt>{{ 'Rango' | t }}</dt><dd><app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" [points]="p.member.trophyPoints" /></dd></div>
                   <div><dt>{{ 'Género' | t }}</dt><dd>{{ genderLabel() || '—' }}</dd></div>
                   <div><dt>{{ 'Cumpleaños' | t }}</dt>
                     <dd>@if (hasBirthday()) { {{ birthdayLabel() }} } @else { — }</dd></div>
@@ -420,6 +428,25 @@
         </dl>
       </div>
 
+      <div class="side-block rank-block" [class]="'side-block rank-block tint-' + ladder().current.css">
+        <header>
+          <h2 class="side-title">{{ 'Rango' | t }}</h2>
+          <a class="show-all" routerLink="/trofeos" [attr.title]="'Cómo se ganan los puntos' | t">{{ '{n} pts' | t: { n: p.member.trophyPoints } }}</a>
+        </header>
+        <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" [points]="p.member.trophyPoints" />
+        <div class="rank-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="ladder().percent"
+             [attr.aria-label]="'Progreso de rango' | t">
+          <span [style.width.%]="ladder().percent"></span>
+        </div>
+        <p class="rank-next">
+          @if (ladder().next; as next) {
+            {{ '{n} pts para {title}' | t: { n: ladder().remaining, title: (next.label | t) } }}
+          } @else {
+            {{ 'Rango máximo de la escalera.' | t }}
+          }
+        </p>
+      </div>
+
       <div class="side-block social-block">
         <header>
           <h2>{{ 'Seguidores' | t }}</h2>
@@ -435,6 +462,9 @@
         } @else {
           <p class="side-empty">{{ 'Todavía sin seguidores.' | t }}</p>
         }
+        <button class="following-link" type="button" (click)="openSocial('following')">
+          <app-icon name="users" [size]="12" aria-hidden="true" /> {{ 'Sigue a {n}' | t: { n: p.followingCount } }}
+        </button>
       </div>
 
       <div class="side-block">
@@ -521,7 +551,7 @@
               <a routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">{{ member.username }}</a>
               <span class="muted">{{ member.title }}</span>
             </div>
-            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" [points]="member.trophyPoints" />
           </li>
         }
       </ul>

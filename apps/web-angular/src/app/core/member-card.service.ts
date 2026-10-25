@@ -46,6 +46,9 @@ export class MemberCardService {
 
   readonly popup = signal<MemberCardPopup | null>(null);
 
+  /** Bumped when a pinned card was opened from the keyboard: the outlet moves the focus into it. */
+  readonly focusRequest = signal(0);
+
   /**
    * Schedules the popup for the hovered member. Accepts the compact card when
    * the caller already has it (instant render) or just the username.
@@ -66,25 +69,28 @@ export class MemberCardService {
    * Opens the card pinned to the screen (click on a username): it stays
    * until the member closes it, presses Escape or clicks somewhere else.
    */
-  openPinned(member: MemberCard | string, anchor: HTMLElement): void {
+  openPinned(member: MemberCard | string, anchor: HTMLElement, focusCard = false): void {
     this.cancelShow();
     this.cancelHide();
     const username = typeof member === 'string' ? member : member.username;
     this.show(username, member, anchor, true);
+    if (focusCard) {
+      this.focusRequest.update((n) => n + 1);
+    }
   }
 
   /**
    * Opens the pinned card for the member, or closes it when the same
    * member's card is already pinned (second click on the same name).
    */
-  togglePinned(member: MemberCard | string, anchor: HTMLElement): void {
+  togglePinned(member: MemberCard | string, anchor: HTMLElement, focusCard = false): void {
     const username = typeof member === 'string' ? member : member.username;
     const current = this.popup();
     if (current?.pinned && current.username === username) {
       this.hideNow();
       return;
     }
-    this.openPinned(member, anchor);
+    this.openPinned(member, anchor, focusCard);
   }
 
   /**

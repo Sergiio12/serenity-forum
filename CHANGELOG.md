@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.158.0] — 2026-10-25
+
+### Corregido
+
+- **Pulsar un nombre de usuario abre su tarjeta, no cambia de página** (U-78). La directiva
+  `appMemberCard` ya pedía fijar la tarjeta al hacer clic, pero el `routerLink` del mismo
+  enlace navegaba igual: en pantallas táctiles, sin «hover», la tarjeta era inalcanzable. El
+  clic se captura antes que el enrutador; Ctrl/Cmd/Mayús/botón central siguen abriendo el
+  perfil como un enlace normal, y Enter desde el teclado abre la tarjeta **y le entrega el
+  foco** (`role="dialog"`), que Escape devuelve al nombre.
+
+### Mejorado
+
+- **Placa de rango** (`shared/rank-badge`): cada peldaño de la escalera lleva su glifo (hoja,
+  mensaje, personas, medalla, estrella, corona), bisel y destello periódico (respetando
+  `prefers-reduced-motion`); la de administración es dorada y la del equipo esmeralda, ambas
+  con su icono; «Leyenda del foro» late suavemente. El título se **traduce** (`core/member-titles`,
+  espejo de `MemberTitle.java` con prueba de paridad) y el tooltip explica cómo se gana y, cuando
+  se conocen los puntos, cuánto falta para el siguiente.
+- **Tarjeta de miembro**: portada teñida con el color del rango (o del equipo/administración),
+  cuatro cifras (mensajes, reacciones, seguidores, puntos), barra de progreso hacia el siguiente
+  rango, ubicación, última línea del muro, chip «Te sigue» y botón de cierre cuando está fijada.
+- **Página de perfil**: la portada muestra ubicación y biografía bajo las placas; bloque
+  lateral «Rango» con placa, puntos, barra y lo que falta para subir (enlace a Trofeos); el
+  bloque de seguidores enlaza también a quiénes sigue; la fila «Rango» de Información y las
+  listas sociales usan la placa con tooltip.
+
+### Seguridad
+
+- Pasada 67 (S-58): revisión de las lecturas en bloque de conversaciones privadas y del diario
+  de ánimo. Sin hallazgos: ambas solo se leen como participante o titular, con `404` ante un id
+  ajeno, y no existe lectura de conversaciones desde las consolas del equipo. Se descarta
+  `@StepUp` en `POST /api/auth/logout-sessions`: la rotación mata también el token del que
+  llama, así que una sesión robada no gana nada con ella.
+
 ## [2.157.0] — 2026-10-25
 
 ### Seguridad

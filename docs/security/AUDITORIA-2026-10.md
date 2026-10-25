@@ -1172,6 +1172,21 @@ contacto desde la sesión (el correo se fija en el alta), con lo que no hay secu
 Tres descargas al día por cuenta acotan el ruido del aviso; el correo solo sale con remitente
 configurado y nunca deshace la descarga (mejor esfuerzo, como el resto de avisos de seguridad).
 
+## Sexagésima séptima pasada (2026-10-25, v2.158.0): lo que se lee en bloque
+
+Pregunta: aparte de la exportación (S-57), ¿hay algún otro camino por el que una sesión —o una
+cuenta del equipo— lea de golpe lo más íntimo de otra persona? Revisión de conversaciones
+privadas y diario de ánimo, y del candidato pendiente `logout-sessions`.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-58 | verificado | Conversaciones: `GET /api/conversations/{id}`, `/messages`, `/read` y `/leave` pasan por `requireMembership` (participante por id de usuario, `404` si no lo es: sin enumeración); la lista solo devuelve las propias; ninguna consola del equipo ni `IsolationService` lee cuerpos de mensajes. Diario de ánimo: `GET /api/mood/me` y `PUT /api/mood/today` solo por `principal`, repositorio sin consulta por usuario ajeno. La exportación personal (S-57) solo incluye mensajes del titular. | sin cambios |
+| — | descartado | `@StepUp` en `POST /api/auth/logout-sessions`: la rotación de `tokenVersion` invalida también el token de quien la pide y la SPA vuelve al acceso, así que una sesión robada no obtiene ventaja (ni persiste) usándola; el titular recupera el control con su contraseña. Añadir el muro solo entorpecería el gesto defensivo. | sin cambios |
+
+De paso, en la SPA: el clic que abre la tarjeta de miembro deja de navegar (U-78), pero los
+clics con modificador conservan el enlace real, de modo que no hay diferencia observable
+entre perfiles existentes e inexistentes antes de pedirlos.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

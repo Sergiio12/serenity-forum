@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, effect, inject, viewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 
@@ -21,11 +21,14 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
   },
   template: `
     @if (service.popup(); as state) {
-      <div class="hover-layer" [class.above]="state.placement === 'above'"
+      <div #layer class="hover-layer" [class.above]="state.placement === 'above'" [class.pinned]="state.pinned"
            [style.top.px]="state.top" [style.bottom.px]="state.bottom"
            [style.left.px]="state.left" [style.max-height.px]="state.maxHeight"
+           tabindex="-1" [attr.role]="state.pinned ? 'dialog' : null"
+           [attr.aria-label]="state.pinned ? state.username : null"
            (mouseenter)="service.keep()" (mouseleave)="service.leave()">
-        <app-member-hover-card [state]="state" (goProfile)="dismiss()" (goMessage)="dismiss()" />
+        <app-member-hover-card [state]="state" (goProfile)="dismiss()" (goMessage)="dismiss()"
+                               (closed)="service.closeFromKeyboard()" />
       </div>
     }
   `,
@@ -47,6 +50,9 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
     }
 
     .hover-layer app-member-hover-card { display: block; }
+
+    .hover-layer:focus { outline: none; }
+    .hover-layer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     @keyframes pop-in {
       from { opacity: 0; transform: translateY(6px); }
@@ -80,10 +86,23 @@ export class MemberHoverOutletComponent implements OnInit, OnDestroy {
     }
   };
 
+  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
+  private focusHandled = 0;
+
   constructor() {
     this.navigationSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.service.hideNow());
+    // A card pinned from the keyboard (Enter on a name) takes the focus, so the next Tab
+    // walks its buttons instead of the page behind; Escape hands it back (U-78). Keyed on
+    // the rendered layer, so it also works when the card appears a tick after the request.
+    effect(() => {
+      const layer = this.layer();
+      if (layer && this.service.focusRequest() > this.focusHandled && this.service.popup()?.pinned) {
+        this.focusHandled = this.service.focusRequest();
+        layer.nativeElement.focus({ preventScroll: true });
+      }
+    });
   }
 
   ngOnInit(): void {

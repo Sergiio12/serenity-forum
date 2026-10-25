@@ -1,0 +1,86 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+
+import { MemberCardPopup } from '../../core/member-card.service';
+import { MemberCard, MemberProfile } from '../../core/models/api.models';
+import { MemberHoverCardComponent } from './member-hover-card.component';
+
+const CARD: MemberCard = {
+  username: 'nube_tinta', role: 'MEMBER', title: 'Miembro activo', trophyPoints: 30, postCount: 34,
+  likesReceived: 5, staff: false, online: true, createdAt: '2020-06-08T00:00:00Z', banned: false,
+  mutedUntil: null, lastSeenAt: null,
+};
+
+function popup(partial: Partial<MemberCardPopup> = {}): MemberCardPopup {
+  return {
+    username: 'nube_tinta', card: CARD, profile: null, loading: false, pinned: false,
+    placement: 'below', top: 10, bottom: null, left: 10, maxHeight: 400, ...partial,
+  };
+}
+
+@Component({
+  standalone: true,
+  imports: [MemberHoverCardComponent],
+  template: `<app-member-hover-card [state]="state()" (closed)="closed = closed + 1" />`,
+})
+class HostComponent {
+  readonly state = signal(popup());
+  closed = 0;
+}
+
+describe('MemberHoverCardComponent', () => {
+  function mount() {
+    TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    return { fixture, host: fixture.componentInstance, root, render: () => fixture.detectChanges() };
+  }
+
+  it('shows four stats, the rank plate, the cover tint and the stretch to the next rank', () => {
+    const { root } = mount();
+    expect(root.querySelectorAll('.pop-stat')).toHaveLength(4);
+    expect(root.querySelector('.member-pop')!.classList.contains('cover-active')).toBe(true);
+    expect(root.querySelector('app-rank-badge .rank')!.textContent).toContain('Miembro activo');
+    expect(root.querySelector('.pop-ladder-text')!.textContent).toContain('15 pts para Miembro conocido');
+    expect(root.querySelector('.pop-ladder-bar span')!.getAttribute('style')).toContain('width: 50%');
+    expect(root.querySelector('.pop-close')).toBeNull();
+    expect(root.querySelector('.pop-meta.presence')!.textContent).toContain('En línea ahora');
+  });
+
+  it('a pinned card has a close button; the profile adds location, status and the "follows you" chip', () => {
+    const { host, root, render } = mount();
+    const profile = {
+      member: CARD, bio: 'Escribo para ordenarme.', location: 'Cáceres', followersCount: 2, followingCount: 1,
+      viewerFollows: false, followsYou: true, status: { message: 'Hoy mejor', createdAt: '2026-10-01T00:00:00Z' },
+    } as unknown as MemberProfile;
+    host.state.set(popup({ pinned: true, profile }));
+    render();
+    expect(root.querySelector('.pop-bio')!.textContent).toContain('Escribo para ordenarme.');
+    expect(root.textContent).toContain('Cáceres');
+    expect(root.querySelector('.pop-status')!.textContent).toContain('Hoy mejor');
+    expect(root.querySelector('.chip-soft')!.textContent).toContain('Te sigue');
+    (root.querySelector('.pop-close') as HTMLButtonElement).click();
+    expect(host.closed).toBe(1);
+  });
+
+  it('the team and the administration tint the cover with their own colours', () => {
+    const { host, root, render } = mount();
+    host.state.set(popup({ card: { ...CARD, staff: true, role: 'STAFF' } }));
+    render();
+    expect(root.querySelector('.member-pop')!.classList.contains('cover-team')).toBe(true);
+    host.state.set(popup({ card: { ...CARD, staff: true, role: 'ADMIN' } }));
+    render();
+    expect(root.querySelector('.member-pop')!.classList.contains('cover-admin')).toBe(true);
+    host.state.set(popup({ card: null, loading: true }));
+    render();
+    expect(root.querySelector('.member-pop')!.classList.contains('cover-plain')).toBe(true);
+    expect(root.querySelectorAll('.pop-stat')).toHaveLength(0);
+  });
+});

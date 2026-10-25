@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { MemberCardPopup, MemberCardService } from '../../core/member-card.service';
+import { LadderProgress, ladderProgress, titleStep } from '../../core/member-titles';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { PresenceDotComponent } from '../presence-dot/presence-dot.component';
@@ -12,8 +13,10 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
- * The floating quick-profile card itself: cover, avatar, badges, presence,
- * join/last-seen lines, stats strip and quick actions (profile, private message).
+ * The floating quick-profile card itself: cover tinted by rank or team,
+ * avatar, badges, presence and join lines, location, bio, the stretch left
+ * to the next rank, a stats strip and quick actions (profile, follow,
+ * private message). Pinned cards carry a close button.
  */
 @Component({
   selector: 'app-member-hover-card',
@@ -27,6 +30,8 @@ export class MemberHoverCardComponent {
   @Input({ required: true }) state!: MemberCardPopup;
   @Output() goProfile = new EventEmitter<void>();
   @Output() goMessage = new EventEmitter<void>();
+  /** The close button of a pinned card. */
+  @Output() closed = new EventEmitter<void>();
 
   private readonly auth = inject(AuthStore);
   private readonly cards = inject(MemberCardService);
@@ -38,6 +43,36 @@ export class MemberHoverCardComponent {
 
   get bio(): string | null {
     return this.state.profile?.bio ?? null;
+  }
+
+  /** Latest line the member left on their own wall. */
+  get statusMessage(): string | null {
+    return this.state.profile?.status?.message ?? null;
+  }
+
+  get followsYou(): boolean {
+    return this.state.profile?.followsYou ?? false;
+  }
+
+  /** How far the next rank is; null while nothing is known about the member. */
+  get ladder(): LadderProgress | null {
+    const card = this.display;
+    return card ? ladderProgress(card.trophyPoints) : null;
+  }
+
+  /** Cover tint: team emerald, administration gold, otherwise the rank's own hue. */
+  get coverClass(): string {
+    const card = this.display;
+    if (!card) {
+      return 'cover-plain';
+    }
+    if (card.role === 'ADMIN') {
+      return 'cover-admin';
+    }
+    if (card.staff) {
+      return 'cover-team';
+    }
+    return 'cover-' + titleStep(card.title).css.replace('rank--', '');
   }
 
   get location(): string | null {

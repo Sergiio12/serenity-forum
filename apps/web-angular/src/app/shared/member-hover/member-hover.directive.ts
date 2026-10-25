@@ -1,5 +1,4 @@
-import { Directive, ElementRef, Input, inject } from '@angular/core';
-import { HostListener } from '@angular/core';
+import { Directive, ElementRef, HostListener, Input, OnDestroy, inject } from '@angular/core';
 
 import { MemberCardService } from '../../core/member-card.service';
 import { MemberCard } from '../../core/models/api.models';
@@ -16,12 +15,41 @@ import { MemberCard } from '../../core/models/api.models';
   selector: '[appMemberCard]',
   standalone: true,
 })
-export class MemberHoverDirective {
+export class MemberHoverDirective implements OnDestroy {
   private readonly element = inject(ElementRef);
   private readonly memberCardService = inject(MemberCardService);
 
   /** The member to show: a full card or only the username. */
   @Input('appMemberCard') member: MemberCard | string | null = null;
+
+  /**
+   * A plain click pins the card open (perfect for touch screens, where there
+   * is no hover); Ctrl/Cmd/Shift/middle click keep the native navigation to
+   * the full profile. The listener runs in the capture phase so it gets the
+   * click before `routerLink` on the same anchor —which navigates no matter
+   * what and would turn every tap on a name into a page change (U-78)— and
+   * stops it there. A keyboard "click" (Enter: `detail === 0`) also hands the
+   * focus to the card.
+   */
+  private readonly onClick = (event: MouseEvent): void => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    if (this.member === null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.memberCardService.togglePinned(this.member, this.element.nativeElement as HTMLElement, event.detail === 0);
+  };
+
+  constructor() {
+    (this.element.nativeElement as HTMLElement).addEventListener('click', this.onClick, true);
+  }
+
+  ngOnDestroy(): void {
+    (this.element.nativeElement as HTMLElement).removeEventListener('click', this.onClick, true);
+  }
 
   @HostListener('mouseenter')
   onEnter(): void {
@@ -33,23 +61,5 @@ export class MemberHoverDirective {
   @HostListener('mouseleave')
   onLeave(): void {
     this.memberCardService.leave();
-  }
-
-  /**
-   * A plain click pins the card open (perfect for touch screens, where
-   * there is no hover); Ctrl/Cmd/Shift/middle click keep the native
-   * navigation to the full profile.
-   */
-  @HostListener('click', ['$event'])
-  onClick(event: MouseEvent): void {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    if (this.member === null) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.memberCardService.togglePinned(this.member, this.element.nativeElement as HTMLElement);
   }
 }
