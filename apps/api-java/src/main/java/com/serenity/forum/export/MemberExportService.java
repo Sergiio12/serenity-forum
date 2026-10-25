@@ -88,8 +88,13 @@ public class MemberExportService {
      * The export of the signed-in member. Rate limited per account and
      * written to the security trail: a download of everything somebody wrote
      * is exactly the kind of event an account owner wants to be able to see.
+     *
+     * <p>Not a read-only transaction: the notice at the end inserts a
+     * notification in this same transaction, and PostgreSQL —unlike H2—
+     * refuses any write inside one marked read-only (S-67: every export
+     * answered 500 on the production engine).</p>
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public MemberExportDto export(String username) {
         String key = "export|" + username;
         if (!limiter.tryAcquire(key, EXPORTS_PER_DAY, DAY)) {

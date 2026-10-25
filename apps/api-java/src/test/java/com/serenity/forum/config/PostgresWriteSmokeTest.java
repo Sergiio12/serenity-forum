@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -29,6 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ({@code scripts-agent-ai/postgres-smoke.sh}, CI job {@code postgres}).
  */
 @ActiveProfiles("postgres")
+// The demo accounts the stories sign in with: `postgres` no longer seeds them by default (S-68).
+@TestPropertySource(properties = "serenity.seed-demo-data=true")
 @EnabledIfEnvironmentVariable(named = "SERENITY_RUN_POSTGRES_TESTS", matches = "true")
 class PostgresWriteSmokeTest extends BaseIntegrationTest {
 

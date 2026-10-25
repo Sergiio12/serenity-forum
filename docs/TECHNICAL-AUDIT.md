@@ -17,11 +17,11 @@
 > `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 >
-> **Estado a 2026-10-25 (v2.164.0)**, para quien llegue aquí buscando cifras: 57
-> migraciones (H2 y dialecto PostgreSQL), 610 pruebas Java, 924 pruebas Jest en 141
+> **Estado a 2026-10-25 (v2.165.0)**, para quien llegue aquí buscando cifras: 57
+> migraciones (H2 y dialecto PostgreSQL), 614 pruebas Java, 924 pruebas Jest en 141
 > suites, 2200 claves i18n en 74/74 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
-> `docs/security/AUDITORIA-2026-10.md` (S-01…S-66); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
+> `docs/security/AUDITORIA-2026-10.md` (S-01…S-68); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
 > la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.
 
 ---
@@ -1063,12 +1063,10 @@ Ambos en `application.yml`, ambos sobrescribibles, ninguno sobrescrito por defec
    `Serenidad2026` (incluidas `admin` y `EquipoSerenidad`).
 
 Ninguno es un bug: son valores correctos para desarrollo local, que es lo que el proyecto
-declara ser. Pero no hay perfil `prod` que los cambie, y `tools/doctor` comprueba la
-*longitud* del secreto (`✔ jwt.secret: secreto de sesión de longitud firmada`), no si es el
-de desarrollo.
-
-**Antes de desplegar:** documentar un perfil de producción o añadir la comprobación al
-`doctor`.
+declara ser. Desde entonces: `application-prod.yml` elimina ambos; `SigningKeyGuard` (S-66,
+v2.164.0) aborta el arranque con `prod` o `postgres` si la clave es la de desarrollo;
+`application-postgres.yml` apaga la semilla salvo `SERENITY_SEED_DEMO_DATA=true` y
+`DemoSeedPolicy` (S-68, v2.165.0) la ignora siempre con `prod` activo.
 
 ### 9.5 `https://*.e2b.app` en los orígenes CORS por defecto
 

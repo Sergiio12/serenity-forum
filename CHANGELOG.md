@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.165.0] — 2026-10-25
+
+### Corregido
+
+- **La exportación de datos propios fallaba con `500` en PostgreSQL** (S-67, ALTO). Desde la
+  2.157.0 `MemberExportService.export` avisaba al titular (notificación + correo + auditoría)
+  dentro de una transacción `readOnly`; H2 deja pasar la inserción, PostgreSQL la rechaza
+  (`cannot execute INSERT in a read-only transaction`) y el derecho de portabilidad quedaba
+  roto en el motor de producción. La transacción ya no es de solo lectura. Lo destapó
+  `make postgres-smoke`, que vuelve a ejecutarse en el entorno del agente (bundle con
+  `postgresql-42.7.7` y `flyway-database-postgresql-11.7.2`, SHA-1 cotejado con Maven Central).
+
+### Seguridad
+
+- Pasada 76 (S-68): **semilla de demostración sobre PostgreSQL**. El perfil `postgres` sin
+  `prod` heredaba `seed-demo-data: true`: sobre una base real vacía creaba `admin` y cinco cuentas
+  más con la contraseña publicada en el repositorio. Ahora `application-postgres.yml` la apaga
+  salvo `SERENITY_SEED_DEMO_DATA=true`, y `DemoSeedPolicy` garantiza que con `prod` activo la
+  semilla nunca se escribe, sea cual sea el orden de los perfiles o el valor de la variable.
+  `PostgresProfileTest` liga el YAML real (postgres solo → no; con la variable → sí; desarrollo →
+  sí; `prod,postgres` + variable → no). Los smoke de PostgreSQL piden la semilla explícitamente.
+  Revisado además sin hallazgo: ningún otro método `readOnly` escribe (la auditoría usa
+  `REQUIRES_NEW`; el reenvío de verificación no toca la base).
+
 ## [2.164.0] — 2026-10-25
 
 ### Seguridad

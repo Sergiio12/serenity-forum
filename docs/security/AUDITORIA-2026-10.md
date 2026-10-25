@@ -1273,6 +1273,17 @@ el fichero del avatar— y qué pasa si el despliegue no es el que `prod` supone
 |---|---|---|---|
 | S-66 | MEDIO | La clave JWT de `application.yml` es un literal del repositorio. `application-prod.yml` la elimina y S-09 lo dio por aceptado («riesgo únicamente si alguien ejecuta el jar a pelo sin perfil»), pero (a) un despliegue con el perfil `postgres` sin `prod` la hereda tal cual, y (b) nada impedía definir `SERENITY_JWT_SECRET` con ese mismo literal copiado de la documentación. En ambos casos cualquiera firma un token de administrador válido. Sin hallazgo en el resto de la pasada: los `@RequestParam` de texto están acotados (`q` de miembros truncado, nombre contra la expresión regular, filtros de búsqueda y `rank`/`sort` contra listas cerradas con `400`), `X-Request-Id` se acepta sólo si cumple `^[A-Za-z0-9-]{8,64}$`, `X-Forwarded-For` sólo con saltos declarados y literal de dirección, el avatar se valida por formato real y tope de píxeles antes de decodificar, el reinicio de contraseña liga el HMAC al hash vigente (1 h, 3/h por cuenta, `202` uniforme) y el TOTP de inicio de sesión se consume una vez. | corregido: `config/SigningKeyGuard` aborta el arranque si la clave es la publicada y hay perfil `prod` o `postgres`; en local avisa. `SigningKeyGuardTest` (constante = `application.yml` real; `postgres` solo; `prod` con la clave pegada; clave propia y desarrollo arrancan) |
 
+## Septuagésima sexta pasada (2026-10-25, v2.165.0): lo que `postgres` hereda de desarrollo, y lo que H2 no ve
+
+Pregunta: después de S-66, ¿qué otros valores de desarrollo recibe un despliegue con el perfil
+`postgres` sin `prod`? Y, ya con PostgreSQL ejecutable en el entorno del agente, ¿qué dice el motor
+de producción que H2 calla?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-67 | ALTO | `make postgres-smoke` (recuperado: el bundle no traía `postgresql` ni `flyway-database-postgresql`; se repusieron con SHA-1 cotejado) falla en `GET /api/members/me/export` con `500`: `MemberExportService.export` es `@Transactional(readOnly = true)` y desde la 2.157.0 llama a `ExportNotice.tell`, que inserta una notificación en la misma transacción. H2 no aplica el modo de solo lectura; PostgreSQL responde `cannot execute INSERT in a read-only transaction`. La exportación —derecho de portabilidad— llevaba ocho versiones rota en producción. Barrido del resto de métodos `readOnly`: `StepUpService.withPassword` audita con `REQUIRES_NEW` (transacción propia, correcto) y `PasswordResetService.request` reenvía correo sin escribir. | corregido: la transacción del export deja de ser de solo lectura (escribe aviso y auditoría); `PostgresSmokeTest` 8/8 y `postgres-migrate` 57/57 en verde |
+| S-68 | ALTO | `application-postgres.yml` no redefinía `serenity.seed-demo-data`, así que `postgres` sin `prod` sobre una base vacía creaba `admin`, `EquipoSerenidad` y cuatro cuentas más con `Serenidad2026`, contraseña escrita en este repositorio. Misma familia que S-66: el despliegue «a medias» que `prod` no cubre. | corregido: `postgres` apaga la semilla salvo `SERENITY_SEED_DEMO_DATA=true`; `DemoSeedPolicy` ignora la petición con `prod` activo (en cualquier orden de perfiles) y avisa en el log cuando se siembra PostgreSQL; `PostgresProfileTest` + smoke con la semilla pedida explícitamente |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

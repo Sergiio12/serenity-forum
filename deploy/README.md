@@ -172,12 +172,17 @@ docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
 
 El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
 `SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
-PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 49 migraciones
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 57 migraciones
 Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
 Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
 `POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
 servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` junto con `SPRING_PROFILES_ACTIVE=prod,postgres`.
+
+El perfil `postgres` por sí solo no crea el foro de demostración (seis cuentas
+con contraseña publicada, `admin` incluida): un entorno de desarrollo contra
+PostgreSQL lo pide con `SERENITY_SEED_DEMO_DATA=true`, y con `prod` activo la
+semilla se ignora aunque la variable lo diga (S-68).
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).

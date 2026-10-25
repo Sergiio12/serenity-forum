@@ -27,6 +27,10 @@ spring:
     console:
       enabled: false
 
-# No se redefine `serenity.seed-demo-data` aquí: `postgres` conserva el valor
-# de desarrollo y, cuando se combina con `prod`, prevalece la desactivación de
-# la semilla declarada en application-prod.yml.
+# La semilla de demostración crea seis cuentas con una contraseña publicada en
+# el repositorio (`admin` incluida). Sobre un PostgreSQL vacío sin el perfil
+# `prod` eso era una cuenta de administración conocida por cualquiera (S-68),
+# así que aquí queda apagada salvo petición expresa: SERENITY_SEED_DEMO_DATA=true
+# para un entorno de desarrollo o demostración contra PostgreSQL.
+serenity:
+  seed-demo-data: ${SERENITY_SEED_DEMO_DATA:false}
