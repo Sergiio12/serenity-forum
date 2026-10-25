@@ -1255,6 +1255,15 @@ pero el filtro por nombre de usuario es un `LIKE` con lo tecleado dentro. ¿Se c
 |---|---|---|---|
 | S-64 | MEDIO | Sondeo con `%`, `_`, `\`, `a\`, `a%b`, `'`, `"`, `!`: en `/members?q=` (y sus variantes con `rank=`) y en la búsqueda rápida y por miembros, `%` devolvía el directorio entero, `_` valía por cualquier carácter y `a%b` encontraba `a_b`. En H2 una barra invertida final devolvía una página vacía; en PostgreSQL —el carácter de escape por defecto— `LIKE pattern must not end with escape character` es un `500` reproducible por cualquiera sin sesión. Sin inyección (parámetros ligados), pero sí un error de servidor a demanda y un filtro que no decía lo que prometía. Las consultas derivadas de Spring Data (`findByTitleContainingIgnoreCase…` en etiquetas) ya escapaban por sí mismas. | corregido: `common/LikePattern.literal` escapa `!`, `%` y `_`; las tres consultas declaran `escape '!'` y los métodos públicos del repositorio son `default` que escapan antes de llamar a la consulta, de modo que ningún llamante puede olvidarlo; `LikePatternTest` y `MemberDirectoryFlowTest.wildcardsAndTheEscapeCharacterAreTakenLiterally` |
 
+## Septuagésima cuarta pasada (2026-10-25, v2.163.1): SQL dinámico y consultas nativas
+
+Pregunta: tras S-64, ¿queda algún otro sitio donde lo tecleado o un parámetro de la URL se mezcle
+con SQL sin ligar, o donde un `ORDER BY` se construya a partir de texto del cliente?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-65 | verificado | Revisadas las seis consultas `nativeQuery = true` (`WordFilterRepository`, `PushSubscriptionRepository`, `PostRepository`, `ForumThreadRepository`, `EmailDigestSubscriptionRepository`, `SafetyTermRepository`): todas con parámetros ligados. `SearchIndexQuery` compone el `ORDER BY` mediante un `switch` sobre `SearchFilters.ORDERS` (`relevance|newest|oldest|replies`; cualquier otro valor es `400` en la validación del filtro) y liga los términos como `:q0..n` y `:prefix`; `SearchAnalyzer` descarta todo lo que no sea letra o dígito, así que ningún comodín ni carácter de escape llega a los `LIKE` de prefijo. El cuerpo JSON ya estaba acotado por `RequestBodyLimitFilter` (S-23, `413`) y nginx con `client_max_body_size 2m`. | sin hallazgo; guardia `SearchAnalyzerTest.queryTermsNeverCarryLikeWildcardsOrEscapes` para que un cambio futuro en el analizador no abra el hueco |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

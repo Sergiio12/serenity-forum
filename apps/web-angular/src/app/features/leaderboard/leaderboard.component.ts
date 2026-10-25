@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
+import { titleStep } from '../../core/member-titles';
 import { CategoryGroup, MemberCard, MemberRank, MonthlyHighlight } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
@@ -93,6 +94,25 @@ export class LeaderboardComponent implements OnInit {
   }
 
   /** Whether a row is the reader's own, to highlight it in the table. */
+  /** Translated label of a title as the API writes it (unknown titles come back as typed). */
+  titleLabel(title: string | null | undefined): string {
+    return titleStep(title).label;
+  }
+
+  /** Tint class of a row: the member's rank, or the team / administration (`_rank-tints.scss`). */
+  rankTint(member: MemberCard): string {
+    if (member.role === 'ADMIN') {
+      return 'tint-admin';
+    }
+    return member.staff ? 'tint-team' : 'tint-' + titleStep(member.title).css;
+  }
+
+  /** Directory filter listing the reader's peers: the team, or the step of the ladder. */
+  myRankFilter(): string {
+    const role = this.auth.user()?.role;
+    return role === 'STAFF' || role === 'ADMIN' ? 'team' : titleStep(this.myRank()?.title).slug;
+  }
+
   isMe(member: MemberCard): boolean {
     return this.auth.user()?.username === member.username;
   }

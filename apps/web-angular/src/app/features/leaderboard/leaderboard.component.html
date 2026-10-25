@@ -67,16 +67,19 @@
         <span class="position-chip">{{ myPositionLabel() }}</span>
         <div>
           <strong>{{ auth.user()?.username }}</strong>
-          <span class="muted"> · {{ rank.title }} · {{ '{n} puntos' | t: { n: rank.points } }} · {{ 'puesto {position} de {total}' | t: { position: rank.position, total: rank.totalMembers } }}</span>
+          <span class="muted"> · {{ titleLabel(rank.title) | t }} · {{ '{n} puntos' | t: { n: rank.points } }} · {{ 'puesto {position} de {total}' | t: { position: rank.position, total: rank.totalMembers } }}</span>
         </div>
       </div>
       @if (rank.nextTitle !== null) {
         <div class="my-progress">
-          <span class="muted">{{ 'Te faltan {n} puntos para {title}' | t: { n: rank.pointsToNext, title: rank.nextTitle } }}</span>
+          <span class="muted">{{ 'Te faltan {n} puntos para {title}' | t: { n: rank.pointsToNext, title: (titleLabel(rank.nextTitle) | t) } }}</span>
         </div>
       } @else {
         <span class="legend-chip"><app-icon name="star" [size]="13" /> {{ 'Has alcanzado la cima: Leyenda del foro' | t }}</span>
       }
+      <a class="btn btn-ghost btn-sm my-peers" routerLink="/miembros" [queryParams]="{ rango: myRankFilter() }">
+        <app-icon name="users" [size]="13" aria-hidden="true" /> {{ 'Ver quién tiene este rango' | t }}
+      </a>
     </div>
   </section>
 }
@@ -95,7 +98,7 @@
 } @else {
   <div class="podium">
     @for (member of podium(); track member.username) {
-      <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
+      <article [class]="'podium-card ' + rankTint(member)" [class.gold]="$index === 0" [class.silver]="$index === 1"
                [class.bronze]="$index === 2" [class.mine]="isMe(member)">
         <span class="medal" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
         <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
@@ -110,13 +113,13 @@
   <section class="card">
     <div class="card-header"><h2>{{ 'Ranking completo' | t }}</h2></div>
     @for (member of rest(); track member.username) {
-      <div class="rank-row" [class.mine]="isMe(member)" [attr.aria-current]="isMe(member) ? 'true' : null">
+      <div [class]="'rank-row ' + rankTint(member)" [class.mine]="isMe(member)" [attr.aria-current]="isMe(member) ? 'true' : null">
         <span class="position">{{ $index + 4 }}</span>
         <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="38" [appMemberCard]="member" />
         <div class="who">
           <a class="name" [class.admin]="member.role === 'ADMIN'"
              [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
-          <span class="muted">{{ member.title }}</span>
+          <app-rank-badge [title]="member.title" [points]="member.trophyPoints" [isStaff]="member.staff" [role]="member.role" [compact]="true" />
         </div>
         <div class="figures">
           <span><strong>{{ member.postCount }}</strong> {{ 'mensajes' | t }}</span>

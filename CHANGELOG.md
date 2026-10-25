@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.163.1] — 2026-10-25
+
+### Seguridad
+
+- Pasada 74 (S-65): **composición de SQL dinámico y consultas nativas**. Revisadas las seis
+  consultas `nativeQuery` (filtros de palabras, suscripciones push y de resumen, mensajes, hilos,
+  términos de seguridad) y el constructor de la búsqueda indexada: todas ligan parámetros; el
+  `ORDER BY` de la búsqueda sale de un `switch` sobre la lista cerrada `relevance|newest|oldest|replies`
+  (cualquier otro valor es `400` antes de llegar a SQL) y el analizador sólo deja pasar letras y
+  dígitos, de modo que ningún `%`, `_`, `!` ni `\` alcanza los `LIKE` de prefijo. Sin hallazgo;
+  queda `SearchAnalyzerTest.queryTermsNeverCarryLikeWildcardsOrEscapes` como guardia de esa
+  propiedad. El tamaño del cuerpo JSON ya estaba acotado (S-23) y nginx lo refuerza con `2m`.
+
+### Mejorado
+
+- **Clasificación** (B-97): el podio y cada fila llevan el tinte de su rango (o del equipo y la
+  administración), como el directorio y el perfil; el título de la fila es la placa compacta en
+  vez de texto suelto; «Mi puesto» traduce el título y el siguiente peldaño y enlaza a «Ver quién
+  tiene este rango» en el directorio. Hasta ahora los títulos de esta página se mostraban en el
+  idioma del servidor aunque la interfaz estuviera en inglés.
+
 ## [2.163.0] — 2026-10-25
 
 ### Seguridad
