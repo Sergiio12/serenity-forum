@@ -149,9 +149,14 @@ export class ProfileWallComponent implements OnChanges {
   }
 
   async remove(post: ProfilePost): Promise<void> {
+    const viewer = this.auth.user()?.username;
+    // The owner taking down somebody else's words (S-95) is told whose they are.
+    const someoneElses = post.author.username !== viewer && this.username() === viewer;
     const ok = await this.confirm.confirm({
       title: this.i18n.t('Eliminar publicación del muro'),
-      message: this.i18n.t('La publicación desaparecerá del perfil y no se puede recuperar.'),
+      message: someoneElses
+        ? this.i18n.t('La escribió {name} en tu muro. Desaparecerá de tu perfil y no se puede recuperar.', { name: post.author.username })
+        : this.i18n.t('La publicación desaparecerá del perfil y no se puede recuperar.'),
       confirmLabel: this.i18n.t('Eliminar'),
       danger: true,
     });

@@ -428,7 +428,7 @@ describe('ProfileComponent', () => {
     expect(block.querySelector('.show-all')!.textContent!.trim()).toBe('2');
   });
 
-  it('el dueño del muro puede eliminar lo que otros le escriben pero no editarlo; «Me gusta» va a la derecha junto a «Comentar» (S-95, U-82)', () => {
+  it('el dueño del muro puede eliminar lo que otros le escriben pero no editarlo; «Me gusta» va a la derecha junto a «Comentar» (S-95, U-82)', async () => {
     // nube_tinta looks at their own wall; the post was written by apuntes_y_cafe.
     TestBed.inject(AuthStore).updateUser({ username: 'nube_tinta', role: 'MEMBER' } as SelfUser);
     create();
@@ -444,6 +444,11 @@ describe('ProfileComponent', () => {
     const labels = (zone: HTMLElement) => Array.from(zone.querySelectorAll('button')).map((b) => b.textContent!.trim());
     expect(labels(left)).toEqual(['Eliminar', 'Denunciar']);
     expect(labels(right)).toEqual(['Me gusta', 'Comentar']);
+
+    // Taking down somebody else's words names their author in the confirmation.
+    await wall().remove(post);
+    expect(confirmPrompts.at(-1)!.message).toContain('La escribió apuntes_y_cafe en tu muro');
+    http.expectOne('/api/profile-posts/1').flush(null, { status: 204, statusText: 'No Content' });
 
     // Somebody else's wall: only your own words can be removed.
     TestBed.inject(AuthStore).updateUser({ username: 'paso_a_paso', role: 'MEMBER' } as SelfUser);

@@ -2274,5 +2274,6 @@
   "El equipo de moderación": "The moderation team",
   "El equipo la tiene en su cola; te avisaremos con la decisión.": "The team has it in its queue; we will let you know the decision.",
   "Retirar el me gusta": "Remove like",
-  "Otras reacciones": "Other reactions"
+  "Otras reacciones": "Other reactions",
+  "La escribió {name} en tu muro. Desaparecerá de tu perfil y no se puede recuperar.": "{name} wrote it on your wall. It will disappear from your profile and cannot be recovered."
 }

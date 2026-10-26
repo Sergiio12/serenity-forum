@@ -1719,6 +1719,29 @@ línea → `\n`, sin `\r`) y plegado a 75 octetos respetando UTF-8, tope de 500 
 |---|---|---|---|
 | S-97 | BAJO | **Los dispositivos push retirados no se olvidaban y registrarlos no tenía presupuesto.** El techo de 8 por cuenta (S-76) retiraba el más antiguo con borrado lógico, y la revocación hacía lo mismo: cada fila (endpoint del navegador, claves) seguía en `push_subscriptions` y `push_subscriptions_aud` para siempre. Un cliente con guion podía dejar un rastro sin límite de filas con un endpoint inventado por llamada, y una persona que desinstala y reinstala acumulaba identificadores de navegador que nadie volverá a leer (minimización). | corregido: `PostingRateGuard.checkPushSubscription` (20/h por cuenta, `429` con `Retry-After`); `NotificationMaintenance.pruneRetiredDevicesAt` borra a las 04:20 las filas retiradas o revocadas hace más de 30 días con sus revisiones, en SQL nativo como el resto de retenciones. `WebPushFlowTest` +1 (vigésimo primer registro → 429) y ampliación (la fila retirada desaparece con su historial; las vivas quedan; segundo paso en vacío) |
 
+## Centésima cuarta pasada (2026-10-26, v2.191.1): exportación, baja de cuenta y búsqueda
+
+Revisión de `export/*`, `user/AccountErasureService` + `PersonalDataEraser` y `search/*`: qué sale
+en «Mis datos», qué queda tras la baja y qué puede aflorar por el buscador.
+
+**Revisado sin hallazgo.** Exportación: `@StepUp`, 3 al día, `no-store`, `data_exported` en el
+rastro y aviso `SECURITY` al titular; solo texto propio (mensajes privados, apelaciones y denuncias
+sin lo ajeno), seguidos sí y seguidores no, direcciones de acceso y endpoints push fuera (ADR 0013).
+Baja: las 24 tablas con clave a `users` se cotejaron una a una contra `eraseAllOf`; lo personal
+(ánimo, push, resumen por correo, marcadores, seguimientos, seguidos/seguidores, ignorados, avisos,
+trofeos, visitas, direcciones, preferencias, permisos, llaves de acceso, señales de apoyo, avatar
+y textos del perfil, segundo factor) se borra con sus `_aud`; lo que queda es contenido bajo el
+nombre reservado y expediente de moderación (ADR 0018), y el cambio de correo no deja filas
+(ADR 0046). Reacciones, gracias, votos y «me gusta» de la cuenta siguen contándose (B-23): muestran
+el mismo nombre que ya firma sus mensajes, sin dato nuevo. Búsqueda: el índice guarda términos y
+la consulta se une a las tablas vivas con `deleted`, `quarantined` y `awaiting_review`; un hilo
+retenido solo contiene su apertura en cuarentena porque `reply` rehúsa hasta el veredicto, y la
+edición de una apertura con palabra retenida se rechaza en lugar de retenerse.
+
+Endurecimiento sin hallazgo: la consulta de mensajes añade `t.awaiting_review = FALSE` (hoy
+redundante por el invariante anterior; evita que una vía futura aflore un mensaje de un hilo que la
+comunidad aún no puede leer).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

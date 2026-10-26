@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.191.1] — 2026-10-26
+
+### Seguridad
+
+- Centésima cuarta pasada: exportación de datos, baja de cuenta (24 tablas cotejadas) y buscador
+  revisados sin hallazgos; la búsqueda de mensajes excluye además, por defensa en profundidad, los
+  hilos pendientes de revisión.
+
+### Interfaz
+
+- Al retirar del propio muro una publicación ajena (S-95), la confirmación dice quién la escribió.
+
 ## [2.191.0] — 2026-10-26
 
 ### Seguridad

@@ -84,7 +84,12 @@ public class SearchIndexQuery {
                 .append("SELECT s.post_id AS doc_id, SUM(s.weight) AS score FROM search_post_terms s ")
                 .append("JOIN posts p ON p.id = s.post_id JOIN forum_threads t ON t.id = p.thread_id WHERE ")
                 .append(termPredicate(terms))
-                .append(" AND p.deleted = FALSE AND p.quarantined = FALSE AND t.deleted = FALSE");
+                // A thread awaiting review holds only its quarantined opening (replies
+                // are refused until the verdict), so the thread flag is redundant today;
+                // it stays so that a future path cannot surface a message of a thread
+                // the community is not meant to see yet.
+                .append(" AND p.deleted = FALSE AND p.quarantined = FALSE AND t.deleted = FALSE")
+                .append(" AND t.awaiting_review = FALSE");
         appendScope(sql, scope, "t.category_id", "p.created_at", "p.author_id");
         sql.append(" GROUP BY s.post_id").append(havingEveryTerm(terms))
                 .append(") x JOIN posts p ON p.id = x.doc_id ORDER BY ");
