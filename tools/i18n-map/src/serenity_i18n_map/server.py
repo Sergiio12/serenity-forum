@@ -34,6 +34,8 @@ MESSAGE_CALLS: dict[str, int] = {
     "new ForbiddenException": 0,
     "new NotFoundException": 0,
     "new RateLimitedException": 0,
+    "new FloodingException": 0,
+    "guard": 2,
     "new MailUnavailableException": 0,
     "new BadCredentialsException": 0,
     "NotFoundException.of": 0,

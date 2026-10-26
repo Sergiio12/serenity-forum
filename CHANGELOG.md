@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.183.0] — 2026-10-26
+
+### Seguridad
+
+- **Presupuesto para la subida de avatar** (S-86, BAJO): 12 por cuenta y hora, contadas antes de
+  decodificar la imagen; al pasarse, `429` con `Retry-After`. El resto de la cadena (cabecera
+  real, techo de píxeles antes de decodificar, recodificación a JPEG sin metadatos, clave
+  aleatoria, entrega con tipo fijo y `nosniff`) se revisó sin hallazgos.
+
+### Internacionalización
+
+- Los mensajes de los presupuestos por hora (hilos, respuestas, muro, mensajes, reportes,
+  reacciones, avatar) y el de la exportación diaria se traducen al inglés como cualquier otro
+  error; el escáner del servidor reconoce ahora `guard(…)` y `new FloodingException(…)`.
+
 ## [2.182.0] — 2026-10-26
 
 ### Seguridad

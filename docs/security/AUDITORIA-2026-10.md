@@ -1551,6 +1551,26 @@ Spring MVC ya aceptados (XsltView y fragmentos SSE; no aplican, sin corrección 
 |---|---|---|---|
 | S-85 | BAJO | **`npm audit` había vuelto a acumular avisos en la cadena de compilación** (6: `body-parser` 2.3.0 alto —DoS por bytes de cola en un cuerpo comprimido, llega por `webpack-dev-server` → `express`—, `vite` 8.3.0 alto —`launch-editor` y `server.fs` del servidor de desarrollo—, `fast-uri`, `serialize-javascript`, `qs`). Ninguno se empaqueta ni corre en producción, pero el umbral `high` de `.deps-audit.json` habría hecho fallar `make deps-check` (y con él `make check`) en cuanto se ejecutara. | corregido: `npm audit fix` (sin `--force`: `body-parser` 2.4.0, `fast-uri` 3.1.9, `serialize-javascript` 7.1.4, `qs` 6.16.1) y un `overrides` de `vite` 8.3.5 en `package.json` porque `@angular/build` 22.2.4 lo fija en 8.3.0 exacto; `ng serve` arranca y sirve la aplicación con la versión forzada (comprobado). `npm audit` → 0 avisos en `apps/web-angular` y en `tools/ui-audit`; `make deps-check` ✔. La excepción de `braces` (GHSA-vfj7-8cjw-p6xm) ya no aparecía en el informe y se poda de la política, que queda sin excepciones npm |
 
+## Nonagésima cuarta pasada (2026-10-26, v2.183.0): el avatar, de la subida a la entrega
+
+Revisión de `AvatarStorageService` y `AvatarController` siguiendo el fichero desde el
+navegador hasta el `<img>` de otro miembro.
+
+**Revisado sin hallazgo.** Ni el `Content-Type` ni el nombre del fichero se creen: `ImageIO`
+lee la cabecera real, el formato se compara con una lista cerrada (PNG, JPEG, GIF), el número
+de píxeles se comprueba **antes** de decodificar (4.194.304) y el tamaño antes de leer
+(1 MiB, más el techo multipart de 2 MiB); la imagen se vuelve a codificar como JPEG RGB sobre
+blanco —fuera EXIF, perfiles, animación, canales alfa y cualquier carga oculta— bajo una clave
+aleatoria en un directorio fuera del classpath; el fichero anterior se borra y, si la escritura
+en base de datos falla, el nuevo también. La entrega (`GET /members/{u}/avatar`) fija
+`image/jpeg`, `Content-Length` y una caché pública de 5 minutos con revalidación; `nosniff`
+viene del filtro de cabeceras; sin avatar o sobre una lápida responde `404` sin distinguir.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-86 | BAJO | **La subida de avatar no tenía presupuesto.** Era la única escritura autenticada que gasta CPU antes de validar nada (decodificar hasta el techo de píxeles y recomprimir) y deja un fichero, y se podía repetir sin límite desde una sesión. | corregido: `PostingRateGuard.checkAvatar` —12 por cuenta y hora, contadas antes de tocar la imagen— con `429` y `Retry-After`. `AvatarFlowTest` (+1: 12 pasan, la 13.ª no, otra cuenta sí) |
+| — | i18n | Los mensajes de los presupuestos (`PostingRateGuard`, exportación) no estaban en el diccionario del servidor: un cliente en inglés recibía el `429` en castellano. El escáner `serenity_i18n_map server-check` no veía `guard(…)` ni `new FloodingException(…)`. | corregido: 8 claves nuevas (492), el escáner reconoce ambas llamadas y su prueba lo cubre; `AvatarFlowTest` comprueba el `429` traducido con `Accept-Language: en` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

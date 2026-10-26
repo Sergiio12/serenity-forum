@@ -54,6 +54,11 @@ public class FollowService {
         throw new BadRequestException(reason);
     }
 
+    void flood(String account) {
+        guard("thread|" + account, 5, "Has abierto demasiados hilos. Espera un poco.");
+        throw new FloodingException("Ya has descargado tus datos hoy.", retryAfter);
+    }
+
     public record Request(
             @NotBlank(message = "el nombre no puede estar vacío")
             @Size(max = 20, message = Rules.TOO_LONG) String name,
@@ -133,6 +138,8 @@ EXPECTED_KEYS = {
     "El parámetro '{0}' no tiene el tipo {1}.",
     "{0} no encontrada: {1}",
     "{0} no encontrado: {1}",
+    "Has abierto demasiados hilos. Espera un poco.",
+    "Ya has descargado tus datos hoy.",
 }
 
 
@@ -201,7 +208,7 @@ class ServerCliTest(unittest.TestCase):
         code, out = self.run_cli("--api", str(make_api()), "server-check")
         self.assertEqual(code, 1)
         self.assertIn("FollowService.java:29: texto concatenado con una variable", out)
-        self.assertIn("13 claves", out)
+        self.assertIn("15 claves", out)
         self.assertIn("2 paso(s) de variable", out)
         self.assertIn("1 hallazgo(s)", out)
 

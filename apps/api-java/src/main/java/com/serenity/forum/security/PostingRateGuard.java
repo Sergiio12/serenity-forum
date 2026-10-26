@@ -25,6 +25,8 @@ public class PostingRateGuard {
     }
 
     private static final Duration HOUR = Duration.ofHours(1);
+    /** Avatar uploads per account and hour: each one decodes an image and writes a file (S-86). */
+    static final int AVATARS_PER_HOUR = 12;
 
     private final RateLimiter limiter;
     private final AppProperties.Posting limits;
@@ -72,6 +74,16 @@ public class PostingRateGuard {
     public void checkSocial(String account) {
         guard("social|" + account, limits.socialActionsPerHour(),
                 "Demasiadas reacciones o seguimientos en la última hora. Inténtalo más tarde.");
+    }
+
+    /**
+     * Avatar uploads are the one write that costs CPU before anything is
+     * checked (decoding up to the pixel cap) and leaves a file behind. Nobody
+     * changes their picture twelve times an hour; a script would.
+     */
+    public void checkAvatar(String account) {
+        guard("avatar|" + account, AVATARS_PER_HOUR,
+                "Has cambiado el avatar demasiadas veces seguidas. Inténtalo más tarde.");
     }
 
     private void guard(String bucket, int threshold, String message) {
