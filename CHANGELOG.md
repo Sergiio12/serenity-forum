@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.186.1] — 2026-10-26
+
+### Seguridad
+
+- Nonagésima octava pasada: calendario comunitario (`/api/events`, `.ics`) y recursos por categoría
+  revisados sin hallazgo (escrituras solo del equipo, borrado blando oculto en toda consulta,
+  enlaces solo `http(s)` y `.ics` sin inyección de propiedades).
+
+### Interfaz
+
+- Cerrar una encuesta muestra el motivo que da la API cuando se rehúsa (hilo ya no visible, sin
+  permiso), en vez del aviso genérico; el voto ya lo hacía.
+
+### Mantenimiento
+
+- Se retira del repositorio la captura de trabajo `.tmp-card.png` que se coló en una versión anterior.
+
 ## [2.186.0] — 2026-10-26
 
 ### Seguridad

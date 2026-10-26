@@ -1615,6 +1615,25 @@ o equipo, con asiento en el diario cuando es el equipo).
 |---|---|---|---|
 | S-89 | BAJO | **La encuesta no seguía la visibilidad de su hilo.** Un hilo cuya apertura espera en la cuarentena «no existe» para nadie salvo su autor y el equipo (`GET /threads/{id}` → `404`), pero `POST /threads/{id}/poll/vote` con un id adivinado lo alcanzaba: dejaba votar en contenido aún no publicado y devolvía pregunta, opciones y recuento. El borrado sí se comprobaba, aunque también para el equipo, que en la página sí lo ve. | corregido: `requireVisible` en voto y cierre con la misma regla que la página del hilo (borrado → `404` salvo equipo; en cuarentena → `404` salvo autor y equipo). `PollFlowTest` +1 (otra persona `404` en voto y cierre; la autora vota; el equipo ve el recuento) |
 
+## Nonagésima octava pasada (2026-10-26, v2.186.1): calendario y recursos
+
+Revisión de `event/*` (`/api/events`: lista por mes, ficha, `.ics`, alta/edición/baja) y de
+`resource/*` (`/api/categories/{slug}/resources`), las dos superficies públicas de lectura con
+escritura reservada al equipo.
+
+**Revisado sin hallazgo.** Las escrituras exigen `isStaff()` en el servicio (`requireStaff`), así que
+la apertura anónima de `/api/events/**` en `PublicRoutes` solo alcanza las lecturas; el borrado es
+blando y `@SQLRestriction("deleted = false")` lo esconde en toda consulta (la ficha de un evento
+borrado es `404` también por referencia directa); las fechas se validan (fin posterior al inicio,
+ventana −1 día … +12 meses, tope de 500) y la lista pasa por `Pagination.limited`; el enlace de
+reunión y el enlace externo del recurso aceptan solo `http(s)://` con anfitrión y la SPA los pinta
+con `target="_blank" rel="noopener noreferrer"`, nunca los descarga el servidor (sin SSRF). El
+`.ics` escapa `\ ; ,` y los saltos de línea (CR eliminado, LF → `\n`), pliega a 75 octetos y no
+puede inyectar propiedades ajenas desde título, lugar o descripción; sale con `ETag` débil y
+`Vary: Accept-Language` como el resto de lecturas públicas.
+
+Sin tabla de hallazgos: no se abre identificador nuevo.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
