@@ -60,6 +60,9 @@ class PasswordResetFlowTest extends BaseIntegrationTest {
         confirm(token, username + "ABC123def").andExpect(status().isBadRequest());
         confirm(token, "NuevaClave2026").andExpect(status().isNoContent());
 
+        // The receipt (S-75): a second message says the password was reset.
+        assertThat(awaitMail(address, 2).get(1).subject()).startsWith("Contraseña restablecida en");
+
         // Old sessions are dead, the old password is gone, the new one works.
         getAs("/api/auth/me", session).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)

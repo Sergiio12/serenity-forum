@@ -30,8 +30,8 @@ public class AccountSecurityMailer {
 
     /** What happened; each value is one subject and one explanation. */
     public enum Event {
-        PASSWORD_CHANGED, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED, PASSKEY_REMOVED,
-        NEW_SIGN_IN, DATA_EXPORTED
+        PASSWORD_CHANGED, PASSWORD_RESET, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED,
+        PASSKEY_REMOVED, NEW_SIGN_IN, DATA_EXPORTED
     }
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityMailer.class);
@@ -85,6 +85,7 @@ public class AccountSecurityMailer {
     private String subject(Event event, Locale locale, String siteName) {
         return switch (event) {
             case PASSWORD_CHANGED -> messages.translate("Contraseña cambiada en {0}", locale, siteName);
+            case PASSWORD_RESET -> messages.translate("Contraseña restablecida en {0}", locale, siteName);
             case TOTP_ENABLED -> messages.translate("Verificación en dos pasos activada en {0}", locale, siteName);
             case TOTP_DISABLED -> messages.translate("Verificación en dos pasos desactivada en {0}", locale,
                     siteName);
@@ -100,6 +101,9 @@ public class AccountSecurityMailer {
         return switch (event) {
             case PASSWORD_CHANGED -> messages.translate("La contraseña de tu cuenta en {0} acaba de cambiarse "
                     + "desde una sesión abierta y las demás sesiones se han cerrado.", locale, siteName);
+            case PASSWORD_RESET -> messages.translate("La contraseña de tu cuenta en {0} acaba de restablecerse "
+                    + "con el enlace que enviamos por correo y las sesiones abiertas se han cerrado.", locale,
+                    siteName);
             case TOTP_ENABLED -> messages.translate("La verificación en dos pasos de tu cuenta en {0} acaba de "
                     + "activarse: a partir de ahora entrar pide también el código de la aplicación.", locale,
                     siteName);

@@ -85,6 +85,9 @@
   @if (display; as d) {
     <div class="pop-stats">
       <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>{{ 'Mensajes' | t }}</span></div>
+      @if (threadCount !== null) {
+        <div class="pop-stat"><strong>{{ threadCount }}</strong><span>{{ 'Hilos' | t }}</span></div>
+      }
       <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>{{ 'Reacciones' | t }}</span></div>
       <div class="pop-stat"><strong>{{ followersCount }}</strong><span>{{ 'Seguidores' | t }}</span></div>
       <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>{{ 'Puntos' | t }}</span></div>

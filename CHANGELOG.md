@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.172.0] — 2026-10-26
+
+### Seguridad
+
+- **El restablecimiento de contraseña por correo deja recibo** (S-75, MEDIO). Al confirmar el
+  enlace, el foro ya cerraba las sesiones y auditaba `password_reset`, pero no avisaba al dueño:
+  quien tuviera acceso pasajero al buzón podía cambiar la contraseña y borrar los correos sin
+  dejar rastro visible. Ahora llega «Contraseña restablecida en …» (sin enlaces, nunca un
+  oráculo: los intentos fallidos no envían nada), como el resto de cambios de credencial.
+- **Techo de ocho dispositivos push por cuenta** (S-76, MEDIO). Cada notificación es una
+  petición HTTPS por dispositivo registrado; sin límite, una cuenta podía apuntar miles de
+  «endpoints» a un host ajeno y usar el foro como origen de la inundación. Al registrar el
+  noveno dispositivo se retira el más antiguo (los navegadores rotan endpoints; los nuevos son
+  los vivos). Las llaves de acceso ya tenían techo (5).
+
+### Interfaz
+
+- La tarjeta de miembro muestra también los **hilos abiertos** junto a mensajes, reacciones,
+  seguidores y puntos; las cinco cifras caben sin recortar etiquetas.
+
 ## [2.171.0] — 2026-10-26
 
 ### Seguridad

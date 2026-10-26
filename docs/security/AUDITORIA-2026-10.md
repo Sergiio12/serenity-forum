@@ -1362,6 +1362,31 @@ nada).
 | S-74 | ALTO | **Alta y baja del segundo factor sin prueba reciente.** `2fa/setup` y `2fa/enable` solo pedían la sesión y el código del secreto recién generado (que genera el propio atacante); `passkeys/options` y `POST passkeys`, solo la sesión. Con un token robado se podía inscribir un autenticador ajeno (el dueño queda fuera en el siguiente acceso, hasta que un administrador reinicie el factor) o añadir una llave que sobrevive al cambio de contraseña. El correo de aviso (`TOTP_ENABLED`) avisaba a posteriori; no impedía nada. | corregido: `@StepUp` en las cinco rutas; `DELETE passkeys/{id}`, `change-password` y la baja de cuenta ya llevan la contraseña en cada llamada (prueba más fuerte, sin duplicar diálogo). `StepUpFlowTest.secondFactorChangesNeedARecentProofToo`; `make postgres-smoke` 11/11 con la historia de seguridad intacta |
 | — | BAJO | `tokenVersion` se incrementaba con «leer, sumar, escribir» sin bloqueo en cuatro rutas de revocación. Dos revocaciones simultáneas desde dos dispositivos (cambio de contraseña + «cerrar las demás») leían el mismo valor y la sesión nueva de la primera quedaba viva para la segunda. Sin vector para un atacante (ambas rutas exigen prueba), pero es el mismo defecto de S-71. | corregido: `findByUsernameForUpdate` en `changePassword`, `revokeSessions`, `revokeOtherSessions` y `PasswordResetService.confirm` (ADR 0045) |
 
+## Octogésima tercera pasada (2026-10-26, v2.172.0): ¿qué cambios en la cuenta pasan sin aviso, y qué puede hacer una cuenta con los dispositivos que registra?
+
+Pregunta doble. Primera: tras S-74, cada cambio de credencial o factor debería dejar un recibo
+al dueño (correo y, cuando procede, aviso de seguridad en la bandeja). Se inventariaron todos
+los emisores de `AccountSecurityMailer.tell` y de avisos `NotificationType.SECURITY`. Segunda:
+los recursos que una cuenta registra sin techo (llaves, dispositivos push, sesiones) y qué
+coste externo producen.
+
+| Cambio | Correo | Aviso en bandeja |
+|---|---|---|
+| Cambio de contraseña (con la actual) | `PASSWORD_CHANGED` | — |
+| **Restablecimiento por enlace de correo** | **ninguno** → S-75 | — |
+| TOTP activado / desactivado | `TOTP_ENABLED` / `TOTP_DISABLED` | — |
+| Llave añadida / retirada | `PASSKEY_ADDED` / `PASSKEY_REMOVED` | — |
+| Reinicio del segundo factor por un administrador | propio de `SecondFactorRecoveryService` | SECURITY |
+| Acceso desde una dirección nueva | `NEW_SIGN_IN` | SECURITY |
+| Exportación de datos | `DATA_EXPORTED` | SECURITY |
+| Solicitud de baja | `DELETION_REQUESTED` | — |
+| Cerrar las demás sesiones / todas | — (acción del dueño con prueba reciente) | — |
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-75 | MEDIO | **El restablecimiento por correo no dejaba recibo.** `PasswordResetService.confirm` auditaba `password_reset` y cerraba las sesiones, pero no avisaba al dueño. Quien tuviera acceso pasajero al buzón (un portátil compartido, un reenvío olvidado) podía pedir el enlace, cambiar la contraseña y borrar los dos correos; el dueño solo lo notaba al no poder entrar, sin saber cuándo ni por qué. El resto de cambios de credencial ya avisaba. | corregido: `AccountSecurityMailer.Event.PASSWORD_RESET` («Contraseña restablecida en …», sin enlace alguno, nunca un oráculo: los intentos fallidos no envían nada). `PasswordResetFlowTest` exige el segundo correo |
+| S-76 | MEDIO | **Dispositivos push sin techo por cuenta.** `PUT /api/notifications/push/subscription` admitía endpoints HTTPS públicos ilimitados por miembro y cada notificación se convierte en una petición HTTPS por fila (`PushDeliveryService.deliver`). Una cuenta podía registrar miles de «dispositivos» apuntando a un host ajeno y provocar que el foro lo inundara con cada mención que ella misma se procura desde otra cuenta (amplificación con el servidor como origen), además de crecer sin límite en `push_subscription`. Las llaves ya tenían techo (`PasskeyService.MAX_PER_USER = 5`) y las sesiones son JWT sin estado. | corregido: `PushSubscriptionService.MAX_PER_USER = 8`; al entrar el noveno se retira el más antiguo (borrado lógico, rastro intacto). `WebPushFlowTest.anAccountKeepsAtMostEightDevicesAndTheOldestGivesWay` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

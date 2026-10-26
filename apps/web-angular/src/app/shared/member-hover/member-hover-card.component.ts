@@ -129,6 +129,11 @@ export class MemberHoverCardComponent {
     return this.auth.isAuthenticated() && this.auth.user()?.username !== this.state.username;
   }
 
+  /** Threads the member opened, once the profile arrived (null while the card only knows the summary). */
+  get threadCount(): number | null {
+    return this.state.profile?.threadCount ?? null;
+  }
+
   get followersCount(): number {
     return this.state.profile?.followersCount ?? 0;
   }

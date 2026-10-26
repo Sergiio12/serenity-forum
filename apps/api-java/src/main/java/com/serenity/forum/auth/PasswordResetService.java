@@ -46,6 +46,7 @@ public class PasswordResetService {
 
     private final OutboundMail mail;
     private final SessionRevoker sessions;
+    private final AccountSecurityMailer securityMail;
     private final MailTokenService tokens;
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -67,9 +68,10 @@ public class PasswordResetService {
     public PasswordResetService(OutboundMail mail, MailTokenService tokens, UserRepository users,
             PasswordEncoder passwordEncoder, SettingsService settings, SiteConfigService site,
             ServerMessages messages, AuditService audit, RateLimiter limiter, EmailVerificationService verification,
-            SessionRevoker sessions,
+            SessionRevoker sessions, AccountSecurityMailer securityMail,
             @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
         this.sessions = sessions;
+        this.securityMail = securityMail;
         this.mail = mail;
         this.tokens = tokens;
         this.users = users;
@@ -146,6 +148,10 @@ public class PasswordResetService {
         users.save(user);
         audit.record(user.getUsername(), "password_reset",
                 "Contraseña restablecida desde el enlace del correo; todas las sesiones quedaron invalidadas.");
+        // The receipt (S-75): the link reached this mailbox, but whoever used
+        // it may not be its owner. A second message leaves a trace the owner
+        // reads later, the same way a change from inside a session does.
+        securityMail.tell(user, AccountSecurityMailer.Event.PASSWORD_RESET, null);
     }
 
     private OutboundMessage compose(ForumUser user) {
