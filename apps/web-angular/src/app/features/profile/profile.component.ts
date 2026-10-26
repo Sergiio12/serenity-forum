@@ -10,9 +10,10 @@ import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
-import { MemberCard, RelatedAccount, Warning } from '../../core/models/api.models';
+import { ladderProgress, titleStep } from '../../core/member-titles';
 import {
-  Isolation, LogEntry, MemberProfile } from '../../core/models/api.models';
+  Isolation, LogEntry, MemberCard, MemberProfile, RecentPost, RecentThread, RelatedAccount, Warning,
+} from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -21,15 +22,20 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
-import { shortDate, xenDate } from './profile-format';
+import { clockTime, dayLabel, shortDate, xenDate } from './profile-format';
+import { PagedHistory } from './profile-history';
+import { ProfileAboutComponent } from './profile-about.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { problemMessage } from '../../core/problem-detail';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: tk('Silenciar 1 hora'), short: '1 h' },
@@ -49,9 +55,10 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
-    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, WarnDialogComponent,
-    StaffNotesComponent, ProfileWallComponent],
+  imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+    LoadErrorComponent,
+    MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
+    ProfileAboutComponent, StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss', './profile-moderation.scss'],
@@ -73,11 +80,24 @@ export class ProfileComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly profile = signal<MemberProfile | null>(null);
+  /** Where the member stands on the title ladder and what the next step costs. */
+  readonly ladder = computed(() => ladderProgress(this.profile()?.member.trophyPoints ?? 0));
+  /** The directory filter listing the member's peers: the team, or the step of the ladder. */
+  readonly rankFilter = computed(() => {
+    const member = this.profile()?.member;
+    return member?.staff ? 'team' : titleStep(member?.title).slug;
+  });
   readonly notFound = signal(false);
+  /** The profile did not arrive for a reason other than «no such member». */
+  readonly failed = signal(false);
+  private lastUsername = '';
   readonly isOwnProfile = signal(false);
 
   readonly tab = signal<ProfileTab>('muro');
   readonly activityFilter = signal<'hilos' | 'mensajes'>('hilos');
+  /** Full history behind the five-item previews of the «Mensajes» tab (B-111). */
+  readonly threadHistory = new PagedHistory<RecentThread>();
+  readonly postHistory = new PagedHistory<RecentPost>();
 
   // ---- Sidebar social previews (avatar grids) ----
   readonly followersPreview = signal<MemberCard[]>([]);
@@ -142,6 +162,7 @@ export class ProfileComponent implements OnInit {
   /** Dates in the forum tone, shared with the wall (`profile-format.ts`). */
   protected readonly shortDate = (iso: string) => shortDate(iso, this.i18n.t.bind(this.i18n));
   protected readonly xenDate = (iso: string) => xenDate(iso, this.i18n.t.bind(this.i18n), this.i18n.locale());
+  protected readonly clockTime = (iso: string) => clockTime(iso, this.i18n.locale());
 
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
@@ -201,6 +222,44 @@ export class ProfileComponent implements OnInit {
     this.modMenuOpen.update((open) => !open);
     if (this.modMenuOpen() && this.history().length === 0) {
       this.loadHistory();
+    }
+  }
+
+  /** Whether the timeline can still grow (threads or messages beyond what is on screen). */
+  activityHasMore(): boolean {
+    const current = this.profile();
+    return !!current && (this.threadHistory.hasMore(current.recentThreads, current.threadCount)
+      || this.postHistory.hasMore(current.recentPosts, current.member.postCount));
+  }
+
+  activityLoading(): boolean {
+    return this.threadHistory.loading() || this.postHistory.loading();
+  }
+
+  /** The timeline mixes both histories, so it pages both at once. */
+  loadMoreActivity(): void {
+    const current = this.profile();
+    if (!current) {
+      return;
+    }
+    if (this.threadHistory.hasMore(current.recentThreads, current.threadCount)) {
+      this.loadMoreHistory('hilos');
+    }
+    if (this.postHistory.hasMore(current.recentPosts, current.member.postCount)) {
+      this.loadMoreHistory('mensajes');
+    }
+  }
+
+  /** Next page of threads or messages of the member on screen. */
+  loadMoreHistory(kind: 'hilos' | 'mensajes'): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    if (kind === 'hilos') {
+      this.threadHistory.load((page, size) => this.api.memberThreads(username, page, size));
+    } else {
+      this.postHistory.load((page, size) => this.api.memberPosts(username, page, size));
     }
   }
 
@@ -295,6 +354,7 @@ export class ProfileComponent implements OnInit {
     this.moderationApi.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
       next: () => {
         this.isolateTarget.set('');
+        this.toast.success(this.i18n.t('{name} ya no puede interactuar con {target}.', { name: username, target }));
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo crear el aislamiento.')),
@@ -394,9 +454,10 @@ export class ProfileComponent implements OnInit {
     const request = wasFollowing ? this.api.unfollowUser(username) : this.api.followUser(username);
     request.subscribe({
       next: () => undefined,
-      error: () => {
+      error: (error) => {
         this.profile.set(previous);
-        this.toast.error(this.i18n.t('No se pudo actualizar el seguimiento.'));
+        // The API says why when it refuses (the member turned you away, S-88).
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo actualizar el seguimiento.')));
       },
     });
   }
@@ -476,6 +537,8 @@ export class ProfileComponent implements OnInit {
   readonly warnings = signal<Warning[]>([]);
   readonly warningsOpen = signal(false);
   readonly warnDialogOpen = signal(false);
+  /** A warning is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly warnSending = signal(false);
   toggleWarnings(): void {
     const username = this.profile()?.member.username;
     if (!username) {
@@ -504,18 +567,23 @@ export class ProfileComponent implements OnInit {
       return;
     }
     const username = this.profile()?.member.username;
-    if (!username) {
+    if (!username || this.warnSending()) {
       return;
     }
+    this.warnSending.set(true);
     this.moderationApi.warnUser(username, warning.reason, warning.points).subscribe({
       next: () => {
+        this.warnSending.set(false);
         this.warnDialogOpen.set(false);
         this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: username }));
         if (this.warningsOpen()) {
           this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
         }
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo enviar el aviso.')),
+      error: () => {
+        this.warnSending.set(false);
+        this.toast.error(this.i18n.t('No se pudo enviar el aviso.'));
+      },
     });
   }
 
@@ -535,6 +603,7 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.liftIsolation(username, target).subscribe({
       next: () => {
+        this.toast.success(this.i18n.t('Aislamiento retirado.'));
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
@@ -555,8 +624,12 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.moderationApi.muteUser(username, this.muteHours(), this.staffReason().trim()).subscribe({
-      next: () => this.afterStaffAction(),
+    const hours = this.muteHours();
+    this.moderationApi.muteUser(username, hours, this.staffReason().trim()).subscribe({
+      next: () => {
+        this.toast.success(this.i18n.t('{name} silenciado: {duration}.', { name: username, duration: this.muteLabel(hours) }));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo silenciar al miembro.')),
     });
   }
@@ -576,7 +649,10 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.moderationApi.unmuteUser(username).subscribe({
-      next: () => this.afterStaffAction(),
+      next: () => {
+        this.toast.success(this.i18n.t('Silencio levantado.'));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar el silencio.')),
     });
   }
@@ -624,7 +700,10 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.moderationApi.unbanUser(username).subscribe({
-      next: () => this.afterStaffAction(),
+      next: () => {
+        this.toast.success(this.i18n.t('Suspensión levantada.'));
+        this.afterStaffAction();
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar la suspensión.')),
     });
   }
@@ -649,6 +728,11 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  /** «1 h», «24 h», «7 d»… as the chips say it; the raw hours otherwise. */
+  private muteLabel(hours: number): string {
+    return MUTE_OPTIONS.find((option) => option.hours === hours)?.short ?? `${hours} h`;
+  }
+
   private afterStaffAction(): void {
     this.staffReason.set('');
     this.closeMenus();
@@ -659,7 +743,18 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  /** Repeats the load that failed (network, server). */
+  retry(): void {
+    if (this.lastUsername) {
+      this.reload(this.lastUsername);
+    }
+  }
+
   private reload(username: string): void {
+    this.lastUsername = username;
+    this.failed.set(false);
+    this.threadHistory.reset();
+    this.postHistory.reset();
     this.api.member(username).subscribe({
       next: (profile) => {
         this.profile.set(profile);
@@ -669,7 +764,16 @@ export class ProfileComponent implements OnInit {
           profile.bio ?? `${profile.member.username}, miembro de la comunidad Serenity.`,
           'profile');
       },
-      error: () => this.notFound.set(true),
+      error: (error) => {
+        const status = problemStatus(error);
+        if (status === 404 || status === 410) {
+          this.notFound.set(true);
+          this.title.setTitle(this.i18n.t('Miembro no encontrado') + ' — Serenity');
+          return;
+        }
+        this.failed.set(true);
+        this.toast.error(problemMessage(error, this.i18n.t('No pudimos cargar el perfil.')));
+      },
     });
     this.api.followers(username).subscribe({
       next: (list) => this.followersPreview.set(list.slice(0, 9)),
@@ -698,8 +802,9 @@ export class ProfileComponent implements OnInit {
     if (!current) {
       return [];
     }
+    // Grows with the pages loaded in «Publicaciones»: both tabs walk the same history (B-111).
     const feed = [
-      ...current.recentThreads.map((thread) => ({
+      ...this.threadHistory.shown(current.recentThreads).map((thread) => ({
         kind: 'thread' as const,
         id: thread.id,
         publicKey: thread.publicKey,
@@ -707,7 +812,7 @@ export class ProfileComponent implements OnInit {
         detail: thread.categoryName,
         when: thread.createdAt,
       })),
-      ...current.recentPosts.map((post) => ({
+      ...this.postHistory.shown(current.recentPosts).map((post) => ({
         kind: 'post' as const,
         id: post.threadId,
         publicKey: post.threadKey ?? undefined,
@@ -717,5 +822,22 @@ export class ProfileComponent implements OnInit {
       })),
     ];
     return feed.sort((left, right) => new Date(right.when).getTime() - new Date(left.when).getTime());
+  });
+
+  /** The same feed grouped under a heading per day («Hoy», «Ayer», «12 sep»), newest day first. */
+  readonly activityDays = computed(() => {
+    const t = this.i18n.t.bind(this.i18n);
+    const feed = this.activityFeed();
+    const days: { label: string; items: typeof feed }[] = [];
+    for (const item of feed) {
+      const label = dayLabel(item.when, t);
+      const last = days[days.length - 1];
+      if (last && last.label === label) {
+        last.items.push(item);
+      } else {
+        days.push({ label, items: [item] });
+      }
+    }
+    return days;
   });
 }

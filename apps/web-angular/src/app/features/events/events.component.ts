@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { ForumApi } from '../../core/forum-api.service';
 import { CommunityEvent, CommunityEventPayload } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -14,6 +15,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 interface CalendarMonth {
   year: number;
@@ -29,7 +31,7 @@ interface CalendarMonth {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective, IllustrationComponent],
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.scss',
@@ -38,6 +40,8 @@ export class EventsComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly i18n = inject(I18nService);
   private readonly feedback = inject(FeedbackService);
+  /** Tras retirar un evento el foco pasa al vecino de la lista, o al título del mes si no queda ninguno. */
+  private readonly rowFocus = new RowFocus('#calendar-month', inject(DOCUMENT));
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
@@ -81,6 +85,7 @@ export class EventsComponent implements OnInit {
       next: (page) => {
         this.events.set(page.items);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: () => {
         this.loading.set(false);
@@ -191,6 +196,7 @@ export class EventsComponent implements OnInit {
       next: () => {
         this.deleting.set(null);
         this.feedback.success(this.i18n.t('Evento retirado del calendario.'));
+        this.rowFocus.remember(this.events().map((item) => 'event-' + item.publicKey), 'event-' + event.publicKey);
         this.load();
       },
       error: () => {

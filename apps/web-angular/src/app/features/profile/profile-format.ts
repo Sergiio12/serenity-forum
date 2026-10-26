@@ -35,6 +35,27 @@ export function xenDate(iso: string, t: Translate = untranslated, locale = 'es-E
     : t('{day} {year} a las {time}', { day, year: date.getFullYear(), time });
 }
 
+/** Heading of a day in a timeline: "Hoy", "Ayer", "12 sep" or "12 sep 2019". */
+export function dayLabel(iso: string, t: Translate = untranslated): string {
+  const date = new Date(iso);
+  const today = new Date();
+  const dayOf = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  const diff = dayOf(today) - dayOf(date);
+  if (diff === 0) {
+    return t('Hoy');
+  }
+  if (diff === 1) {
+    return t('Ayer');
+  }
+  const day = date.getDate() + ' ' + t(MONTHS[date.getMonth()]);
+  return date.getFullYear() === today.getFullYear() ? day : t('{day} {year}', { day, year: date.getFullYear() });
+}
+
+/** Time of day alone ("20:15"), for rows already under a day heading. */
+export function clockTime(iso: string, locale = 'es-ES'): string {
+  return new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+}
+
 /** "A X le gusta esto." / "A X y Y les gusta esto." / "A X, Y y a 2 persona(s) más les gusta esto." */
 export function likeSummary(usernames: string[], total: number, t: Translate = untranslated): string {
   if (usernames.length === 0) {

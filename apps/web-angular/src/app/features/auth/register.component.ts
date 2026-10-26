@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,6 +14,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -22,7 +24,7 @@ import { IllustrationComponent } from '../../shared/illustration/illustration.co
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',
@@ -33,6 +35,7 @@ export class RegisterComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
+  private readonly document = inject(DOCUMENT);
 
   /**
    * Where the visitor was going when asked to sign in, if anywhere: a new
@@ -71,6 +74,8 @@ export class RegisterComponent {
   readonly acceptsRules = signal(false);
   /** The person's own declaration of being at least `minimumAge`; a required checkbox, never preticked. */
   readonly confirmsAge = signal(false);
+  /** Set when «Crear cuenta» was pressed without both consents: the error shows and the first box takes the focus. */
+  readonly consentMissing = signal(false);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
   /** The address we wrote to when the sign-up waits for the mailbox (ADR 0035). */
@@ -138,8 +143,15 @@ export class RegisterComponent {
       { username: candidate, email: this.email().trim() });
     this.passwordMessage.set(passwordReason ?? '');
     this.passwordInvalid.set(passwordReason !== null);
-    if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
-        || !this.acceptsRules() || !this.confirmsAge() || this.sending()) {
+    if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken' || this.sending()) {
+      return;
+    }
+    // The button stays enabled so Tab and screen readers always find it; the consents are checked here.
+    const missing = !this.acceptsRules() ? 'rules' : !this.confirmsAge() ? 'age' : null;
+    this.consentMissing.set(missing !== null);
+    if (missing !== null) {
+      this.error.set(this.i18n.t('Para crear la cuenta marca las dos casillas: las normas y la edad.'));
+      this.document.getElementById(missing)?.focus();
       return;
     }
     if (this.accessMode() === 'PRIVATE' && !this.inviteCode().trim()) {

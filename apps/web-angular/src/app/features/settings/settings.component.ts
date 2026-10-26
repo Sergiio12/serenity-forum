@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -14,18 +14,24 @@ import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { problemMessage } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { MemberCard, exportSections } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
 import { EmailDigestComponent } from './email-digest.component';
+import { PasskeysComponent } from './passkeys.component';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
 import { LanguagePreferenceService } from '../../core/i18n/language-preference.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
@@ -56,8 +62,8 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
-    AccountDeletionComponent, EmailDigestComponent],
+  imports: [BusyDirective, TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent, LoadErrorComponent,
+    AccountDeletionComponent, EmailDigestComponent, PasskeysComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -68,6 +74,7 @@ export class SettingsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
   readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
   private readonly confirm = inject(ConfirmService);
@@ -130,6 +137,7 @@ export class SettingsComponent implements OnInit {
 
   readonly currentPassword = signal('');
   readonly closingSessions = signal(false);
+  readonly closingOthers = signal(false);
 
   /** Two-factor (TOTP) state: secret pending activation and code inputs. */
   readonly totpSetup = signal<TotpSetup | null>(null);
@@ -139,8 +147,15 @@ export class SettingsComponent implements OnInit {
   readonly newPassword = signal('');
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
+  readonly emailPassword = signal('');
+  readonly newEmail = signal('');
+  readonly savingEmail = signal(false);
+  /** Masked address a change link went to, while the current one still stands. */
+  readonly pendingEmail = signal('');
   readonly savingProfile = signal(false);
   readonly avatarSaving = signal(false);
+  /** The in-flight avatar operation is the removal (so only «Eliminar» spins). */
+  readonly avatarDeleting = signal(false);
   /** Upper bound of the birth-date picker: the API refuses future dates. */
   readonly today = new Date().toISOString().slice(0, 10);
   /** Latest birth date the API accepts: the community minimum age (ADR 0019), today minus sixteen years. */
@@ -149,6 +164,14 @@ export class SettingsComponent implements OnInit {
   readonly ignoredMembers = signal<MemberCard[]>([]);
   readonly exporting = signal(false);
   private readonly ignore = inject(IgnoreService);
+
+  constructor() {
+    // «Privacidad · Ajustes — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = this.tabs.find((entry) => entry.id === this.tab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
+  }
 
   ngOnInit(): void {
     if (!this.auth.isAuthenticated()) {
@@ -161,6 +184,18 @@ export class SettingsComponent implements OnInit {
     }
     this.reloadIgnored();
     this.push.initialize();
+    this.loadSettings();
+    const self = this.auth.user();
+    this.bio.set(self?.bio ?? '');
+    this.location.set(self?.location ?? '');
+    this.signature.set(self?.signature ?? '');
+    this.birthDate.set(self?.birthDate ?? '');
+    this.gender.set(self?.gender ?? '');
+  }
+
+  /** First load and «Reintentar» after a failed one. */
+  loadSettings(): void {
+    this.loading.set(true);
     this.api.mySettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
@@ -171,12 +206,6 @@ export class SettingsComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    const self = this.auth.user();
-    this.bio.set(self?.bio ?? '');
-    this.location.set(self?.location ?? '');
-    this.signature.set(self?.signature ?? '');
-    this.birthDate.set(self?.birthDate ?? '');
-    this.gender.set(self?.gender ?? '');
   }
 
   selectTab(tab: SettingsTab): void {
@@ -306,9 +335,11 @@ export class SettingsComponent implements OnInit {
       return;
     }
     this.avatarSaving.set(true);
+    this.avatarDeleting.set(true);
     this.api.deleteAvatar().subscribe({
       next: () => {
         this.avatarSaving.set(false);
+        this.avatarDeleting.set(false);
         const current = this.auth.user();
         if (current) {
           this.auth.updateUser({ ...current, avatarUrl: null });
@@ -317,6 +348,7 @@ export class SettingsComponent implements OnInit {
       },
       error: (error) => {
         this.avatarSaving.set(false);
+        this.avatarDeleting.set(false);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el avatar.')));
       },
     });
@@ -388,6 +420,41 @@ export class SettingsComponent implements OnInit {
     this.auth.verifySession();
   }
 
+  /**
+   * Moves the account to another mailbox (ADR 0046): the password proves it
+   * here, the new address proves itself through the link it receives, and
+   * the current one stays until then.
+   */
+  saveEmail(): void {
+    if (this.savingEmail()) {
+      return;
+    }
+    const address = this.newEmail().trim();
+    if (address.toLowerCase() === (this.auth.user()?.email ?? '').toLowerCase()) {
+      this.toast.error(this.i18n.t('Esa ya es la dirección de tu cuenta.'));
+      return;
+    }
+    this.savingEmail.set(true);
+    this.api.changeEmail(this.emailPassword(), address).subscribe({
+      next: (response) => {
+        this.savingEmail.set(false);
+        this.emailPassword.set('');
+        if (response.pending) {
+          this.pendingEmail.set(address);
+          this.toast.info(this.i18n.t('Te hemos escrito a la nueva dirección: hasta que abras ese enlace, la actual sigue siendo la tuya.'));
+        } else {
+          this.newEmail.set('');
+          this.auth.verifySession();
+          this.toast.info(this.i18n.t('Dirección de correo actualizada.'));
+        }
+      },
+      error: (error) => {
+        this.savingEmail.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar el correo: revisa la contraseña y la dirección.')));
+      },
+    });
+  }
+
   savePassword(): void {
     if (this.savingPassword()) {
       return;
@@ -456,6 +523,29 @@ export class SettingsComponent implements OnInit {
       },
       error: (error) => {
         this.closingSessions.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cerrar las sesiones. Inténtalo otra vez.')));
+      },
+    });
+  }
+
+  /**
+   * Evicts every other device and keeps this one: the answer is a fresh token
+   * that replaces the current session. The step-up interceptor asks for the
+   * password or the passkey first when this session is older than the window.
+   */
+  closeOtherSessions(): void {
+    if (this.closingOthers()) {
+      return;
+    }
+    this.closingOthers.set(true);
+    this.api.logoutOtherSessions().subscribe({
+      next: (response) => {
+        this.closingOthers.set(false);
+        this.auth.applyResponse(response);
+        this.toast.success(this.i18n.t('Las demás sesiones se han cerrado. Esta sigue abierta.'));
+      },
+      error: (error) => {
+        this.closingOthers.set(false);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cerrar las sesiones. Inténtalo otra vez.')));
       },
     });

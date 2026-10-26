@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check ui-audit ui-states ui-states-phone ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit ui-states ui-states-phone ui-outages ui-csp ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -220,6 +220,15 @@ ui-snapshots-check: ## Compara cada pantalla con su referencia píxel a píxel y
 
 ui-states: ## Mide el contraste real de cada control en reposo, hover y foco (texto, iconos, borde de campo e indicador de foco) en light y dark; TSV por stdout, resumen por stderr. Filtro opcional: `make ui-states ROUTE=/admin`
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node states.mjs $(ROUTE)
+
+ui-outages: ## Abre cada ruta desde la portada con la API respondiendo 503 y comprueba que la página lo dice y ofrece «Reintentar» (nunca «no encontrado» ni silencio). Filtro opcional: ROUTE=/t/4
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node outages.mjs $(ROUTE)
+
+ui-csp: ## Sirve el build de producción con la CSP real de deploy/nginx (Trusted Types incluido) y recorre las 45 rutas como invitado y con sesión: ninguna violación, el worker registrado y el texto enriquecido pintado. Requiere web-build y la API. Filtro opcional: ROUTE=/t/4
+	cd tools/ui-audit && SERENITY_API=$${SERENITY_API:-http://localhost:8080} node csp.mjs $(ROUTE)
+
+ui-passkeys: ## Llaves de acceso de extremo a extremo con el autenticador virtual de Chromium (alta en Ajustes, entrada con la llave, retirada con contraseña). Requiere la SPA (:4200) y la API (:8080). SERENITY_USER=paso_a_paso por defecto
+	cd tools/ui-audit && node passkeys.mjs
 
 ui-states-phone: ## Lo mismo en un teléfono pequeño exigente: 390×667 con la letra del navegador a 20 px (menús, fichas y diálogos deben caber o desplazarse). Filtro opcional: ROUTE=/t/4
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} SERENITY_STATES_WIDTHS=390 SERENITY_STATES_HEIGHT=667 SERENITY_STATES_FONT=20 SERENITY_STATES_REFLOW=0 node states.mjs $(ROUTE)

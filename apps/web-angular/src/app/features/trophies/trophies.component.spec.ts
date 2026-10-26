@@ -17,9 +17,9 @@ const buildTrophy = (code: string, metric: Trophy['metric'] = 'POSTS', threshold
 });
 
 const LADDER: MemberTitleStep[] = [
-  { title: 'Nuevo miembro', requiredPoints: 0 },
-  { title: 'Miembro activo', requiredPoints: 15 },
-  { title: 'Miembro conocido', requiredPoints: 45 },
+  { title: 'Nuevo miembro', requiredPoints: 0, slug: 'new' },
+  { title: 'Miembro activo', requiredPoints: 15, slug: 'active' },
+  { title: 'Miembro conocido', requiredPoints: 45, slug: 'known' },
 ];
 
 describe('TrophiesComponent — catálogo de trofeos', () => {
@@ -82,6 +82,13 @@ describe('TrophiesComponent — catálogo de trofeos', () => {
     expect(el.textContent).toContain('Escalera de títulos');
     const chips = Array.from(el.querySelectorAll('.rank-chip')).map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
     expect(chips).toEqual(['Nuevo miembro · 0', 'Miembro activo · 15', 'Miembro conocido · 45']);
+    // Cada peldaño lleva al directorio acotado a ese rango, con el tinte de su placa.
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.rank-chip a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/miembros?rango=new', '/miembros?rango=active', '/miembros?rango=known',
+    ]);
+    expect(links[1].getAttribute('aria-label')).toBe('Miembros con el título Miembro activo');
+    expect(el.querySelectorAll('.rank-chip')[2].classList).toContain('tint-rank--known');
   });
 
   it('un visitante no pide su perfil ni ve progreso propio', () => {

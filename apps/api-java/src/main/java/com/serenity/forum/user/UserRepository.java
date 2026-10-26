@@ -1,10 +1,12 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.common.LikePattern;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,6 +38,25 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
             "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
                     + "and u.emailVerifiedAt is not null")
     Optional<ForumUser> findByUsername(String username);
+
+    /**
+     * Same lookup, with the row locked until the transaction ends: for the
+     * flows that add to a counter of the member ({@code post_count},
+     * {@code likes_received}), so two simultaneous requests cannot both read
+     * the old value and write it back plus one (S-71). Must be the first time
+     * the member is loaded in the transaction, so the locked row is the one
+     * the entity carries.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is not null")
+    Optional<ForumUser> findByUsernameForUpdate(String username);
+
+    /** The row of a member by identifier, locked for the transaction; see {@link #findByUsernameForUpdate}. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from ForumUser u where u.id = ?1")
+    Optional<ForumUser> findByIdForUpdate(Long id);
 
     /**
      * The sign-up behind a username while its link is still unopened; only the
@@ -106,12 +127,18 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     /**
      * Searches members by username, case insensitive; used by the members
      * directory and the search page. Deleted accounts and unconfirmed
-     * sign-ups (ADR 0035) are not members yet and never appear.
+     * sign-ups (ADR 0035) are not members yet and never appear. The query is
+     * taken literally: {@code %} and {@code _} are characters, not wildcards.
      */
+    default Page<ForumUser> findByUsernameContainingIgnoreCase(String query, Pageable pageable) {
+        return findByUsernamePattern(LikePattern.literal(query), pageable);
+    }
+
+    /** {@code LIKE} over an already escaped pattern; callers go through the {@code default} methods. */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%'))"
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%')) escape '!'"
                     + " and u.deletedAt is null and u.emailVerifiedAt is not null")
-    Page<ForumUser> findByUsernameContainingIgnoreCase(String query, Pageable pageable);
+    Page<ForumUser> findByUsernamePattern(String pattern, Pageable pageable);
 
     /**
      * The public member total: accounts that are neither deleted nor still
@@ -187,4 +214,33 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     @org.springframework.data.jpa.repository.Query(
             "select u from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null")
     Page<ForumUser> findAllActive(Pageable pageable);
+
+    /**
+     * The directory narrowed to one step of the ladder: members whose points
+     * lie in {@code [min, maxExclusive)}, optionally by username too. An empty
+     * {@code query} matches every name.
+     */
+    default Page<ForumUser> findActiveWithPointsBetween(String query, int min, int maxExclusive,
+            Pageable pageable) {
+        return findActivePatternWithPointsBetween(LikePattern.literal(query), min, maxExclusive, pageable);
+    }
+
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%')) escape '!'"
+                    + " and u.trophyPoints >= ?2 and u.trophyPoints < ?3"
+                    + " and u.deletedAt is null and u.emailVerifiedAt is not null")
+    Page<ForumUser> findActivePatternWithPointsBetween(String pattern, int min, int maxExclusive, Pageable pageable);
+
+    /**
+     * The directory narrowed to the team (the given roles), optionally by
+     * username too. An empty {@code query} matches every name.
+     */
+    default Page<ForumUser> findActiveWithRoleIn(String query, Collection<Role> roles, Pageable pageable) {
+        return findActivePatternWithRoleIn(LikePattern.literal(query), roles, pageable);
+    }
+
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%')) escape '!'"
+                    + " and u.role in ?2 and u.deletedAt is null and u.emailVerifiedAt is not null")
+    Page<ForumUser> findActivePatternWithRoleIn(String pattern, Collection<Role> roles, Pageable pageable);
 }

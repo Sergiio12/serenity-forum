@@ -15,6 +15,7 @@ import { DraftStore } from '../../core/draft-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.directive';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * New thread editor for a board.
@@ -22,7 +23,7 @@ import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.direct
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [TPipe, AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent, ErrorFocusDirective],
+  imports: [BusyDirective, TPipe, AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent, ErrorFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',

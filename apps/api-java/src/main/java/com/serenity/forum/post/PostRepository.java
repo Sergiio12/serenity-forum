@@ -173,6 +173,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findDeletedWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment);
 
     /**
+     * One page of the messages hidden together with their thread, in reading
+     * order, for the staff who opens the deleted thread before deciding whether
+     * to bring it back. Messages deleted on their own, earlier, stay out: they
+     * would not come back with the thread either.
+     */
+    @Query(value = "select * from posts where thread_id = :threadId and deleted_at = :moment "
+            + "order by pinned desc, created_at asc",
+            countQuery = "select count(*) from posts where thread_id = :threadId and deleted_at = :moment",
+            nativeQuery = true)
+    Page<Post> findDeletedPageWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment,
+            Pageable pageable);
+
+    /**
      * Authors of the messages that left with a thread, as identifiers: the
      * counters of the profile are recalculated for them and nothing else.
      */
@@ -187,6 +200,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
      */
     @Query("select coalesce(sum(p.likeCount), 0) from Post p where p.author.id = :authorId")
     long sumLikeCountByAuthorId(@Param("authorId") Long authorId);
+
+    /**
+     * The visible message with its row locked until the transaction ends, for
+     * the reactions that move {@code like_count} (S-71). Thread and author stay
+     * lazy so that the author can be locked afterwards with fresh state.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Post p where p.id = :id")
+    Optional<Post> findByIdForUpdate(@Param("id") Long id);
 
     /**
      * Loads a message together with its thread and author for rendering.
@@ -234,6 +256,13 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("select p from Post p join fetch p.thread t where p.author.id = :authorId "
             + "and t.deleted = false and p.quarantined = false order by p.createdAt desc")
     List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
+
+    /** The same list, as a page: the profile walks the whole history of a member (B-111). */
+    @Query(value = "select p from Post p join fetch p.thread t where p.author.id = :authorId "
+            + "and t.deleted = false and p.quarantined = false order by p.createdAt desc",
+            countQuery = "select count(p) from Post p join p.thread t where p.author.id = :authorId "
+            + "and t.deleted = false and p.quarantined = false")
+    Page<Post> pageByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
      * Everything a member wrote, oldest first, for their data export: held

@@ -5,6 +5,7 @@ import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
+import com.serenity.forum.user.UserFollowRepository;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -24,8 +25,11 @@ public class IgnoreService {
     private final UserIgnoreRepository ignores;
     private final UserRepository users;
     private final UserMapper userMapper;
+    private final UserFollowRepository follows;
 
-    public IgnoreService(UserIgnoreRepository ignores, UserRepository users, UserMapper userMapper) {
+    public IgnoreService(UserIgnoreRepository ignores, UserRepository users, UserMapper userMapper,
+            UserFollowRepository follows) {
+        this.follows = follows;
         this.ignores = ignores;
         this.users = users;
         this.userMapper = userMapper;
@@ -51,6 +55,9 @@ public class IgnoreService {
         relationship.setIgnorer(ignorer);
         relationship.setIgnored(target);
         ignores.save(relationship);
+        // The door closes behind them too: an existing follow of the ignored
+        // member on the ignorer goes, as a new one would be refused (S-88).
+        follows.deleteByFollowerIdAndFollowedId(target.getId(), ignorer.getId());
     }
 
     /**

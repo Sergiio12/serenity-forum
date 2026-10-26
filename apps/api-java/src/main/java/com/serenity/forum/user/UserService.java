@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.trophy.MemberTitle;
@@ -34,6 +35,8 @@ public class UserService {
     private static final int RECENT_ITEMS = 5;
     /** Longest username filter the directory bothers with (usernames are 20 characters at most). */
     private static final int MAX_QUERY_LENGTH = 40;
+    /** The {@code rank} value that selects the team instead of a step of the ladder. */
+    private static final String TEAM_RANK = "team";
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -42,10 +45,14 @@ public class UserService {
     private final SettingsService settingsService;
     private final UserViewStores stores;
     private final com.serenity.forum.moderation.UserWarningRepository warningRepository;
+    private final com.serenity.forum.automod.WordFilterService wordFilters;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
             FollowService followService, SettingsService settingsService, UserViewStores stores,
-            com.serenity.forum.moderation.UserWarningRepository warningRepository) {
+            com.serenity.forum.moderation.UserWarningRepository warningRepository,
+            com.serenity.forum.automod.WordFilterService wordFilters) {
+        this.wordFilters = wordFilters;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.trophyService = trophyService;
@@ -62,24 +69,43 @@ public class UserService {
      * console used to go through the global search for this, which also ran
      * the thread and message queries and capped the members at ten.
      *
-     * @throws BadRequestException on a sort the directory does not know, like
-     *                             the moderation log does with an unknown
-     *                             action: a typo must not silently become
-     *                             "by points"
+     * <p>{@code rank} narrows it further to one rank: {@code team} for STAFF
+     * and ADMIN accounts, or the slug of a step of the ladder
+     * ({@link MemberTitle#getSlug()}) for the members whose points fall in
+     * that step. A blank {@code rank} keeps the whole directory.
+     *
+     * @throws BadRequestException on a sort or a rank the directory does not
+     *                             know, like the moderation log does with an
+     *                             unknown action: a typo must not silently
+     *                             become "by points" or "everyone"
      */
     @Transactional(readOnly = true)
-    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query) {
+    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query, String rank) {
         // Ties are broken by arrival (smaller id first), the same rule `rankOf`
         // uses, so the directory never disagrees with the announced position.
         Pageable pageable = Pagination.limited(page, size,
                 Sort.by(Sort.Direction.DESC, sortProperty(sort)).and(Sort.by(Sort.Direction.ASC, "id")));
-        String term = query == null ? "" : query.trim();
-        Page<ForumUser> users = term.isEmpty()
-                ? userRepository.findAllActive(pageable)
-                : userRepository.findByUsernameContainingIgnoreCase(truncate(term, MAX_QUERY_LENGTH), pageable);
+        String term = truncate(query == null ? "" : query.trim(), MAX_QUERY_LENGTH);
+        Page<ForumUser> users = rankedMembers(term, rank == null ? "" : rank.trim(), pageable);
         Map<Long, MemberCardDto> cards = userMapper.toCards(users.getContent());
         return new PageResponse<>(users.map(user -> cards.get(user.getId())).getContent(), users.getNumber(),
                 users.getSize(), users.getTotalElements(), users.getTotalPages());
+    }
+
+    private Page<ForumUser> rankedMembers(String term, String rank, Pageable pageable) {
+        if (rank.isEmpty()) {
+            return term.isEmpty()
+                    ? userRepository.findAllActive(pageable)
+                    : userRepository.findByUsernameContainingIgnoreCase(term, pageable);
+        }
+        if (TEAM_RANK.equals(rank)) {
+            return userRepository.findActiveWithRoleIn(term, List.of(Role.STAFF, Role.ADMIN), pageable);
+        }
+        MemberTitle step = MemberTitle.fromSlug(rank).orElseThrow(() -> new BadRequestException(
+                "Rango desconocido: {0}. Usa team o el nombre de un peldaño de la escalera.",
+                truncate(rank, MAX_QUERY_LENGTH)));
+        return userRepository.findActiveWithPointsBetween(term, step.getRequiredPoints(),
+                step.getPointsOfNextStep(), pageable);
     }
 
     private static String truncate(String value, int max) {
@@ -92,6 +118,17 @@ public class UserService {
     @Transactional(readOnly = true)
     public ForumUser requireUser(String username) {
         return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    /**
+     * Loads a member with its row locked for the rest of the transaction: for
+     * the writes that move one of its counters (S-71). Call it before anything
+     * else loads the member in the same transaction.
+     */
+    @Transactional
+    public ForumUser requireUserForUpdate(String username) {
+        return userRepository.findByUsernameForUpdate(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
@@ -147,7 +184,9 @@ public class UserService {
                 ageOf(birth), status, trophies, recentThreads(user),
                 recentPosts(user), followService.followerCount(user), followService.followingCount(user),
                 viewerFollows, followsYou, false, BirthdayService.isBirthday(birth), lastSection,
-                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints);
+                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints,
+                SettingsService.signatureOf(user, settings),
+                stores.threads().countByAuthorIdAndDeletedFalseAndAwaitingReviewFalse(user.getId()));
     }
 
     /** Age in whole years from a birth date, or null when undisclosed. */
@@ -192,12 +231,18 @@ public class UserService {
     }
 
     /**
-     * Updates the biography and location of the logged-in member.
+     * Updates the biography and location of the logged-in member. The texts
+     * go through the same word filter as a message (S-83): a signature is
+     * printed under every post and a biography on a public page, so a word
+     * the board refuses in a reply cannot come in through the profile.
      */
     @Transactional
     public SelfDto updateProfile(String username, UpdateProfileRequest request) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
+        wordFilters.refuseIfMatched(String.join("\n", java.util.stream.Stream.of(request.bio(), request.location(),
+                request.signature()).filter(java.util.Objects::nonNull).toList()), user,
+                MessageKey.of("la biografía, la ubicación o la firma"));
         user.setBio(request.bio());
         user.setLocation(request.location());
         user.setSignature(request.signature());
@@ -215,6 +260,24 @@ public class UserService {
         return stores.threads().findRecentByAuthorWithCategory(user.getId(), PageRequest.of(0, RECENT_ITEMS)).stream()
                 .map(this::toRecentThread)
                 .toList();
+    }
+
+    /** Every thread the member opened, newest first; same visibility rules as the profile summary. */
+    @Transactional(readOnly = true)
+    public PageResponse<MemberProfileDto.RecentThreadDto> threadsOf(String username, int page, int size) {
+        ForumUser user = requireUser(username);
+        return PageResponse.from(stores.threads()
+                .pageByAuthorWithCategory(user.getId(), Pagination.limited(page, size))
+                .map(this::toRecentThread));
+    }
+
+    /** Every message the member wrote in a living thread, newest first. */
+    @Transactional(readOnly = true)
+    public PageResponse<MemberProfileDto.RecentPostDto> postsOf(String username, int page, int size) {
+        ForumUser user = requireUser(username);
+        return PageResponse.from(stores.posts()
+                .pageByAuthorWithThread(user.getId(), Pagination.limited(page, size))
+                .map(this::toRecentPost));
     }
 
     private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {

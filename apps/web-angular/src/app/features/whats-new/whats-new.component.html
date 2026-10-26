@@ -24,7 +24,7 @@
       <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (feed().items.length === 0) {
-    <div class="empty-state"><h3>{{ 'Todavía tranquilo por aquí' | t }}</h3><p>{{ 'No hay mensajes publicados todavía.' | t }}</p></div>
+    <div class="empty-state"><h2>{{ 'Todavía tranquilo por aquí' | t }}</h2><p>{{ 'No hay mensajes publicados todavía.' | t }}</p></div>
   } @else {
     @for (item of feed().items; track item.post.id) {
       <article class="feed-row" [class.collapsed]="isIgnored(item)">

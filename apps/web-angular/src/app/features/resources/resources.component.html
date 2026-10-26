@@ -61,7 +61,7 @@
       </div>
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">{{ 'Cancelar' | t }}</button>
-        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        <button class="btn btn-primary" type="submit" [appBusy]="saving()">
           {{ saving() ? ('Guardando…' | t) : editing() ? ('Guardar cambios' | t) : ('Publicar recurso' | t) }}
         </button>
       </div>
@@ -92,7 +92,7 @@
               <app-icon name="edit" [size]="14" />
             </button>
             <button class="icon-button danger" type="button" (click)="remove(resource)"
-                    [disabled]="deleting() === resource.publicKey" [attr.aria-label]="'Retirar recurso' | t">
+                    [appBusy]="deleting() === resource.publicKey" [attr.aria-label]="'Retirar recurso' | t">
               <app-icon name="trash" [size]="14" />
             </button>
           </div>
@@ -113,7 +113,7 @@
   } @else if (page().items.length === 0) {
     <div class="empty-state resource-empty">
       <app-illustration class="empty-art" name="seedling" />
-      <h3>{{ 'Todavía no hay recursos en este foro' | t }}</h3>
+      <h2>{{ 'Todavía no hay recursos en este foro' | t }}</h2>
       <p>{{ 'Cuando el equipo publique una guía, aparecerá aquí para toda la comunidad.' | t }}</p>
       @if (auth.isStaff()) {
         <button class="btn btn-ghost" type="button" (click)="openCreate()">{{ 'Publicar el primer recurso' | t }}</button>

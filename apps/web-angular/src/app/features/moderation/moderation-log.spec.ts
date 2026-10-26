@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { NotificationStore } from '../../core/notification-store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,6 +17,7 @@ import { LogEntry, MemberCard, ModerationOverview, Page, QuarantinedPost } from 
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ACTION_LABELS } from '../../shared/moderation-actions';
 import { ModerationComponent } from './moderation.component';
+import { ModerationLogComponent } from './moderation-log.component';
 
 /**
  * El registro de moderación y la cola de cuarentena.
@@ -121,21 +123,8 @@ describe('Registro de moderación y cuarentena', () => {
     expect(orphan).toEqual([]);
   });
 
-  it('el filtro de acciones ofrece todas las etiquetas y el tono distingue sanción de restitución', () => {
-    const component = setup();
-    expect(component.logActions[0].value).toBe('');
-    expect(component.logActions.length).toBe(Object.keys(ACTION_LABELS).length + 1);
-    expect(component.actionLabel('POST_APPROVED')).toBe('Cuarentena: aprobado');
-    expect(component.actionLabel('DESCONOCIDA')).toBe('DESCONOCIDA');
-    expect(component.actionTone('BAN')).toBe('danger');
-    expect(component.actionTone('UNBAN')).toBe('calm');
-    expect(component.actionTone('WARN')).toBe('warn');
-    expect(component.actionTone('CREATE_FORUM')).toBe('info');
-    expect(component.actionTone('DISMISS_REPORT')).toBe('neutral');
-  });
-
   it('en inglés las pestañas, los filtros de la cola y las etiquetas del registro salen traducidos (B-44)', async () => {
-    const component = setup({ pestana: 'registro' });
+    setup({ pestana: 'registro' });
     const i18n = TestBed.inject(I18nService);
     await i18n.set('en');
     try {
@@ -147,9 +136,10 @@ describe('Registro de moderación y cuarentena', () => {
       expect(text).toContain('Log');
       expect(text).not.toContain('Sign up'); // «Registro||bitácora» no es el botón de registro
       expect(text).not.toContain('Cuarentena');
-      expect(i18n.t(component.logActions.find((option) => option.value === 'POST_APPROVED')!.label))
+      const log = fixture.debugElement.query(By.directive(ModerationLogComponent)).componentInstance as ModerationLogComponent;
+      expect(i18n.t(log.actions.find((option) => option.value === 'POST_APPROVED')!.label))
         .toBe('Quarantine: approved');
-      expect(component.actionLabel('POST_APPROVED')).toBe('Cuarentena: aprobado'); // la clave no cambia
+      expect(log.actionLabel('POST_APPROVED')).toBe('Cuarentena: aprobado'); // la clave no cambia
     } finally {
       i18n.set('es');
     }
@@ -157,13 +147,19 @@ describe('Registro de moderación y cuarentena', () => {
 
   it('una tarjeta del resumen abre el registro ya filtrado por la acción', () => {
     const component = setup();
-    component.logModerator.set('alguien');
     component.openLogFor('MUTE');
+    fixture.detectChanges();
     expect(component.activeTab()).toBe('log');
     expect(component.logAction()).toBe('MUTE');
-    expect(component.logModerator()).toBe('');
     // The first call is the dashboard feed (no filters); the card then opens the log filtered.
     expect(logCalls).toEqual([{ action: undefined, moderator: undefined }, { action: 'MUTE', moderator: undefined }]);
+
+    // Clearing the filters inside the tab is reflected in the parent (two-way).
+    const log = fixture.debugElement.query(By.directive(ModerationLogComponent)).componentInstance as ModerationLogComponent;
+    log.clear();
+    fixture.detectChanges();
+    expect(component.logAction()).toBe('');
+    expect(logCalls.at(-1)).toEqual({ action: undefined, moderator: undefined });
   });
 
   it('el resumen cuenta la cuarentena y aprobar un mensaje la refresca', () => {
@@ -189,6 +185,14 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.inspector()).toBe('nube_tinta');
     expect(component.inspectorQuery()).toBe('nube_tinta');
     expect(component.contexts()['nube_tinta'].warningPoints).toBe(2);
+  });
+
+  it('abrir desde «?pestana=» no navega: una navegación durante la activación cancelaría la que abrió la página (U-69)', () => {
+    const navigate = jest.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    const component = setup({ pestana: 'cuarentena' });
+    expect(component.activeTab()).toBe('quarantine');
+    expect(navigate).not.toHaveBeenCalled();
+    navigate.mockRestore();
   });
 
   it('«/moderacion?pestana=cuarentena» abre esa pestaña y cambiar de pestaña reescribe la dirección', () => {

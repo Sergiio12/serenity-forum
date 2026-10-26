@@ -5,6 +5,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { tk } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../busy/busy.directive';
 
 /** What the member sends: a reason and the kind of concern it is. */
 export interface ReportSubmission {
@@ -37,7 +38,7 @@ export const REPORT_CATEGORIES: ReadonlyArray<{
 @Component({
   selector: 'app-report-dialog',
   standalone: true,
-  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
+  imports: [BusyDirective, TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-dialog.component.html',
   styleUrl: './report-dialog.component.scss',

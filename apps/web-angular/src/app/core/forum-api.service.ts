@@ -53,6 +53,7 @@ import {
   UserSettingsChanges,
   DigestRunReport,
   SearchReindexReport,
+  EmailChangeResponse,
   EmailDigestState,
   PushConfig,
   PushSubscriptionRequest,
@@ -70,6 +71,10 @@ import {
   UsernameAvailability,
   QuickResults,
   TotpSetup,
+  Passkey,
+  PasskeyCredentialJson,
+  TeamSecondFactorRow,
+  WebAuthnOptionsJson,
   QuarantinedPost,
   MoodSummary,
   WordFilter,
@@ -79,6 +84,8 @@ import {
   RecordRevision,
   MemberExport,
   SiteConfigChanges,
+  RecentThread,
+  RecentPost,
 } from './models/api.models';
 
 /**
@@ -346,16 +353,34 @@ export class ForumApi {
 
   // ---- Members ----
 
-  members(page = 0, size = 20, sort = 'points', query?: string): Observable<Page<MemberCard>> {
+  /** `rank` is `team` or the slug of a step of the ladder (`MEMBER_TITLES[].slug`). */
+  members(page = 0, size = 20, sort = 'points', query?: string, rank?: string): Observable<Page<MemberCard>> {
     let params = pageParams(page, size).set('sort', sort);
     if (query) {
       params = params.set('q', query);
+    }
+    if (rank) {
+      params = params.set('rank', rank);
     }
     return this.http.get<Page<MemberCard>>('/api/members', { params });
   }
 
   member(username: string): Observable<MemberProfile> {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
+  }
+
+  /** Every thread a member opened, newest first (the profile shows five and pages the rest). */
+  memberThreads(username: string, page = 0, size = 20): Observable<Page<RecentThread>> {
+    return this.http.get<Page<RecentThread>>(`/api/members/${encodeURIComponent(username)}/threads`, {
+      params: { page, size },
+    });
+  }
+
+  /** Every message a member wrote in a living thread, newest first. */
+  memberPosts(username: string, page = 0, size = 20): Observable<Page<RecentPost>> {
+    return this.http.get<Page<RecentPost>>(`/api/members/${encodeURIComponent(username)}/posts`, {
+      params: { page, size },
+    });
   }
 
   /** Public recognition list for the current UTC calendar month, globally or by forum. */
@@ -438,6 +463,20 @@ export class ForumApi {
   /** Clears the second factor of a locked-out member (ADR 0037). Administrators only. */
   resetSecondFactor(username: string): Observable<void> {
     return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}/second-factor`);
+  }
+
+  /**
+   * Sends a member the link that moves the account to another mailbox
+   * (ADR 0046), for whoever lost the old one. Administrators only; nothing
+   * changes until the new address opens the link.
+   */
+  staffChangeEmail(username: string, email: string, reason: string): Observable<void> {
+    return this.http.put<void>(`/api/admin/users/${encodeURIComponent(username)}/email`, { email, reason });
+  }
+
+  /** Second-factor coverage of everyone with permissions (B-83); permission `admin.audit`. */
+  teamSecondFactor(): Observable<TeamSecondFactorRow[]> {
+    return this.http.get<TeamSecondFactorRow[]>('/api/admin/users/second-factor');
   }
 
   /** Mints a single-use invite code for the private board. Administrators only. */
@@ -749,12 +788,34 @@ export class ForumApi {
   }
 
   /**
+   * Asks to move the account to another mailbox (ADR 0046). The password is
+   * the proof; `pending` says a link went to the new address and the current
+   * one stays until it is opened (`false`: applied at once, forum without mail).
+   */
+  changeEmail(currentPassword: string, newEmail: string): Observable<EmailChangeResponse> {
+    return this.http.post<EmailChangeResponse>('/api/auth/change-email', { currentPassword, newEmail });
+  }
+
+  /** The link mailed to the new address: no session needed, the token is the proof. */
+  confirmEmailChange(token: string): Observable<void> {
+    return this.http.post<void>('/api/auth/change-email/confirm', { token });
+  }
+
+  /**
    * Signs the member out of EVERY device, this one included (the token dies
    * with the server bump of the token version). The caller cleans the local
    * session right after and lands on the login.
    */
   logoutAllSessions(): Observable<void> {
     return this.http.post<void>('/api/auth/logout-sessions', {});
+  }
+
+  /**
+   * Closes every other session and answers with a fresh token for this one.
+   * A step-up action: an old session is asked for the password or the passkey first.
+   */
+  logoutOtherSessions(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/logout-others', {});
   }
 
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
@@ -841,6 +902,25 @@ export class ForumApi {
   /** Generates (not activates) the TOTP secret of the caller. */
   setupTotp(): Observable<TotpSetup> {
     return this.http.post<TotpSetup>('/api/auth/2fa/setup', {});
+  }
+
+  // ── Passkeys (ADR 0043) ─────────────────────────────────────────────────
+
+  listPasskeys(): Observable<Passkey[]> {
+    return this.http.get<Passkey[]>('/api/auth/passkeys');
+  }
+
+  passkeyCreationOptions(): Observable<WebAuthnOptionsJson> {
+    return this.http.post<WebAuthnOptionsJson>('/api/auth/passkeys/options', {});
+  }
+
+  registerPasskey(label: string, credential: PasskeyCredentialJson): Observable<Passkey> {
+    return this.http.post<Passkey>('/api/auth/passkeys', { label, credential });
+  }
+
+  /** The password travels with the removal: a stolen session must not strip the factor. */
+  removePasskey(id: number, currentPassword: string): Observable<void> {
+    return this.http.delete<void>(`/api/auth/passkeys/${id}`, { body: { currentPassword } });
   }
 
   enableTotp(code: string): Observable<void> {

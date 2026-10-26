@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
+import { titleStep } from '../../core/member-titles';
 import { MemberRank, MemberTitleStep, Trophy, UserTrophy } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -86,6 +87,11 @@ export class TrophiesComponent implements OnInit {
   /** When the reader earned this trophy, or null if not yet (or a visitor). */
   earned(trophy: Trophy): UserTrophy | null {
     return this.mine().find((entry) => entry.code === trophy.code) ?? null;
+  }
+
+  /** Plate data (icon, translated label, CSS modifier) of a ladder step, from the shared ladder. */
+  plate(step: MemberTitleStep): { icon: string; label: string; css: string } {
+    return titleStep(step.title);
   }
 
   /** Whether a ladder step is the reader's current title. */

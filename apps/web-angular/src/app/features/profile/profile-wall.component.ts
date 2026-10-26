@@ -1,11 +1,12 @@
 import {
-  ChangeDetectionStrategy, Component, HostListener, OnChanges, computed, inject, input, signal,
+  ChangeDetectionStrategy, Component, DOCUMENT, HostListener, OnChanges, computed, inject, input, signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ProfilePost, ProfilePostComment } from '../../core/models/api.models';
 import { AuthStore } from '../../core/auth-store';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
@@ -15,12 +16,16 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
 import { renderRichText } from '../../shared/rich-text';
 import { likeSummary, xenDate } from './profile-format';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Public wall of a member profile (XenForo profile posts): the composer, the
@@ -32,8 +37,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-profile-wall',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
-    PostEditorComponent, ReportDialogComponent],
+  imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
+    PostEditorComponent, ReportDialogComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-wall.component.html',
   styleUrl: './profile-wall.component.scss',
@@ -47,6 +52,8 @@ export class ProfileWallComponent implements OnChanges {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  /** Tras eliminar un mensaje del muro el foco pasa al vecino, o al propio muro si no queda ninguno. */
+  private readonly rowFocus = new RowFocus('#profile-wall', inject(DOCUMENT));
   private readonly supportNudge = inject(SupportNudgeService);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
@@ -70,6 +77,8 @@ export class ProfileWallComponent implements OnChanges {
 
   /** Report dialog state for a wall post. */
   readonly reportingPostId = signal<number | null>(null);
+  /** A report is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly reportSending = signal(false);
 
   /** Wall posts whose comment list the reader expanded. */
   readonly expandedPosts = signal<Set<number>>(new Set());
@@ -118,6 +127,9 @@ export class ProfileWallComponent implements OnChanges {
         this.total.update((total) => total + 1);
         this.composer.set('');
         this.sending.set(false);
+        this.toast.success(this.i18n.t('Publicado en el muro.'));
+        // The publish button is disabled again (empty box): the focus moves to the new message instead of <body>.
+        setTimeout(() => revealAndFocus('wall-post-' + post.id), 60);
         if (post.supportOffered) {
           this.supportNudge.offer();
         }
@@ -148,8 +160,11 @@ export class ProfileWallComponent implements OnChanges {
     }
     this.api.deleteProfilePost(post.publicKey || post.id).subscribe({
       next: () => {
+        this.rowFocus.remember(this.posts().map((item) => 'wall-post-' + item.id), 'wall-post-' + post.id);
         this.posts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
         this.total.update((total) => Math.max(0, total - 1));
+        this.toast.success(this.i18n.t('Publicación eliminada.'));
+        this.rowFocus.settle();
       },
       error: () => this.toast.error(this.i18n.t('No se pudo eliminar la publicación.')),
     });
@@ -213,12 +228,20 @@ export class ProfileWallComponent implements OnChanges {
     if (target === null) {
       return;
     }
+    if (this.reportSending()) {
+      return;
+    }
+    this.reportSending.set(true);
     this.api.createWallReport(target, report.reason, report.category).subscribe({
       next: () => {
+        this.reportSending.set(false);
         this.reportingPostId.set(null);
         this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo enviar la denuncia.')),
+      error: () => {
+        this.reportSending.set(false);
+        this.toast.error(this.i18n.t('No se pudo enviar la denuncia.'));
+      },
     });
   }
 

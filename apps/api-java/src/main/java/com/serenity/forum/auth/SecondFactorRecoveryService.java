@@ -47,12 +47,14 @@ public class SecondFactorRecoveryService {
     private final SiteConfigService site;
     private final ServerMessages messages;
     private final SessionRevoker sessions;
+    private final PasskeyService passkeys;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public SecondFactorRecoveryService(UserRepository users, ModerationService moderation,
             NotificationService notifications, AuditService audit, OutboundMail mail, SettingsService settings,
-            SiteConfigService site, ServerMessages messages, SessionRevoker sessions) {
+            SiteConfigService site, ServerMessages messages, SessionRevoker sessions, PasskeyService passkeys) {
         this.sessions = sessions;
+        this.passkeys = passkeys;
         this.users = users;
         this.moderation = moderation;
         this.notifications = notifications;
@@ -82,16 +84,19 @@ public class SecondFactorRecoveryService {
         ForumUser target = users.findByUsernameIgnoreCase(targetUsername)
                 .filter(user -> !user.isDeleted())
                 .orElseThrow(() -> new NotFoundException("Usuario", targetUsername));
-        if (!target.isTotpEnabled()) {
+        if (!target.isTotpEnabled() && !passkeys.hasAny(target)) {
             throw new BadRequestException("Esa cuenta no tiene la verificación en dos pasos activa.");
         }
         target.setTotpEnabled(false);
         target.setTotpSecret(null);
+        // The passkeys go with the code: a reset leaves the account on its password alone (ADR 0043).
+        int keysRemoved = passkeys.removeAll(target);
         // Whoever held a session dies with the factor: the owner signs in again with the password.
         sessions.revokeAll(target);
         users.save(target);
         moderation.log(adminUsername, ModAction.RESET_SECOND_FACTOR, TARGET_USER, target.getUsername(), null);
         audit.record(adminUsername, "totp_reset", "Verificación en dos pasos restablecida a " + target.getUsername()
+                + (keysRemoved == 0 ? "" : " (" + keysRemoved + " llave(s) de acceso retiradas)")
                 + "; todas sus sesiones quedaron invalidadas.");
         notifications.notify(target, admin, NotificationType.SECURITY, null, null, Notice.of(
                 "La administración ha desactivado tu verificación en dos pasos a petición tuya. Si no la pediste, "

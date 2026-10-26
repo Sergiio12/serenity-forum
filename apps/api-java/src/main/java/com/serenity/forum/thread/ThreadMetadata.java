@@ -1,5 +1,7 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.automod.WordFilterService;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.post.LatestPostFinder;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.prefix.PrefixDto;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -26,11 +29,14 @@ public class ThreadMetadata {
     private final TagService tags;
     private final ThreadPrefixService prefixes;
     private final LatestPostFinder latestPosts;
+    private final WordFilterService wordFilters;
 
-    public ThreadMetadata(TagService tags, ThreadPrefixService prefixes, LatestPostFinder latestPosts) {
+    public ThreadMetadata(TagService tags, ThreadPrefixService prefixes, LatestPostFinder latestPosts,
+            WordFilterService wordFilters) {
         this.tags = tags;
         this.prefixes = prefixes;
         this.latestPosts = latestPosts;
+        this.wordFilters = wordFilters;
     }
 
     /**
@@ -97,10 +103,16 @@ public class ThreadMetadata {
 
     /**
      * Same, naming who tagged the thread so watchers of the added tags hear
-     * about it.
+     * about it. A member can coin a new tag, and a tag is a public page and a
+     * notification to its watchers: the names go through the word filter as a
+     * message would (S-84).
      */
     @Transactional
     public List<TagDto> attachTags(ForumThread thread, List<String> rawTags, ForumUser actor) {
+        if (rawTags != null && !rawTags.isEmpty()) {
+            wordFilters.refuseIfMatched(String.join("\n", rawTags.stream().filter(Objects::nonNull).toList()), actor,
+                    MessageKey.of("las etiquetas"));
+        }
         return tags.attach(thread, rawTags, actor);
     }
 }

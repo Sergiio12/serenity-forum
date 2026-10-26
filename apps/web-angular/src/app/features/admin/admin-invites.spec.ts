@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { InviteCode } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
+import { AdminSecurityComponent } from './admin-security.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
@@ -83,30 +85,37 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
-        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m) } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null, can: () => false } },
+        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m), success: (m: string) => toasts.push('success: ' + m) } },
         { provide: ConfirmService, useValue: { confirm: () => Promise.resolve(confirmAnswer) } },
       ],
     }).compileComponents();
   });
 
+  /** Opens the security tab and returns the child that owns invites and trail (U-76). */
+  const security = (parent: AdminComponent): AdminSecurityComponent => {
+    parent.selectTab('security');
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(AdminSecurityComponent)).componentInstance as AdminSecurityComponent;
+  };
+
   it('entrar en seguridad carga invitaciones y rastro, y una segunda vez no repite', () => {
-    const component = boot();
+    const parent = boot();
     expect(securityLoads).toBe(0);
 
-    component.selectTab('security');
+    const component = security(parent);
 
     expect(securityLoads).toBe(2); // invites + auditLog
     expect(component.invites().length).toBe(1);
     expect(component.invitesLoading()).toBe(false);
 
-    component.selectTab('security');
+    parent.selectTab('security');
+    fixture.detectChanges();
     expect(securityLoads).toBe(2);
   });
 
   it('crear una invitación recorta la nota, guarda el código y repide la lista', async () => {
-    const component = boot();
-    component.selectTab('security');
+    const component = security(boot());
     component.inviteNote.set('  para una amiga  ');
     component.inviteDays.set(7);
     securityLoads = 0;
@@ -122,7 +131,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
   });
 
   it('no se solapan dos altas sin querer, y un fallo suelta el botón y avisa', async () => {
-    const component = boot();
+    const component = security(boot());
     component.inviteMinting.set(true);
     await component.mintInvite();
     expect(createCalls).toEqual([]); // candado anti-doble-pulsación
@@ -137,8 +146,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
   });
 
   it('retirar pide confirmación: cancelar no viaja, aceptar repide la lista', async () => {
-    const component = boot();
-    component.selectTab('security');
+    const component = security(boot());
     securityLoads = 0;
 
     confirmAnswer = false;
@@ -150,10 +158,11 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
     await component.revokeInvite('SERENA-2026');
     expect(revokeCalls).toEqual(['SERENA-2026']);
     expect(securityLoads).toBe(2);
+    expect(toasts).toContain('success: Invitación retirada.');
   });
 
   it('el estado humano de cada código distingue retirada, usada, caducada y activa', () => {
-    const component = boot();
+    const component = security(boot());
 
     expect(component.inviteState(invite('A', { revoked: true, usedBy: 'alguien' }))).toBe('Retirada');
     expect(component.inviteState(invite('B', { usedBy: 'nube_tinta' }))).toBe('Usada por nube_tinta');

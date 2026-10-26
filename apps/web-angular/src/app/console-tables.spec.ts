@@ -15,6 +15,7 @@ describe('Tablas de las consolas del equipo', () => {
     'features/admin/admin-records.component.html',
     'features/admin/safety-terms.component.ts',
     'features/moderation/moderation.component.html',
+    'features/moderation/moderation-log.component.html',
   ].map((relative) => ({ relative, html: readFileSync(join(__dirname, relative), 'utf8') }));
 
   const tablesOf = (html: string): string[] => html.match(/<table[^>]*>/g) ?? [];
@@ -41,6 +42,7 @@ describe('Tablas de las consolas del equipo', () => {
     'features/admin/managed-tags.component.scss',
     'features/admin/safety-terms.component.scss',
     'features/moderation/moderation.component.scss',
+    'features/moderation/moderation-log.component.scss',
   ])('%s trae el parcial de la consola (estilos encapsulados)', (relative) => {
     expect(readFileSync(join(__dirname, relative), 'utf8')).toMatch(/@use '[./]*styles\/console'/);
   });

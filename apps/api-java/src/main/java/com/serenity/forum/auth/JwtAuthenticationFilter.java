@@ -82,6 +82,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 null, userDetails.getAuthorities());
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
+        // When the credentials were last proven: the step-up gate reads it (S-56).
+        request.setAttribute(com.serenity.forum.security.StepUp.ISSUED_AT_ATTRIBUTE, claims.issuedAt());
+        request.setAttribute(com.serenity.forum.security.StepUp.REMEMBERED_ATTRIBUTE, claims.remembered());
         touchLastSeen(user);
     }
 

@@ -5,10 +5,12 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ManagedTag, Tag } from '../../core/models/api.models';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Same floor as `RenameTagRequest` in the API (2–60 characters). */
 export const TAG_TITLE_MIN = 2;
@@ -23,7 +25,7 @@ export const TAG_TITLE_MAX = 60;
 @Component({
   selector: 'app-managed-tags',
   standalone: true,
-  imports: [AppIconComponent, FocusOnShowDirective, TPipe],
+  imports: [BusyDirective, AppIconComponent, FocusOnShowDirective, ReturnFocusDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './managed-tags.component.html',
   styleUrl: './managed-tags.component.scss',
@@ -52,6 +54,23 @@ export class ManagedTagsComponent implements OnInit {
   readonly mergeTarget = signal('');
   /** Operation in flight (`alias:<slug>`, `remove:<alias>`, `rename:<slug>`, `merge`), or empty. */
   readonly operation = signal('');
+
+  /* Which control spins: only the one whose operation is in flight (the rest wait disabled). */
+  renaming(): boolean {
+    return this.operation().startsWith('rename:');
+  }
+
+  addingAlias(): boolean {
+    return this.operation().startsWith('alias:');
+  }
+
+  removingAlias(alias: string): boolean {
+    return this.operation() === 'remove:' + alias;
+  }
+
+  merging(): boolean {
+    return this.operation() === 'merge';
+  }
 
   ngOnInit(): void {
     this.load();

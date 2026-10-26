@@ -2,11 +2,13 @@ package com.serenity.forum.notification;
 
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.Base64;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "serenity.push.ttl-seconds=60"
 })
 class WebPushFlowTest extends BaseIntegrationTest {
+
+    @Autowired
+    private PushSubscriptionRepository repository;
 
     private static final String P256DH = encoded(new byte[] {
             4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -127,6 +132,25 @@ class WebPushFlowTest extends BaseIntegrationTest {
         putAs("/api/notifications/push/subscription", secondToken,
                 subscriptionJson(endpoint, differentP256dh(), AUTH))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void anAccountKeepsAtMostEightDevicesAndTheOldestGivesWay() throws Exception {
+        String member = registerNamed("pushmany");
+        String token = login(member, "Serenidad123");
+        String first = endpoint();
+        putAs("/api/notifications/push/subscription", token, subscriptionJson(first, P256DH, AUTH))
+                .andExpect(status().isCreated());
+        for (int i = 1; i <= PushSubscriptionService.MAX_PER_USER; i++) {
+            putAs("/api/notifications/push/subscription", token, subscriptionJson(endpoint(), P256DH, AUTH))
+                    .andExpect(status().isCreated());
+        }
+
+        // Nine registered: the first one was retired to make room (S-76)…
+        postAs("/api/notifications/push/subscription/status", token, "{\"endpoint\":\"" + first + "\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.subscribed").value(false));
+        // …and the account holds exactly the ceiling, never more.
+        assertThat(repository.findByUserUsername(member)).hasSize(PushSubscriptionService.MAX_PER_USER);
     }
 
     private static String endpoint() {

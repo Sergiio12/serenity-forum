@@ -11,5 +11,9 @@ public interface UserLoginIpRepository extends JpaRepository<UserLoginIp, Long> 
 
     List<UserLoginIp> findByIp(String ip);
 
+    boolean existsByUsername(String username);
+
+    boolean existsByUsernameAndIp(String username, String ip);
+
     void deleteByUsedAtBefore(java.time.Instant cutoff);
 }

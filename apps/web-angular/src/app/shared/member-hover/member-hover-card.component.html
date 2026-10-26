@@ -1,5 +1,11 @@
-<div class="member-pop">
-  <div class="pop-cover"></div>
+<div class="member-pop" [class]="'member-pop ' + coverClass">
+  <div class="pop-cover">
+    @if (state.pinned) {
+      <button class="pop-close" type="button" (click)="closed.emit()" [attr.aria-label]="'Cerrar' | t">
+        <app-icon name="close" [size]="13" />
+      </button>
+    }
+  </div>
 
   <div class="pop-head">
     <div class="pop-avatar">
@@ -14,9 +20,10 @@
       </a>
       @if (display; as d) {
         <div class="pop-badges">
-          <app-rank-badge [title]="d.title" [isStaff]="d.staff" [role]="d.role" />
+          <app-rank-badge [title]="d.title" [isStaff]="d.staff" [role]="d.role" [points]="d.trophyPoints" />
           @if (d.banned) { <span class="chip chip-danger">{{ 'Suspendido' | t }}</span> }
           @if (d.mutedUntil) { <span class="chip chip-warn">{{ 'Silenciado' | t }}</span> }
+          @if (followsYou) { <span class="chip chip-soft">{{ 'Te sigue' | t }}</span> }
         </div>
       }
     </div>
@@ -24,18 +31,52 @@
 
   <div class="pop-body">
     @if (display; as d) {
-      <p class="pop-role">
-        {{ d.title }}@if (location) {<span> · {{ 'Desde {place}' | t: { place: location } }}</span>}
-      </p>
-      <p class="pop-meta">{{ 'Miembro desde: {when}' | t: { when: (d.createdAt | timeAgo) } }}</p>
       <p class="pop-meta presence" [class.online]="d.online">
         @if (d.online) {
-          {{ 'En línea ahora' | t }}
-        } @else {
+          <app-presence-dot [online]="true" /> {{ 'En línea ahora' | t }}
+        } @else if (d.lastSeenAt) {
           {{ 'Visto por última vez {when}' | t: { when: (d.lastSeenAt | timeAgo) } }}
+        } @else {
+          {{ 'Prefiere no mostrar cuándo se conecta.' | t }}
         }
+        <span class="dot">·</span>{{ 'Miembro desde: {when}' | t: { when: (d.createdAt | timeAgo) } }}
       </p>
+      @if (location) {
+        <p class="pop-meta"><app-icon name="globe" [size]="12" aria-hidden="true" /> {{ location }}</p>
+      }
       @if (bio) { <p class="pop-bio">{{ bio }}</p> }
+      @if (statusMessage) { <p class="pop-status">“{{ statusMessage }}”</p> }
+      @if (latest; as last) {
+        <p class="pop-latest">
+          <app-icon [name]="last.kind === 'thread' ? 'message' : 'reply'" [size]="12" aria-hidden="true" />
+          <span class="pop-latest-text">
+            <span class="pop-latest-verb">
+              @if (last.kind === 'thread') { {{ 'Último hilo' | t }} } @else { {{ 'Última respuesta' | t }} }
+              <span class="dot">·</span>{{ last.at | timeAgo }}
+            </span>
+            <a class="pop-latest-title" [routerLink]="last.link" (click)="goProfile.emit()">{{ last.title }}</a>
+          </span>
+        </p>
+      }
+
+      @if (ladder; as l) {
+        <div class="pop-ladder" [attr.aria-label]="'Progreso de rango' | t">
+          <div class="pop-ladder-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-valuenow]="l.percent">
+            <span [style.width.%]="l.percent"></span>
+          </div>
+          <span class="pop-ladder-text">
+            @if (l.next; as next) {
+              {{ '{n} pts para {title}' | t: { n: l.remaining, title: (next.label | t) } }}
+            } @else {
+              {{ 'Rango máximo' | t }}
+            }
+            <a class="pop-ladder-peers" routerLink="/miembros" [queryParams]="{ rango: rankFilter }" (click)="goProfile.emit()">
+              {{ 'Ver quién tiene este rango' | t }}
+            </a>
+          </span>
+        </div>
+      }
     } @else {
       <p class="pop-meta">{{ 'Cargando perfil…' | t }}</p>
     }
@@ -44,9 +85,15 @@
   @if (display; as d) {
     <div class="pop-stats">
       <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>{{ 'Mensajes' | t }}</span></div>
+      @if (threadCount !== null) {
+        <div class="pop-stat"><strong>{{ threadCount }}</strong><span>{{ 'Hilos' | t }}</span></div>
+      }
       <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>{{ 'Reacciones' | t }}</span></div>
       <div class="pop-stat"><strong>{{ followersCount }}</strong><span>{{ 'Seguidores' | t }}</span></div>
       <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>{{ 'Puntos' | t }}</span></div>
+      @if (daysInCommunity; as days) {
+        <div class="pop-stat" [attr.title]="'Días en la comunidad' | t"><strong>{{ days }}</strong><span>{{ 'Días' | t }}</span></div>
+      }
     </div>
 
     <div class="pop-actions">
@@ -56,14 +103,16 @@
       @if (canFollow) {
         <button class="btn btn-sm follow-btn" type="button"
                 [class.btn-ghost]="viewerFollows" [class.btn-primary]="!viewerFollows"
-                (click)="follow()">
+                [disabled]="!state.profile" (click)="follow()">
           <app-icon [name]="viewerFollows ? 'check' : 'users'" [size]="13" />
-          {{ viewerFollows ? 'Siguiendo' : 'Seguir' }}
+          {{ viewerFollows ? ('Siguiendo' | t) : ('Seguir' | t) }}
         </button>
       }
       @if (canMessage) {
         <a class="btn btn-ghost btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
-           (click)="goMessage.emit()" [attr.aria-label]="'Mensaje privado' | t"><app-icon name="mail" [size]="13" /></a>
+           (click)="goMessage.emit()" [attr.aria-label]="'Mensaje privado' | t" [attr.title]="'Mensaje privado' | t">
+          <app-icon name="mail" [size]="13" />
+        </a>
       }
     </div>
   }

@@ -45,7 +45,7 @@
     }
     <div class="ban-actions">
       <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">{{ 'Cancelar' | t }}</button>
-      <button class="btn btn-danger" type="button" (click)="create()" [disabled]="banning()">
+      <button class="btn btn-danger" type="button" (click)="create()" [appBusy]="banning()">
         <app-icon name="lock" [size]="13" />
         {{ banning() ? ('Aplicando…' | t) : ('Aplicar sanción' | t) }}
       </button>

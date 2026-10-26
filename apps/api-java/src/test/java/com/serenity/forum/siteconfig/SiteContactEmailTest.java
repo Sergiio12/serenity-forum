@@ -19,7 +19,8 @@ class SiteContactEmailTest extends BaseIntegrationTest {
 
     @AfterEach
     void clearAddress() throws Exception {
-        putAs("/api/admin/site", login("admin", "Serenidad2026"), BASE + "}").andExpect(status().isOk());
+        putAs("/api/admin/site", login("admin", "Serenidad2026"), BASE + ",\"contactEmail\":\"\"}")
+                .andExpect(status().isOk());
     }
 
     @Test

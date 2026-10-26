@@ -58,7 +58,12 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   apilamiento) siga presente. Y en cada capa abierta prueba el **teclado**: en un
   modal, doce Tab no salen de él (`tab-trap`); Escape la cierra (`escape`) y el
   foco vuelve al botón que la abrió o, si ese botón era una opción de menú que ya
-  no existe, al botón del menú (`focus-return`). Las capas incluyen los diálogos
+  no existe, al botón del menú (`focus-return`). Los diálogos y los **paneles en
+  línea** que sustituyen a su botón (editar un mensaje del hilo o del muro, «Editar
+  perfil», editar un foro, renombrar o añadir sinónimo a una etiqueta) tienen además
+  que recibir el foco al abrirse (`focus-enter`); los paneles se cierran con su
+  «Cancelar» (`close`, buscado dentro del panel o de `closeIn`; si falta, `close`) y el
+  foco debe volver al botón que indica `returnTo` (U-61). Las capas incluyen los diálogos
   que preceden a una acción (eliminar mensaje, suspender cuenta): medirlos no la
   ejecuta, porque nunca se pulsa Enter y Escape cancela. A 390 px mide además el
   **tamaño de los objetivos** (`target-size`, WCAG 2.5.8): un control de menos de
@@ -69,6 +74,9 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   recorre además cada ruta con Tab (**`focus-obscured`**, WCAG 2.4.11): el control que al
   recibir el foco queda bajo la cabecera pegajosa o bajo la barra inferior; se eximen las
   áreas de texto (el navegador trae el cursor, no la caja) y lo más alto que el hueco libre.
+  Al primer ancho mira el **esquema de títulos** de cada ruta (**`outline`**, WCAG 1.3.1,
+  2.4.6): un solo `h1`, que va el primero, y ningún salto de nivel hacia abajo (`h2 → h4`);
+  cuenta el pie, porque el lector lo lista con los demás, y solo los títulos visibles.
   Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
   con la letra por defecto, a 390 px con la letra del navegador a 20 px y a 768 px
   con la letra a 24 px, ninguna ruta puede desplazarse en horizontal; si lo hace,
@@ -86,6 +94,38 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   selector de reacciones no se abría con ningún clic; en 2.141.5, que el menú «…»
   quedaba debajo del mensaje siguiente y que en móvil la navegación tapaba el
   menú de la cuenta.
+- `npm run outages -- [filtro]` — qué ve quien llega a cada página **cuando la
+  API no responde**: abre cada ruta navegando desde la portada (como un clic) con
+  todos los `GET /api/*` en 503 —salvo la sesión, que ya estaba en memoria— y
+  clasifica lo que queda en `<main>`: `retry` (hay «Reintentar»), `message` (lo
+  explica sin botón: formularios), `static` (no pidió nada), `notfound` (dice «no
+  encontrado» ante un fallo de servidor) y `silent` (falló y no dice nada). Los
+  sondeos de la cabecera y las peticiones accesorias de una página (`ACCESSORY`:
+  sugerencias de apodo, normas propias del foro en Ayuda) no cuentan como fallo
+  suyo. Falla con `notfound` o `silent` (`SERENITY_OUTAGES_ALLOW` para excepciones
+  justificadas; `SERENITY_OUTAGES_PAGES` para otras rutas). `make ui-outages`
+  (U-72/U-73).
+- `npm run csp -- [filtro]` — la SPA **de producción bajo la Content-Security-Policy
+  real** del despliegue: sirve `dist/web/browser` con las cabeceras de
+  `deploy/nginx` (la CSP se lee de `default.conf.template`, así que probar un
+  cambio de política es editarla y volver a correr), hace de proxy de `/api` y
+  recorre las 45 rutas como invitado y con sesión anotando cada
+  `securitypolicyviolation`, cada error de consola de la política o de Trusted
+  Types y cada error de página. Comprueba además lo que la política podría romper
+  en silencio: el service worker registrado (su URL va firmada por la política
+  `serenity`), el texto enriquecido de un hilo pintado (firma `angular`) y que el
+  índice no lleve scripts en línea. Requiere `make web-build` y la API; escucha en
+  `SERENITY_CSP_PORT` (4310). `make ui-csp` (S-50).
+- `npm run passkeys` — las llaves de acceso de extremo a extremo (B-82, ADR 0043)
+  con el **autenticador virtual de Chromium** (dominio CDP `WebAuthn`, CTAP2,
+  interno, con verificación de usuario): registra una llave desde Ajustes, comprueba
+  que la contraseña sola devuelve el reto `{totp: false, passkey: true}`, entra por
+  la SPA con el botón «Usar llave de acceso», prueba que una contraseña incorrecta no
+  retira la llave y la retira con la buena, dejando la cuenta como estaba. Requiere
+  la SPA (`:4200`) y la API; `SERENITY_USER` (por defecto `paso_a_paso`). Si una
+  ejecución anterior quedó a medias, retira el factor con la cuenta `admin` antes de
+  empezar. Cuenta contra el muro de login (8 intentos/15 min por IP): no encadenar
+  más de una ejecución seguida. `make ui-passkeys`.
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del
@@ -102,6 +142,8 @@ SERENITY_USER=admin npm run snapshots -- write     # antes de un cambio de estil
 SERENITY_USER=admin npm run snapshots -- check     # después; make ui-snapshots-write / -check hacen lo mismo
 SERENITY_USER=admin npm run states -- /admin       # contraste por estado de una ruta; make ui-states ROUTE=/admin
 make ui-states-phone                               # 390×667 con letra a 20 px: menús, fichas y diálogos caben o se desplazan
+SERENITY_USER=admin npm run outages                # cada ruta con la API en 503: «Reintentar», nunca «no encontrado» ni silencio; make ui-outages
+make web-build && SERENITY_USER=admin npm run csp  # el build de producción bajo la CSP real (Trusted Types): sin violaciones en 45 rutas; make ui-csp
 ```
 
 Las capturas dependen del estado de los datos (hilos leídos, avisos

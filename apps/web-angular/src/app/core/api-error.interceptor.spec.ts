@@ -54,6 +54,15 @@ describe('apiErrorInterceptor — reconducción de invitados', () => {
     expect(redirected).toBe(1);
   });
 
+  it('una contraseña errónea al confirmar la identidad (reauth) no caduca la sesión', async () => {
+    setup();
+    authenticated = true;
+    await fire('/api/auth/reauth', 'POST');
+    await fire('/api/auth/reauth/passkey', 'POST');
+    expect(expired).toBe(0);
+    expect(redirected).toBe(0);
+  });
+
   it('un 401 de invitado en una lectura (GET) no mueve al visitante', async () => {
     setup();
     authenticated = false;

@@ -4,6 +4,949 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.186.1] — 2026-10-26
+
+### Seguridad
+
+- Nonagésima octava pasada: calendario comunitario (`/api/events`, `.ics`) y recursos por categoría
+  revisados sin hallazgo (escrituras solo del equipo, borrado blando oculto en toda consulta,
+  enlaces solo `http(s)` y `.ics` sin inyección de propiedades).
+
+### Interfaz
+
+- Cerrar una encuesta muestra el motivo que da la API cuando se rehúsa (hilo ya no visible, sin
+  permiso), en vez del aviso genérico; el voto ya lo hacía.
+
+### Mantenimiento
+
+- Se retira del repositorio la captura de trabajo `.tmp-card.png` que se coló en una versión anterior.
+
+## [2.186.0] — 2026-10-26
+
+### Seguridad
+
+- **La encuesta sigue la visibilidad de su hilo** (S-89, BAJO): votar o cerrar la encuesta de un hilo
+  en cuarentena responde `404` a quien no sea su autor ni del equipo, como la propia página del hilo;
+  antes un id adivinado permitía votar y leer pregunta, opciones y recuento de contenido aún no
+  publicado. El borrado se trata igual que en la página (el equipo sí lo alcanza).
+
+### Interfaz
+
+- Cuando la API rehúsa un seguimiento (S-88), el perfil y la tarjeta de miembro muestran el motivo que
+  da la API en vez del aviso genérico; la tarjeta, que antes se quedaba callada, también lo anuncia.
+
+
+### Seguridad
+
+- **Ignorar también cierra el seguimiento** (S-88, BAJO): quien ha sido ignorado no puede seguir a
+  la persona que le ignora (`403` con el texto genérico) y, al ignorar, se retira el seguimiento que
+  ya tuviera sobre ti. Hasta ahora era la única puerta abierta: la campana callaba, pero el nombre
+  seguía en tu lista de seguidores.
+
+### Interfaz
+
+- Recorrido a 360 px de mensajería, nueva conversación, ajustes, notificaciones, búsqueda, novedades,
+  miembros, hilo, hilo nuevo, moderación y administración: sin desbordamientos ni recortes. Único
+  retoque: el lema del pie se traduce cuando es uno de los predeterminados («Foro comunitario de
+  salud mental»), en vez de mezclar castellano e inglés; un lema escrito por el equipo sale tal cual.
+
+
+### Seguridad
+
+- **La tarjeta de miembro olvida lo que leyó otra sesión** (S-87, BAJO): la caché de perfiles de
+  la tarjeta emergente (tres minutos, en memoria de la pestaña) se sella con la época de sesión;
+  un inicio o cierre de sesión en la misma pestaña invalida lo leído antes, así que «Te sigue»,
+  el botón Seguir o las chapas de sanción que ve el equipo no se muestran a quien llega después.
+
+### Interfaz
+
+- **El nombre vuelve a la tarjeta de miembro** (U-80): la portada teñida se pintaba por encima del
+  nombre de usuario —solo se veía el avatar— en cualquier ancho y tema. La cabecera que se monta
+  sobre la portada queda posicionada; una prueba vigila la regla.
+
+
+### Interfaz
+
+- **Perfil en móvil** (U-79): desde la 2.140.0 la portada de un perfil visto a ≤ 920 px no mostraba
+  el avatar y la cara de 168 px quedaba al final de la página, detrás del muro (la regla que lo
+  escondía estaba dentro de la consulta de escritorio en vez de la de móvil). El avatar vive ahora
+  en la portada, junto al nombre, a cualquier ancho; la copia grande de la lateral desaparece.
+  Escritorio byte a byte igual.
+- La frase de presencia «viendo un perfil de miembro» se traduce entera: las etiquetas de sección
+  (`core/presence-sections`) pasan a ser claves del diccionario (25 entradas en inglés) y el
+  perfil las pasa por el `t` pipe; una prueba comprueba que todas tienen traducción.
+
+
+### Seguridad
+
+- **Presupuesto para la subida de avatar** (S-86, BAJO): 12 por cuenta y hora, contadas antes de
+  decodificar la imagen; al pasarse, `429` con `Retry-After`. El resto de la cadena (cabecera
+  real, techo de píxeles antes de decodificar, recodificación a JPEG sin metadatos, clave
+  aleatoria, entrega con tipo fijo y `nosniff`) se revisó sin hallazgos.
+
+### Internacionalización
+
+- Los mensajes de los presupuestos por hora (hilos, respuestas, muro, mensajes, reportes,
+  reacciones, avatar) y el de la exportación diaria se traducen al inglés como cualquier otro
+  error; el escáner del servidor reconoce ahora `guard(…)` y `new FloodingException(…)`.
+
+## [2.182.0] — 2026-10-26
+
+### Seguridad
+
+- **Cadena de compilación sin avisos** (S-85, BAJO). `npm audit fix` (`body-parser`, `fast-uri`,
+  `serialize-javascript`, `qs`) y un `overrides` de `vite` 8.3.5 —`@angular/build` 22.2.4 lo
+  fija en 8.3.0— dejan `apps/web-angular` y `tools/ui-audit` en 0 avisos; la excepción de
+  `braces` desaparece de `.deps-audit.json`, que queda sin excepciones npm. Nada de esto se
+  despliega: afecta al servidor de desarrollo y a la compilación.
+- Revisadas sin hallazgo la exportación de datos (solo mensajes propios, `@StepUp`, presupuesto
+  diario, `no-store`) y la baja de cuenta (lápida + borrado de 14 tablas personales, campos
+  sensibles fuera de la historia de revisiones). Avisos Maven: solo los dos ya aceptados.
+
+## [2.181.0] — 2026-10-26
+
+### Seguridad
+
+- Revisada la mensajería privada por sus límites (destinatarios, participantes fijos, bloqueo
+  posterior a la apertura, abandono, presupuesto por hora): sin hallazgos; detalle en la pasada 92
+  de `docs/security/AUDITORIA-2026-10.md`.
+
+### Interfaz
+
+- **El filtro de palabras dice dónde está el problema.** Cuando lo que coincide no es el cuerpo
+  del mensaje, la respuesta nombra el campo: «Hay una expresión no permitida por las normas del
+  foro en la firma / las etiquetas / la encuesta / el motivo de la edición». Traducido también en
+  inglés.
+
+## [2.180.0] — 2026-10-26
+
+### Seguridad
+
+- **El filtro de palabras cubre etiquetas, encuestas y motivos de edición** (S-84, BAJO). Una
+  etiqueta nueva, la pregunta y las opciones de una encuesta y el motivo que acompaña a una
+  edición son textos públicos escritos por el miembro: pasan ahora por las mismas reglas de
+  automoderación que un mensaje (coincidencia ⇒ `400`, nada se crea, el equipo exento). Con esto
+  queda cerrado el inventario de textos que un miembro escribe y los demás leen; los mensajes
+  privados se dejan fuera a propósito (solo los ven sus participantes, que tienen bloqueo y
+  denuncia).
+
+## [2.179.0] — 2026-10-26
+
+### Seguridad
+
+- **El filtro de palabras también cubre el perfil** (S-83, MEDIO). Biografía, ubicación y firma
+  (`PUT /api/members/me`) y la sección de presencia que se muestra como «viendo …»
+  (`POST /api/presence/ping`) pasan ahora por las mismas reglas de automoderación que un mensaje:
+  coincidencia ⇒ `400`, el equipo exento y el intento contado en la regla. La sección de presencia
+  queda además limitada a texto llano (letras, cifras, espacios y puntuación ligera), de modo que
+  un cliente manipulado no puede colocar etiquetas ni enlaces en el perfil.
+- Revisadas las escrituras automáticas del cliente (latido de presencia, `last_seen`, sondeos):
+  acotadas por diseño; no procede un presupuesto global de escrituras.
+
+## [2.178.0] — 2026-10-26
+
+### Seguridad
+
+- **Rescate de buzón desde la consola** (S-82, BAJO; ADR 0046). Para quien perdió el buzón y la
+  contraseña: la administración, tras comprobar la identidad por otro canal, anota la nueva
+  dirección y el motivo («Cambiar correo…» en Miembros, con reautenticación) y el foro envía a
+  esa dirección **el mismo enlace** de 24 horas; la cuenta no cambia hasta que el buzón nuevo lo
+  abra, el buzón antiguo y la campana reciben aviso, y el motivo queda en el registro de
+  moderación (`CHANGE_EMAIL`) y en la auditoría. El equipo nunca fija la dirección directamente.
+
+### Perfil
+
+- La tarjeta flotante del miembro muestra los **días en la comunidad** junto a mensajes, hilos,
+  reacciones, seguidores y puntos: la misma cifra que el perfil.
+
+## [2.177.0] — 2026-10-26
+
+### Seguridad
+
+- **Cambiar la dirección de correo de la cuenta** (S-81, MEDIO; ADR 0046). La dirección a la
+  que van la recuperación de contraseña y todos los recibos de seguridad no se podía cambiar.
+  Ahora, desde Ajustes › Cuenta: se pide con la contraseña, el buzón nuevo confirma con un
+  enlace de 24 horas y un solo uso (atado al hash de la contraseña y a la dirección actual: si
+  la contraseña cambia entre medias, el enlace muere) y el buzón antiguo recibe aviso al pedirlo
+  y al confirmarse. Una dirección ya registrada responde igual que una libre y su dueño recibe
+  una nota; tres peticiones por cuenta y hora. El resumen semanal se da de baja al cambiar (el
+  consentimiento era de la dirección anterior). Sin correo saliente el cambio se aplica con la
+  contraseña. Auditoría `email_change_requested` / `email_changed` con direcciones enmascaradas.
+- Revisadas sin hallazgo las cabeceras de los correos salientes (asuntos con el nombre del foro,
+  iCal de eventos): `jakarta.mail` pliega los saltos de línea como continuación.
+
+## [2.176.0] — 2026-10-26
+
+### Seguridad
+
+- **La campana olvida** (S-80, BAJO). No existía retención de notificaciones: cada reacción,
+  respuesta o seguimiento dejaba para siempre una fila con nombre de usuario, título y extracto,
+  más su revisión. `NotificationMaintenance` purga cada noche los avisos leídos hace más de 90
+  días, los descartados hace más de 30 y cualquiera de más de un año, junto con su historial.
+  Revisado sin hallazgo el rastro que deja una baja en las bandejas ajenas (ADR 0018).
+
+### Perfil
+
+- **«Actividad reciente» crece con el mismo historial que «Publicaciones»**: la línea de tiempo
+  se alimenta de las páginas cargadas y ofrece su propio «Cargar más», que pide hilos y mensajes
+  a la vez (solo lo que falte de cada uno).
+
+## [2.175.0] — 2026-10-26
+
+### Seguridad
+
+- **Gracias y «me gusta» de muro entran en el presupuesto social y no repiten el aviso** (S-79,
+  MEDIO). Tras cerrar las reacciones y los seguimientos (S-78), quedaban tres alternadores que
+  hacían sonar la campana ajena en bucle: `POST /posts/{id}/thank`, el «me gusta» de una
+  publicación de muro y el de un comentario. Ahora comparten `posting.social-actions-per-hour`;
+  las gracias avisan una sola vez por mensaje y los «me gusta» de muro, una vez al día por
+  persona (varios en un mismo perfil el mismo día son un solo aviso).
+
+### Perfil
+
+- **La pestaña «Publicaciones» recorre todo el historial del miembro.** Las cifras de los
+  filtros son ya las reales (hilos abiertos, mensajes escritos) y bajo la lista aparece «Cargar
+  más · Mostrando n de total»: la primera pulsación sustituye la vista previa de cinco por
+  páginas de veinte desde `GET /api/members/{u}/threads` y `…/posts` (públicas, del más
+  reciente al más antiguo, con el mismo filtro de visibilidad que el resumen). «Ver todo su
+  contenido» sigue llevando a la búsqueda.
+
+## [2.174.0] — 2026-10-26
+
+### Seguridad
+
+- **Reaccionar y seguir ya no sirven como timbre de acoso** (S-78, MEDIO). Ninguna de las dos
+  acciones pasaba por un presupuesto y cada alta creaba un aviso nuevo con su evento en vivo y
+  su Web Push por dispositivo: quitar y volver a poner una reacción en bucle hacía sonar el móvil
+  de otra persona a coste cero. Ahora comparten el presupuesto `posting.social-actions-per-hour`
+  (120 por cuenta y hora; `429` con `Retry-After`) y, además, el foro no repite el aviso cuando
+  ese mismo miembro ya avisó a esa persona por ese mismo objeto (`notifyOnce`): deshacer y
+  rehacer no vuelve a sonar. Nada cambia para el uso normal.
+
+## [2.173.0] — 2026-10-26
+
+### Seguridad
+
+- **La salida Web Push rechaza también los rangos internos que el JDK no marca** (S-77, BAJO).
+  Antes de cada envío el foro resuelve el endpoint que registró el miembro y descarta loopback,
+  enlace local, RFC 1918 y multidifusión; ahora descarta además IPv6 de uso local (`fc00::/7`,
+  el de las redes de contenedores y de los metadatos de instancia IPv6), CGNAT
+  (`100.64.0.0/10`), `198.18.0.0/15`, `192.0.0.0/24`, `0.0.0.0/8` y las direcciones IPv4
+  embebidas en IPv6 (`64:ff9b::/96`, `2002::/16`). Nuevo `security/PrivateNetwork`, único punto
+  para cualquier petición saliente cuyo destino elija un miembro.
+- Revisados sin hallazgo los presupuestos de alta, restablecimiento y verificación de correo
+  (por IP y por cuenta; respuestas uniformes; enlaces de un solo uso).
+
+## [2.172.0] — 2026-10-26
+
+### Seguridad
+
+- **El restablecimiento de contraseña por correo deja recibo** (S-75, MEDIO). Al confirmar el
+  enlace, el foro ya cerraba las sesiones y auditaba `password_reset`, pero no avisaba al dueño:
+  quien tuviera acceso pasajero al buzón podía cambiar la contraseña y borrar los correos sin
+  dejar rastro visible. Ahora llega «Contraseña restablecida en …» (sin enlaces, nunca un
+  oráculo: los intentos fallidos no envían nada), como el resto de cambios de credencial.
+- **Techo de ocho dispositivos push por cuenta** (S-76, MEDIO). Cada notificación es una
+  petición HTTPS por dispositivo registrado; sin límite, una cuenta podía apuntar miles de
+  «endpoints» a un host ajeno y usar el foro como origen de la inundación. Al registrar el
+  noveno dispositivo se retira el más antiguo (los navegadores rotan endpoints; los nuevos son
+  los vivos). Las llaves de acceso ya tenían techo (5).
+
+### Interfaz
+
+- La tarjeta de miembro muestra también los **hilos abiertos** junto a mensajes, reacciones,
+  seguidores y puntos; las cinco cifras caben sin recortar etiquetas.
+
+## [2.171.0] — 2026-10-26
+
+### Seguridad
+
+- **Inscribir o retirar un segundo factor exige una prueba reciente de credenciales** (S-74,
+  ALTO). `POST /api/auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`, `POST /api/auth/passkeys/options`
+  y `POST /api/auth/passkeys` aceptaban cualquier sesión válida: con un token robado (un
+  dispositivo desatendido, un volcado de `sessionStorage`) se podía inscribir un autenticador
+  que el dueño no tiene —y dejarlo fuera en el siguiente acceso— o añadir una llave propia que
+  sobrevive al cambio de contraseña. Ahora llevan `@StepUp` (ADR 0044, ventana de 10 minutos):
+  la SPA abre el diálogo de reautenticación y repite la petición sin cambios de pantalla.
+  `DELETE /api/auth/passkeys/{id}`, `change-password` y la baja de cuenta ya exigen la
+  contraseña en cada llamada y no se duplican. `StepUpFlowTest` fija los cinco 403 con token
+  viejo y la inscripción tras reautenticar.
+- La versión de token (`tokenVersion`), que invalida las sesiones, se incrementa ahora sobre
+  la fila bloqueada (`findByUsernameForUpdate`) en el cambio de contraseña, el cierre de
+  sesiones, el cierre de las demás y el restablecimiento por correo: dos revocaciones en el
+  mismo instante desde dos dispositivos ya no pueden leer el mismo valor y dejar vivo un token
+  que ambas querían matar (ADR 0045).
+
+## [2.170.0] — 2026-10-26
+
+### Añadido
+
+- **Perfil: la pestaña «Información» cuenta algo**. Hasta ahora era una lista de pares
+  clave-valor que repetía la columna lateral (rango, mensajes, seguidores…) y mostraba guiones
+  en los datos vacíos. Ahora son tres tarjetas construidas con el perfil que la página ya tiene
+  (ninguna petición nueva): **«Sobre {nombre}»** —biografía, la firma tal y como se ve bajo sus
+  mensajes, y solo los datos que la persona comparte (ubicación, género, cumpleaños, alta y
+  última conexión); a quien le falta algo en su propio perfil se le ofrece completarlo, sin
+  obligar—; **«En cifras»** —días en la comunidad, mensajes, hilos abiertos, reacciones,
+  mensajes por semana y reacciones por mensaje (en blanco mientras no se puedan medir),
+  seguidores, siguiendo, puntos—; y **«Trayectoria»** —la cronología de la persona: alta,
+  trofeos con su fecha y puntos, último hilo y última respuesta—. Componente propio
+  (`profile-about`) con la lógica pura en `profile-insights.ts` y sus pruebas.
+- API: `GET /api/members/{username}` añade `signature` (misma regla que bajo los mensajes) y
+  `threadCount` (hilos visibles abiertos).
+
+### Corregido
+
+- La etiqueta «Cumpleaños» del perfil se traducía como «Birthdays» (la clave era la del
+  calendario): ahora «Fecha de cumpleaños» → «Birthday».
+
+### Seguridad
+
+- S-73 (comprobado, sin hallazgo): el perfil de otra persona no lleva correo, última IP ni
+  fecha de nacimiento completa, y la firma nueva respeta el ajuste «firma apagada» en el perfil
+  igual que bajo los mensajes (`MemberCardPrivacyTest`). Los campos personales de `users`
+  (biografía, ubicación, firma, género, nacimiento) están fuera de Envers por minimización
+  (`@NotAudited`), así que el «historial de ediciones del perfil» que quedaba en el backlog se
+  descarta: no existe tal historial, a propósito.
+
+## [2.169.0] — 2026-10-26
+
+### Corregido
+
+- **La misma escritura dos veces en el mismo instante respondía 500** (S-72, MEDIO). Seguir a
+  alguien, agradecer un mensaje, vigilar una etiqueta, pedir el resumen por correo o registrar el
+  mismo nombre desde dos pestañas a la vez: el servicio comprobaba «todavía no» para las dos
+  peticiones y la restricción única de PostgreSQL detenía la segunda al confirmar; esa excepción
+  (`DataIntegrityViolationException`) no tenía quien la atendiera y acababa en el 500 genérico
+  con traza de error e incidente técnico. Medido en PostgreSQL 16 con `PostgresConcurrencyTest`:
+  `follow=[201, 500]`, `thank=[200, 500]`, `register=[201, 500]`. Ahora responde `409` con el
+  mismo contrato que la secuencial («Esa operación ya se había realizado o choca con un dato
+  existente.») y un WARN sin incidente; y una transacción abortada por un bloqueo —interbloqueo o
+  espera agotada, posible desde los bloqueos de fila de la 2.168.0— responde `409` con
+  `Retry-After: 1` en lugar de 500. Tras el cambio: `follow=[201, 409]`, `thank=[409, 200]`,
+  `register=[201, 409]`, cero errores no controlados en el registro.
+
+## [2.168.0] — 2026-10-26
+
+### Corregido
+
+- **Los contadores se perdían bajo peticiones simultáneas en PostgreSQL** (S-71, ALTO).
+  `like_count`, `likes_received`, `reply_count` y `post_count` se movían con «leer, sumar uno,
+  escribir» en memoria; H2 atiende una petición cada vez y nunca lo mostró, PostgreSQL atiende
+  en paralelo y ganaba la última escritura: ocho respuestas a la vez dejaban `reply_count = 1`
+  (comprobado con `PostgresConcurrencyTest`, nuevo en `make postgres-smoke`). Ahora la fila se
+  bloquea (`SELECT … FOR UPDATE`) en su primera carga dentro de la transacción, en orden fijo
+  mensaje → hilo → miembro (ADR 0045): `findByIdForUpdate`/`findByUsernameForUpdate` en los
+  repositorios, `requireUserForUpdate`/`requireThreadForUpdate` en los servicios, y
+  `common/RowLocks` para releer bajo bloqueo lo que ya estaba cargado (borrado de mensajes,
+  liberación de la cuarentena). Con el bloqueo, ocho reacciones y ocho respuestas simultáneas
+  dejan exactamente 8, 8 y 8 en PostgreSQL 16.
+
+## [2.167.0] — 2026-10-26
+
+### Añadido
+
+- **Tarjeta de miembro: «Última publicación»**. Al pulsar un nombre, la tarjeta añade una línea
+  con lo último que escribió la persona —«Último hilo» o «Última respuesta», su antigüedad y el
+  título como enlace— calculada con el perfil que la tarjeta ya carga (sin petición nueva). El
+  mensaje de apertura de un hilo propio cuenta como el hilo aunque la base lo feche unos
+  milisegundos después. Comprobado en claro y oscuro sobre datos reales.
+
+### Seguridad
+
+- Pasada 78 (S-70): **barrido de SQL nativo con el motor real a mano**. Las 10 consultas
+  `nativeQuery`, las de `EntityManager` (`PersonalDataEraser`, `EmailVerificationMaintenance`,
+  índice de búsqueda) y las de `JdbcTemplate` (`RecordAuditRepository`) van parametrizadas; los
+  únicos fragmentos concatenados salen de enumeraciones (`entity.table()`) o de un `switch`
+  cerrado (orden de la búsqueda), y el prefijo `LIKE` del índice solo recibe letras y dígitos
+  del analizador. Sin hallazgo de inyección ni de sintaxis no portable. El smoke de PostgreSQL
+  comprueba además que al restaurar un hilo vuelven **todos** sus mensajes: el restore los busca
+  por el instante exacto del borrado y el motor debía devolver el mismo `timestamp` que recibió
+  (`PostgresWriteSmokeTest`, moderación: 41 pasos).
+
+## [2.166.0] — 2026-10-26
+
+### Añadido
+
+- **Perfil › «Publicaciones» como línea de tiempo**. Las dos listas de la pestaña (hilos y
+  mensajes) usan los mismos elementos que «Actividad reciente» (B-98): icono, verbo («Abrió un
+  hilo en {categoría}», «Respondió en»), título y hora relativa; los hilos muestran su número de
+  respuestas y los mensajes, que hasta ahora no tenían fecha, la enseñan junto al extracto
+  (`<time datetime>`). Sin cabeceras de día: `.timeline--flat`. Comprobado en 1280 px y 390 px.
+
+### Seguridad
+
+- Pasada 77 (S-69): **las escrituras de seguridad de cuenta sobre PostgreSQL**. Tras S-67
+  (una transacción `readOnly` que escribía), `PostgresWriteSmokeTest` incorpora una cuarta
+  historia con las rutas posteriores a la 2.104: reautenticación con contraseña, exportación con
+  `@StepUp`, cierre de las demás sesiones, alta/baja del segundo factor TOTP, registro y retirada
+  de una llave de acceso (WebAuthn simulado por `FakeAuthenticator`), reautenticación con llave,
+  restablecimiento de contraseña por correo y la cola de auditoría que deja todo ello. 17 pasos,
+  todos `2xx` en PostgreSQL 16: ninguna divergencia respecto a H2. `FakeAuthenticator` pasa a ser
+  reutilizable fuera de `auth` y `security/TotpCodes` da el código TOTP vigente a otras pruebas.
+
+## [2.165.0] — 2026-10-25
+
+### Corregido
+
+- **La exportación de datos propios fallaba con `500` en PostgreSQL** (S-67, ALTO). Desde la
+  2.157.0 `MemberExportService.export` avisaba al titular (notificación + correo + auditoría)
+  dentro de una transacción `readOnly`; H2 deja pasar la inserción, PostgreSQL la rechaza
+  (`cannot execute INSERT in a read-only transaction`) y el derecho de portabilidad quedaba
+  roto en el motor de producción. La transacción ya no es de solo lectura. Lo destapó
+  `make postgres-smoke`, que vuelve a ejecutarse en el entorno del agente (bundle con
+  `postgresql-42.7.7` y `flyway-database-postgresql-11.7.2`, SHA-1 cotejado con Maven Central).
+
+### Seguridad
+
+- Pasada 76 (S-68): **semilla de demostración sobre PostgreSQL**. El perfil `postgres` sin
+  `prod` heredaba `seed-demo-data: true`: sobre una base real vacía creaba `admin` y cinco cuentas
+  más con la contraseña publicada en el repositorio. Ahora `application-postgres.yml` la apaga
+  salvo `SERENITY_SEED_DEMO_DATA=true`, y `DemoSeedPolicy` garantiza que con `prod` activo la
+  semilla nunca se escribe, sea cual sea el orden de los perfiles o el valor de la variable.
+  `PostgresProfileTest` liga el YAML real (postgres solo → no; con la variable → sí; desarrollo →
+  sí; `prod,postgres` + variable → no). Los smoke de PostgreSQL piden la semilla explícitamente.
+  Revisado además sin hallazgo: ningún otro método `readOnly` escribe (la auditoría usa
+  `REQUIRES_NEW`; el reenvío de verificación no toca la base).
+
+## [2.164.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 75 (S-66): **la clave de firma de desarrollo en un despliegue**. `application-prod.yml`
+  ya impedía heredar el secreto JWT publicado en `application.yml` (riesgo aceptado como S-09), pero quedaban dos
+  huecos: un despliegue que activara `postgres` sin `prod` —base real, clave pública— y un
+  operador que rellenara `SERENITY_JWT_SECRET` pegando el literal del repositorio. Con esa clave
+  cualquiera firma un token de administrador. `SigningKeyGuard` conoce el literal y aborta el
+  arranque con `prod` o `postgres` activos; en desarrollo sólo avisa en el log.
+  `SigningKeyGuardTest` liga el `application.yml` real para que la constante no se desvíe.
+  Revisados además, sin hallazgo: `@RequestParam` libres (todos acotados o validados contra
+  listas cerradas), cabeceras leídas (`X-Request-Id` saneado, `X-Forwarded-For` sólo con saltos
+  declarados), tope de píxeles y formato real del avatar, reinicio de contraseña (HMAC ligado al
+  hash, 1 h, 3/h por cuenta, 202 uniforme) y consumo único del TOTP en el inicio de sesión.
+
+### Mejorado
+
+- **«Actividad reciente» del perfil** (B-98): línea de tiempo agrupada por día («Hoy», «Ayer»,
+  «12 sep»), cada entrada con su verbo («Abrió un hilo en {foro}» / «Respondió en»), la hora,
+  el título enlazado y, en las respuestas, el extracto recortado a dos líneas. Antes era una
+  lista plana con el icono sin explicar y la fecha completa repetida en cada fila.
+
+## [2.163.1] — 2026-10-25
+
+### Seguridad
+
+- Pasada 74 (S-65): **composición de SQL dinámico y consultas nativas**. Revisadas las seis
+  consultas `nativeQuery` (filtros de palabras, suscripciones push y de resumen, mensajes, hilos,
+  términos de seguridad) y el constructor de la búsqueda indexada: todas ligan parámetros; el
+  `ORDER BY` de la búsqueda sale de un `switch` sobre la lista cerrada `relevance|newest|oldest|replies`
+  (cualquier otro valor es `400` antes de llegar a SQL) y el analizador sólo deja pasar letras y
+  dígitos, de modo que ningún `%`, `_`, `!` ni `\` alcanza los `LIKE` de prefijo. Sin hallazgo;
+  queda `SearchAnalyzerTest.queryTermsNeverCarryLikeWildcardsOrEscapes` como guardia de esa
+  propiedad. El tamaño del cuerpo JSON ya estaba acotado (S-23) y nginx lo refuerza con `2m`.
+
+### Mejorado
+
+- **Clasificación** (B-97): el podio y cada fila llevan el tinte de su rango (o del equipo y la
+  administración), como el directorio y el perfil; el título de la fila es la placa compacta en
+  vez de texto suelto; «Mi puesto» traduce el título y el siguiente peldaño y enlaza a «Ver quién
+  tiene este rango» en el directorio. Hasta ahora los títulos de esta página se mostraban en el
+  idioma del servidor aunque la interfaz estuviera en inglés.
+
+## [2.163.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 73 (S-64): **comodines en el filtro por nombre**. Las tres consultas `LIKE` sobre el
+  nombre de usuario (`/members?q=`, también con `rank=`, y la búsqueda rápida y por miembros)
+  pasaban lo tecleado tal cual: `%` listaba el directorio entero, `_` valía por cualquier
+  carácter (`a_b` encontraba `axb`) y una barra invertida final —el carácter de escape por
+  defecto— es un error de base de datos en PostgreSQL (`500`), invisible en H2. Ahora
+  `LikePattern.literal` escapa `!`, `%` y `_` y las consultas declaran `escape '!'`, sin
+  depender del dialecto; las consultas derivadas de Spring Data (`tags`) ya escapaban.
+  `MemberDirectoryFlowTest` cubre `%`, `_`, `\`, `!` y la combinación con `rank`.
+
+### Mejorado
+
+- **Bloque «Rango» del perfil** (B-95): enlace «Ver quién tiene este rango» al directorio
+  acotado al peldaño del miembro (o al equipo), subrayado con el tinte del bloque, como ya
+  hacía la tarjeta.
+
+## [2.162.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 72 (S-63): **topes de las lecturas públicas**. Para cada ruta `GET` abierta al
+  invitado que deja elegir cuánto leer (`size`, `limit`, `windowDays`…, nombres tomados de las
+  firmas del mapeo vivo), se piden `1000000`, `2147483647`, `0` y `-5` con recursos reales
+  detrás de las variables de ruta (foro, hilo, etiqueta, miembro). Las 15 lecturas responden
+  `200` acotadas a 100 elementos como máximo (o `400` en `similar`), ninguna `5xx` y ninguna
+  quedó sin probar por un `404`. Sin hallazgos; queda `PublicListCapsTest` como guardia.
+
+### Mejorado
+
+- **Tarjeta de miembro** (B-93): junto al progreso de rango, el enlace «Ver quién tiene este
+  rango» abre el directorio acotado al peldaño del miembro (o al equipo si es del equipo),
+  subrayado con el tinte de la tarjeta y texto en color legible.
+
+## [2.161.0] — 2026-10-25
+
+### Seguridad
+
+- Pasada 71 (S-62): **perímetro anónimo**. Recorriendo el mapeo vivo, las 56 rutas que
+  `PublicRoutes.isPublic` abre al invitado (variables de ruta rellenas, cuerpo `{}` donde se
+  exige) responden un estado deliberado: 27×`200`, 14×`404`, 12×`400`, 1×`204`, 1×`403`
+  (`/api/metrics` sin token) y un único `401`, el canal SSE que exige su ticket de un solo
+  uso. Ningún manejador público desreferencia el principal sin guarda: ni un `5xx`. Queda
+  `AnonymousReadPerimeterTest` como guardia junto a `StaffPerimeterTest`.
+
+### Mejorado
+
+- **Escalera de títulos en `/trofeos`** (B-91): cada peldaño es ahora un enlace a
+  `/miembros?rango=<slug>` («Pulsa un peldaño para ver quién está en él»), con el icono y el
+  tinte de su placa (`_rank-tints.scss`) y la etiqueta traducida; el peldaño actual y los
+  superados se distinguen sobre el mismo tinte. `GET /api/trophies/titles` publica además
+  `slug` (añadido compatible).
+
+## [2.160.0] — 2026-10-25
+
+### Añadido
+
+- **Filtro por rango en el directorio de miembros** (B-89). `GET /api/members?rank=` acota a
+  `team` (equipo, por rol) o a un peldaño de la escalera (`new`…`legend`, por puntos de
+  trofeo); se combina con `q` y `sort`, y un valor desconocido responde `400` como un orden
+  desconocido. En la SPA, una fila de chips teñidos con la paleta de rango
+  (`_rank-tints.scss`) bajo las pestañas de orden: `?rango=` en la URL, repulsar quita el
+  filtro, el subtítulo cuenta «n miembros tienen el rango …» y un rango vacío explica que se
+  gana con puntos y enlaza a `/trofeos`. Con un rango acotado la lista no marca podio. El
+  *slug* vive en `MemberTitle` (API) y en `MEMBER_TITLES[].slug` (SPA); la prueba de paridad
+  comprueba también los slugs y que el modificador CSS deriva de ellos.
+
+### Seguridad
+
+- Pasada 70 (S-61): segunda mitad de la matriz de autorización tras S-60 — **lo que es de su
+  autor** (editar y borrar un mensaje, cerrar una encuesta, escribir, marcar leída o abandonar
+  una conversación ajena) y **lo que es del equipo por rol** (crear, editar y borrar entradas
+  del calendario y recursos de un foro). Con recursos reales y cuerpos válidos, quien no es ni
+  autor ni equipo recibe `403` (o `404` donde la existencia misma es privada: la conversación),
+  el invitado `401`, y nada cambia. Sin hallazgos; queda `AuthorAndTeamToolsTest` como guardia.
+
+## [2.159.1] — 2026-10-25
+
+### Seguridad
+
+- Pasada 69 (S-60): matriz de autorización de las **herramientas del equipo fuera de los
+  prefijos** `/admin` y `/moderation` (fijar/cerrar, renombrar, mover, borrar y restaurar
+  hilos; etiquetas y prefijo; mejor respuesta; fijar y marcar spam un mensaje; resolver,
+  descartar y lote de denuncias; renombrar etiqueta; editar o borrar el muro ajeno). Con
+  recursos reales y cuerpos válidos, quien no es ni equipo ni autor recibe `403` en las 17 y
+  el invitado `401`; nada cambia. Sin hallazgos; queda `StaffToolsOutsidePerimeterTest` como
+  guardia permanente junto a `StaffPerimeterTest` (S-27).
+
+### Mejorado
+
+- Paleta de rango en un solo sitio (`styles/_rank-tints.scss`, mixin `tint-classes`): la usan
+  la portada de la tarjeta de miembro, el bloque «Rango» del perfil y, nueva, la lista de
+  miembros, cuyas filas llevan un filete del color de la chapa (esmeralda equipo, oro
+  administración, el tono del peldaño para el resto).
+
+## [2.159.0] — 2026-10-25
+
+### Seguridad
+
+- **«Cerrar las demás sesiones» sin perder esta** (S-59, B-88). Nuevo `POST /api/auth/logout-others`:
+  sube `tokenVersion` (mueren todos los tokens emitidos y se cierran los canales en vivo) y
+  devuelve un token nuevo para el dispositivo que lo pide, recordado o no como estaba. Como el
+  que llama conserva una sesión viva, es una acción con reautenticación (ADR 0044): con un
+  token de más de 10 minutos responde `403 step-up-required` y la SPA pide la contraseña o la
+  llave antes. Audita `sessions_revoked_others`. En Ajustes → Cuenta el botón se suma a «Cerrar
+  sesión en todos los dispositivos», y el aviso de «inicio de sesión desde una dirección nueva»
+  (que ya enviaba a Ajustes) deja de pedir algo que no existía. `LogoutOthersFlowTest`.
+
+### Mejorado
+
+- La placa de rango recibe los puntos también en la lista de miembros, la clasificación, los
+  hilos, las categorías, el muro y las conversaciones: el tooltip dice en todas partes cuánto
+  falta para el siguiente rango.
+
+## [2.158.0] — 2026-10-25
+
+### Corregido
+
+- **Pulsar un nombre de usuario abre su tarjeta, no cambia de página** (U-78). La directiva
+  `appMemberCard` ya pedía fijar la tarjeta al hacer clic, pero el `routerLink` del mismo
+  enlace navegaba igual: en pantallas táctiles, sin «hover», la tarjeta era inalcanzable. El
+  clic se captura antes que el enrutador; Ctrl/Cmd/Mayús/botón central siguen abriendo el
+  perfil como un enlace normal, y Enter desde el teclado abre la tarjeta **y le entrega el
+  foco** (`role="dialog"`), que Escape devuelve al nombre.
+
+### Mejorado
+
+- **Placa de rango** (`shared/rank-badge`): cada peldaño de la escalera lleva su glifo (hoja,
+  mensaje, personas, medalla, estrella, corona), bisel y destello periódico (respetando
+  `prefers-reduced-motion`); la de administración es dorada y la del equipo esmeralda, ambas
+  con su icono; «Leyenda del foro» late suavemente. El título se **traduce** (`core/member-titles`,
+  espejo de `MemberTitle.java` con prueba de paridad) y el tooltip explica cómo se gana y, cuando
+  se conocen los puntos, cuánto falta para el siguiente.
+- **Tarjeta de miembro**: portada teñida con el color del rango (o del equipo/administración),
+  cuatro cifras (mensajes, reacciones, seguidores, puntos), barra de progreso hacia el siguiente
+  rango, ubicación, última línea del muro, chip «Te sigue» y botón de cierre cuando está fijada.
+- **Página de perfil**: la portada muestra ubicación y biografía bajo las placas; bloque
+  lateral «Rango» con placa, puntos, barra y lo que falta para subir (enlace a Trofeos); el
+  bloque de seguidores enlaza también a quiénes sigue; la fila «Rango» de Información y las
+  listas sociales usan la placa con tooltip.
+
+### Seguridad
+
+- Pasada 67 (S-58): revisión de las lecturas en bloque de conversaciones privadas y del diario
+  de ánimo. Sin hallazgos: ambas solo se leen como participante o titular, con `404` ante un id
+  ajeno, y no existe lectura de conversaciones desde las consolas del equipo. Se descarta
+  `@StepUp` en `POST /api/auth/logout-sessions`: la rotación mata también el token del que
+  llama, así que una sesión robada no gana nada con ella.
+
+## [2.157.0] — 2026-10-25
+
+### Seguridad
+
+- **La exportación de datos exige una sesión reciente y avisa al titular** (S-57, B-86).
+  `GET /api/members/me/export` y `GET /api/admin/audit/export` se suman a las acciones con
+  reautenticación (ADR 0044): con un token de más de 10 minutos responden `403
+  step-up-required` y la SPA pide la contraseña o la llave antes de descargar. Cada descarga
+  del archivo personal deja ahora, además del rastro `data_exported`, una notificación de
+  seguridad en la campana y un correo («Copia de tus datos descargada») con qué hacer si no
+  fue el titular. Ajustes lo anuncia junto al botón.
+
+## [2.156.0] — 2026-10-25
+
+### Seguridad
+
+- **Reautenticación para las acciones administrativas delicadas** (S-56, B-85, ADR 0044).
+  Cambiar el rol de una cuenta, delegar permisos, eliminar una cuenta, retirar el segundo
+  factor de alguien o cambiar la configuración del sitio exigen ahora que la sesión haya
+  demostrado una credencial hace menos de 10 minutos. Si no, la API responde `403` con
+  `type: urn:serenity:problem:step-up-required` y la SPA abre un diálogo («Confirma que eres
+  tú») que acepta la contraseña o la llave de acceso, renueva el token **sin cerrar las demás
+  sesiones** y repite la acción pedida. Nuevos `POST /api/auth/reauth`,
+  `POST /api/auth/reauth/passkey/options` y `POST /api/auth/reauth/passkey`, todos bajo el muro
+  de intentos; el rastro guarda `step_up` (y `login_failed` si la contraseña no coincide).
+  Las lecturas no cambian.
+
+### Corregido
+
+- Una contraseña errónea en el diálogo de reautenticación ya no se confunde con una sesión
+  caducada (el `401` de `/api/auth/reauth` es parte del flujo).
+
+## [2.155.0] — 2026-10-25
+
+### Seguridad
+
+- **Aviso de inicio de sesión desde una dirección nueva** (S-55, B-84). Cuando una cuenta
+  entra —con contraseña, código o llave— desde una dirección que no figura en su historial
+  de los últimos 90 días, el titular recibe una notificación de seguridad en la campana (sin
+  actor: viene del foro) y un correo con la dirección y la hora, con qué hacer si no fue él:
+  cambiar la contraseña y cerrar las demás sesiones desde Ajustes. El primer acceso y los
+  habituales no avisan. El rastro de seguridad guarda `login_new_address`.
+
+### Corregido
+
+- `AiGatewayTest` fallaba de forma intermitente con la suite completa en marcha: el primer
+  hilo del pool tardaba más que el presupuesto de 100 ms de la prueba. Ahora prueba con 1 s;
+  el comportamiento del cortacircuitos no cambia.
+
+## [2.154.0] — 2026-10-25
+
+### Seguridad
+
+- **Cobertura del segundo paso en el equipo** (S-54, B-83). Acceso y seguridad muestra
+  «Segundo paso del equipo»: cada cuenta ADMIN, STAFF o con permisos delegados con lo que la
+  protege (solo contraseña, solo código, llave de acceso, llave y código) y su última
+  actividad, las más expuestas primero, con un resumen de cuántas entran solo con contraseña.
+  `GET /api/admin/users/second-factor` (permiso `admin.audit`). La barra del equipo avisa a
+  la propia cuenta —«Sin segundo paso» en rojo, «Añade una llave de acceso» en ámbar cuando
+  solo hay código— y lleva al bloque de llaves; Ajustes explica que, con llave registrada, el
+  código puede desactivarse sin perder el segundo paso.
+- `GET /api/auth/me` incluye `passkeyCount`.
+- Un origen de `SERENITY_WEBAUTHN_ORIGINS` que no pertenezca a `rpId` impide arrancar la
+  aplicación en vez de fallar en la primera ceremonia (S-53).
+
+## [2.153.0] — 2026-10-25
+
+### Seguridad
+
+- **Llaves de acceso (passkeys / WebAuthn) como segundo factor** (S-52, B-82, ADR 0043).
+  Desde Ajustes › Cuenta se registran hasta cinco llaves (huella, cara, PIN del dispositivo
+  o llave física) con un nombre; al entrar, tras la contraseña, el foro ofrece «Usar llave
+  de acceso» además del código TOTP si lo hay. La firma va atada al origen y a un desafío de
+  un solo uso: una página que imite al foro no puede retransmitirla. Retirar una llave exige
+  la contraseña actual; el rescate administrativo retira TOTP y llaves a la vez; altas,
+  bajas y firmas rechazadas quedan auditadas (`passkey_added`, `passkey_removed`,
+  `passkey_rejected`) y las dos primeras avisan por correo. Verificador propio y acotado
+  (atestación `none`, ES256/RS256, CBOR estricto, punto en curva, contador) sin
+  dependencias nuevas; tabla `passkey_credentials` (V57); `SERENITY_WEBAUTHN_RP_ID` y
+  `SERENITY_WEBAUTHN_ORIGINS` opcionales. Probado con el autenticador virtual de Chromium
+  (`tools/ui-audit/passkeys.mjs`).
+- `POST /api/auth/login` añade `secondFactor: {totp, passkey}` al reto (`totpRequired`
+  se mantiene); `POST /api/auth/login/verify` responde `401` a un código cuando la cuenta
+  solo tiene llaves.
+
+## [2.152.0] — 2026-10-25
+
+### Seguridad
+
+- **Las violaciones de la CSP cuentan en las métricas**: `serenity_csp_reports_total{directive}`
+  en `GET /api/metrics` y la alerta `SerenityCspViolations` en el manual de operación, para
+  que un intento de inyección o una política rota avisen sin leer el registro. La etiqueta
+  solo admite las directivas declaradas en la política (el resto cuenta como `other`): un
+  cuerpo anónimo no puede crear series.
+
+## [2.151.0] — 2026-10-25
+
+### Seguridad
+
+- **Informes de violación de la CSP** (S-51, B-81, ADR 0042): la política de nginx añade
+  `report-uri /api/csp-report` y la API recibe los informes del navegador en una ruta
+  anónima que acepta el formato clásico y el de la Reporting API, responde 204 siempre
+  (413 por encima de 2 KiB, 429 tras 30 por hora y por IP), elimina cadena de consulta y
+  fragmento de las URL y emite cada violación como `WARN` e incidente técnico de origen
+  `csp`. El primer intento de inyección —o la primera regresión de la propia política— deja
+  de ocurrir en silencio. Probado de extremo a extremo con Chromium sobre el build de
+  producción.
+
+## [2.150.0] — 2026-10-25
+
+### Seguridad
+
+- **Trusted Types en la CSP de la SPA** (S-50, ADR 0041): la política de producción exige
+  `require-trusted-types-for 'script'` con solo dos políticas, `angular` (lo que pasa por el
+  saneador) y `serenity` (la URL del service worker). Un XSS que llegue a `innerHTML`, `eval`
+  o a la URL de un worker ya no se ejecuta aunque entre en los scripts propios; no se admite
+  `bypassSecurityTrust*`.
+- **`make ui-csp`**: sirve el build de producción con las cabeceras reales de `deploy/nginx` y
+  recorre las 45 rutas como invitado y con sesión; falla ante cualquier violación de la
+  política, comprueba el worker registrado, el texto enriquecido pintado y que el índice no
+  lleve scripts en línea.
+- **Angular 22.2.3** (endurecimiento de la codificación de parámetros HTTP frente a
+  contaminación de prototipos), CLI 22.2.4 y linters al día; `npm audit` de producción a cero.
+
+## [2.149.0] — 2026-10-24
+
+### Corregido
+
+- **El foco no se pierde tras «Reintentar»** (U-77): cuando el reintento de una carga fallida
+  funciona, el bloque desaparece con el botón enfocado y el foco caía a `<body>` en las siete
+  pantallas que lo usan. Ahora pasa al título de lo que acaba de llegar (o a su primer control),
+  esperando a que el contenido se pinte y sin interferir si alguien movió el foco mientras tanto.
+
+### Cambiado
+
+- **`PUT /api/admin/site` con regla de parche** (S-49, defensa en profundidad): lema, normas y
+  correo de contacto omitidos conservan su valor y «» los vacía; nombre, registro y modo de acceso
+  siguen siendo obligatorios. «Aplicar modo de acceso» envía solo lo que edita, así que ninguna
+  consola puede dejar en blanco textos que no mostró. Los clientes que ya enviaban todos los campos
+  no cambian.
+
+## [2.148.0] — 2026-10-22
+
+### Corregido
+
+- **Modo de acceso solo con la configuración cargada** (S-49, U-76): en «Acceso y seguridad» el
+  interruptor de foro privado se pintaba aunque `/api/site` hubiera fallado, y «Aplicar» habría
+  guardado el resto de la configuración en blanco. Ahora el bloque muestra el aviso con «Reintentar»
+  y guardar sin configuración se rehúsa.
+
+### Cambiado
+
+- **Invitaciones y registro de seguridad en su propio componente** (`app-admin-security`), con los
+  bloques de fallo unificados en `app-load-error`; la consola de administración baja de 831 a 638
+  líneas.
+
+## [2.147.0] — 2026-10-22
+
+### Corregido
+
+- **Denunciar y avisar no se duplican** (U-75): los diálogos de denuncia y de aviso formal esperan
+  ocupados mientras la petición está en vuelo (un segundo Enter ya no envía dos denuncias ni dos
+  avisos) y, si falla, quedan abiertos con el foco en su botón.
+- **Giro visible en todos los botones** (U-75): el indicador de ocupado toma el color del botón
+  (antes era blanco fijo e invisible en botones fantasma en tema claro); las acciones de fila se
+  atenúan. `appBusy` cubre ya los 78 botones de envío de la SPA (consolas, ajustes, 2FA, avatar,
+  pausa, notificaciones push, exportaciones, nueva sanción, bulk de denuncias…).
+
+## [2.146.0] — 2026-10-22
+
+### Añadido
+
+- **Los botones que envían se ocupan en vez de deshabilitarse** (U-74): `appBusy` muestra el giro,
+  lo anuncia (`aria-busy`) y traga el clic mientras la petición está en vuelo, pero el foco no se
+  pierde: si el envío falla, quien usa teclado o lector sigue en el botón. 30 botones (respuesta,
+  mensaje, hilo nuevo, acceso, registro, denuncia, aviso, muro, apelación, consolas…).
+
+### Corregido
+
+- **Registro de moderación** (U-74): los filtros ya no desaparecen cuando no hay coincidencias y la
+  acción preajustada desde una tarjeta del resumen se ve en el selector. La pestaña vive en
+  `ModerationLogComponent`.
+
+## [2.145.0] — 2026-10-22
+
+### Añadido
+
+- **El primer salto entre portada, foro, hilo y perfil ya no espera a su código** (U-73):
+  `IdlePreloadStrategy` descarga esas rutas en un rato libre del navegador, nunca con ahorro de
+  datos, 2G o `prefers-reduced-data`. La puerta de sanción solo se descarga a quien la ve
+  (`@defer`). `make ui-outages` recorre cada ruta con la API en 503 y exige «Reintentar».
+
+### Corregido
+
+- **La configuración del foro no se edita a ciegas** (U-73): si no llegan los valores actuales se
+  muestra el aviso con «Reintentar» en vez de un formulario vacío que, guardado, habría dejado el
+  foro en blanco. Nueva conversación trata el fallo del directorio de apodos.
+
+## [2.144.0] — 2026-10-22
+
+### Añadido
+
+- **Un fallo de red o del servidor se distingue de «no encontrado» y se puede reintentar** (U-72):
+  `app-load-error` («No pudimos cargar el hilo», pista y «Reintentar» que repite la petición) en el
+  hilo, el perfil, Ajustes y las seis pestañas de Moderación que solo avisaban; el hilo y el perfil
+  reservan «no encontrado» para 404/410. El anuncio de ruta lee una vez el título que llegue tarde
+  (API lenta) en los tres segundos siguientes.
+
+## [2.143.1] — 2026-10-22
+
+### Corregido
+
+- **Las tablas de las consolas tienen nombre y los enlaces repetidos de la portada dicen a dónde
+  van** (U-71): once tablas con `aria-label` (su pestaña o sección), «Ver hilos de {foro}» y
+  «Publicar en {foro}». `make a11y-check` señala desde ahora toda tabla sin nombre.
+
+## [2.143.0] — 2026-10-22
+
+### Añadido
+
+- **El título de la página sigue al idioma y a la sección abierta** (U-69): `PageTitleStrategy`
+  traduce los `title:` de las rutas («Members — Serenity») y antepone la pestaña de una consola o
+  la etiqueta («Sanciones · Moderación — Serenity», «ansiedad · Etiqueta — Serenity»), así el
+  historial y el anuncio de U-68 distinguen cada pantalla. Diez nombres de página nuevos en el
+  diccionario inglés. `make ui-states` mide además el esquema de títulos (`outline`).
+
+### Corregido
+
+- **Volver atrás a una pestaña de moderación o administración no terminaba la navegación**: el
+  constructor navegaba a la misma dirección para fijar `?pestana=`, Angular cancelaba la
+  navegación en curso y omitía la nueva, y no llegaba `NavigationEnd` (sin título, sin foco, sin
+  meta description). La pestaña se abre ahora sin navegar (U-69).
+- **Esquema de títulos** (U-70): rótulos del pie en `h2`, portada del perfil antes que el lateral
+  en el DOM, estados vacíos y formularios de consola al nivel que les toca; 0 saltos en 45 rutas.
+
+## [2.142.1] — 2026-10-22
+
+### Corregido
+
+- **Al cambiar de página, el foco va al contenido y el lector oye el título** (U-68): tras pulsar
+  un enlace interno o volver atrás, el foco pasa a `<main>` (sin desplazar) y una región viva
+  cortés lee el título de la página nueva; antes caía a `<body>` y nada se anunciaba. Los cambios
+  de pestaña, de página o de ancla no se tocan; los componentes que enfocan algo concreto al cargar
+  siguen ganando. `RouteFocusService` + 3 pruebas Jest.
+
+## [2.142.0] — 2026-10-22
+
+### Corregido
+
+- **Un hilo borrado se puede restaurar desde su página** (B-78): el equipo vuelve a abrir un hilo
+  con borrado lógico (`GET /api/threads/{id}`, por id o clave pública) y ve los mensajes que se
+  ocultaron con él, el aviso «Hilo eliminado…» y «Restaurar»; antes la página respondía «Hilo no
+  encontrado.» y el único botón de restaurar quedaba inalcanzable. Para quien no es equipo sigue
+  siendo 404, también por clave pública.
+- **Acciones confirmadas que cambian de estado** (U-67, WCAG 4.1.3): silenciar o levantar un
+  silencio o una suspensión, aislar o retirar un aislamiento desde el perfil, eliminar o restaurar
+  un hilo, cerrar una encuesta y abandonar una conversación anuncian el resultado; eliminar y
+  restaurar el hilo dejan el foco en el botón contrario.
+
+## [2.141.28] — 2026-10-22
+
+### Corregido
+
+- **Eliminar, retirar o levantar con teclado o lector, fuera de la consola** (U-66, WCAG 2.4.3 /
+  4.1.3): eliminar un mensaje del muro del perfil, retirar un evento del calendario, retirar una
+  invitación o levantar una sanción, eliminar una cuenta o cambiar un rol desde la administración
+  anuncian el resultado y dejan el foco en la fila vecina (o en la misma fila si sigue, o en la
+  cabecera de la sección), en vez de perderlo al principio de la página. La lógica compartida es
+  `RowFocus`, que la consola de moderación también usa.
+
+## [2.141.27] — 2026-10-22
+
+### Corregido
+
+- **Actuar en la consola de moderación con teclado o lector** (U-65, WCAG 2.4.3 / 4.1.3): al resolver
+  o descartar una denuncia, levantar una sanción, resolver una apelación o retirar un aislamiento se
+  anuncia el resultado («Denuncia descartada.», «Sanción levantada.», …) y el foco pasa a la fila
+  siguiente —o a la pestaña activa si la lista queda vacía— en vez de caer al principio de la página.
+  Lo mismo para aprobar o rechazar un mensaje en cuarentena y el cierre en lote.
+
+## [2.141.26] — 2026-10-22
+
+### Corregido
+
+- **Publicar con teclado o lector** (U-64, WCAG 2.4.3 / 4.1.3): al publicar una respuesta o un
+  mensaje del muro se anuncia «Respuesta publicada.» / «Publicado en el muro.» y el foco va al mensaje
+  nuevo (antes caía al principio de la página sin aviso). Los saltos desde el mapa del hilo y los
+  enlaces a un mensaje también enfocan el destino. La tira del mapa del hilo tiene un nombre legible
+  («Mapa del hilo: respuestas: 3; …») en vez de las cifras leídas de un tirón.
+
+## [2.141.25] — 2026-10-21
+
+### Corregido
+
+- **Teclado en los formularios largos** (U-63, WCAG 2.1.1 / 2.4.3): la barra de formato del editor es
+  una sola parada de Tab (flechas para moverse dentro, Inicio/Fin), en vez de siete antes de llegar al
+  texto; «Vista previa» anuncia su estado. En el registro, «Crear cuenta» ya no está desactivado hasta
+  marcar las casillas (desaparecía del recorrido de Tab): al pulsarlo sin ellas explica qué falta,
+  marca las casillas y lleva el foco a la primera.
+
+## [2.141.24] — 2026-10-21
+
+### Corregido
+
+- **Campana y menú de cuenta** (U-62, WCAG 2.4.3): al abrirse reciben el foco como diálogo (el lector
+  anuncia «Notificaciones recientes» o «Cuenta» y Tab sigue por el primer enlace); antes el foco se
+  quedaba en el botón. Con ratón no aparece contorno; con teclado se dibuja alrededor de la capa.
+
+## [2.141.23] — 2026-10-21
+
+### Cambiado
+
+- **Batería de estados** (U-61): `states.mjs` comprueba de forma permanente que los diálogos y los
+  paneles en línea reciben el foco al abrirse (`focus-enter`) y que los paneles con «Cancelar»
+  (editar mensaje del hilo o del muro, «Editar perfil», editar foro, renombrar y sinónimo de etiqueta)
+  devuelven el foco a su botón (`close`, `closeIn`, `returnTo` en `LAYERS`). Sin cambios en la
+  aplicación.
+
+## [2.141.22] — 2026-10-21
+
+### Corregido
+
+- **Foco al editar mensajes y perfil** (U-60, WCAG 2.4.3): «Editar» un mensaje del hilo abre el editor
+  con el foco en el texto (antes caía en el primer botón de la barra) y «Cancelar» devuelve el foco a
+  «Más acciones» del mensaje; en el muro, «Cancelar» vuelve a «Editar»; el formulario «Editar mi perfil»
+  recibe el foco al aparecer, gana el botón «Cancelar» que le faltaba y, al cerrarse, el foco vuelve a
+  «Editar perfil» (`aria-expanded`). `appFocusOnShow` prefiere el primer campo a cualquier botón que lo
+  preceda, en todas las capas.
+
+## [2.141.21] — 2026-10-21
+
+### Corregido
+
+- **Foco perdido al cerrar paneles en línea** (U-59, WCAG 2.4.3): el montaje de la verificación en dos
+  pasos, la edición de un foro y los formularios de renombrar o añadir sinónimo a una etiqueta
+  dejaban el foco en `<body>` al cancelar; ahora vuelve al botón que los abrió (y los paneles reciben
+  el foco al aparecer; Escape los cierra).
+- «Ver mensaje» en Denuncias mide 24 px de alto en móvil (antes 19).
+
+### Añadido
+
+- Directiva `appReturnFocus` (`shared/focus-on-show/`).
+
 ## [2.141.20] — 2026-10-21
 
 ### Añadido
@@ -8546,4 +9489,5 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 

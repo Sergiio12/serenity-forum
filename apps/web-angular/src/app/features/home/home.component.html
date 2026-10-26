@@ -22,7 +22,7 @@
         </a>
         @if (anyUnread()) {
           <button class="btn btn-ghost" type="button" (click)="markAllRead()"
-                  [disabled]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
+                  [appBusy]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
             <app-icon name="check" [size]="14" /> {{ 'Marcar leído' | t }}
           </button>
         }
@@ -73,13 +73,15 @@
                 </div>
 
                 <div class="board-links">
-                  <a class="link-threads" [routerLink]="['/c', forum.slug]">{{ 'Ver hilos' | t }}</a>
+                  <a class="link-threads" [routerLink]="['/c', forum.slug]"
+                     [attr.aria-label]="'Ver hilos de {forum}' | t: { forum: forum.name }">{{ 'Ver hilos' | t }}</a>
                   <span class="dot-sep link-threads" aria-hidden="true">·</span>
-                  <a [routerLink]="['/c', forum.slug, 'nuevo']">{{ 'Publicar' | t }}</a>
+                  <a [routerLink]="['/c', forum.slug, 'nuevo']"
+                     [attr.aria-label]="'Publicar en {forum}' | t: { forum: forum.name }">{{ 'Publicar' | t }}</a>
                   @if (forum.unread === true && auth.isAuthenticated()) {
                     <span class="dot-sep" aria-hidden="true">·</span>
                     <button class="btn-link btn-mark-read" type="button" (click)="markBoardRead(forum.slug)"
-                            [disabled]="markingBoards().has(forum.slug)"
+                            [appBusy]="markingBoards().has(forum.slug)"
                             [attr.aria-label]="'Marcar {name} como leído' | t: { name: forum.name }"
                             [title]="'Marcar leído' | t">
                       <app-icon name="check" [size]="12" aria-hidden="true" /><span class="label">{{ 'Marcar leído' | t }}</span>
@@ -147,7 +149,7 @@
                    [attr.placeholder]="'Una nota para ti, solo para ti' | t"
                    [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
             <button class="btn btn-ghost btn-sm mood-save" type="button"
-                    (click)="saveMood()" [disabled]="moodBusy()">
+                    (click)="saveMood()" [appBusy]="moodBusy()">
               {{ mood()?.today?.mood === pickedMood() ? ('Actualizar' | t) : ('Guardar' | t) }}
             </button>
           }

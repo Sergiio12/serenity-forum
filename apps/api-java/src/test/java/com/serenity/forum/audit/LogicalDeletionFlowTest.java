@@ -75,6 +75,41 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theStaffStillOpensAHiddenThreadToDecideWhetherToRestoreIt() throws Exception {
+        String authorToken = login(registerNamed("hiddenopenauth"), "Serenidad123");
+        String staffToken = demoToken(STAFF);
+        long threadId = createThread(authorToken, "desahogo", "Hilo oculto que el equipo revisa",
+                "Mensaje inicial del hilo oculto que el equipo revisa.");
+        String publicKey = jsonOf(getAs("/api/threads/" + threadId, null)).get("publicKey").asText();
+        long earlierReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", authorToken,
+                "{\"content\":\"Respuesta borrada antes que el hilo, sola.\"}")).get("id").asLong();
+        postAs("/api/threads/" + threadId + "/posts", authorToken,
+                "{\"content\":\"Respuesta que se oculta con el hilo.\"}").andExpect(status().isCreated());
+        deleteAs("/api/posts/" + earlierReply, staffToken).andExpect(status().isNoContent());
+
+        deleteAs("/api/threads/" + threadId, staffToken).andExpect(status().isOk());
+
+        // The page the delete button lives on keeps working for the staff —that is
+        // where «restaurar» is— by numeric id and by the public key of the URL, with
+        // the messages that left with the thread and without the one deleted earlier.
+        getAs("/api/threads/" + threadId, staffToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true))
+                .andExpect(jsonPath("$.posts.totalElements").value(2))
+                .andExpect(jsonPath("$.posts.items[1].content").value("Respuesta que se oculta con el hilo."));
+        getAs("/api/threads/" + publicKey, staffToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
+        // Nobody else, not even the author, and the public key leaks nothing.
+        getAs("/api/threads/" + threadId, authorToken).andExpect(status().isNotFound());
+        getAs("/api/threads/" + publicKey, null).andExpect(status().isNotFound());
+        getAs("/api/threads/" + publicKey + "/similar", staffToken).andExpect(status().isNotFound());
+
+        postAs("/api/threads/" + publicKey + "/restore", staffToken, null).andExpect(status().isOk());
+        getAs("/api/threads/" + publicKey, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(false))
+                .andExpect(jsonPath("$.posts.totalElements").value(2));
+    }
+
+    @Test
     void restoringAThreadBringsBackOnlyTheMessagesThatLeftWithIt() throws Exception {
         String authorToken = login(registerNamed("restauthor"), "Serenidad123");
         String keeper = registerNamed("restkeeper");

@@ -50,10 +50,21 @@ defecto; en producción se combina `prod,postgres` con credenciales de entorno.
 
 La suite normal continúa usando H2. El motor de producción lo comprueban
 `PostgresSmokeTest` (migraciones, esquema y barrido de todos los GET) y
-`PostgresWriteSmokeTest` (las escrituras, como tres historias: miembro, equipo
-de moderación y administración; cada paso debe responder 2xx), ambos
+`PostgresWriteSmokeTest` (las escrituras, como cuatro historias: miembro, equipo
+de moderación, administración y —desde la 2.166.0— seguridad de cuenta:
+reautenticación, step-up, TOTP, llaves de acceso, cierre de otras sesiones y
+restablecimiento por correo; cada paso debe responder 2xx) y
+`PostgresConcurrencyTest` (ocho reacciones y ocho respuestas en el mismo instante:
+los contadores deben quedar exactos, ADR 0045; y siete escrituras dobles del mismo
+miembro —seguir, favorito, vigilar, agradecer, etiqueta, resumen, alta gemela— que
+deben responder 409 y nunca 5xx, S-72), los tres
 condicionados a `SERENITY_RUN_POSTGRES_TESTS`; desde la 2.104.3 forman parte
-de `make check`:
+de `make check`. Piden la semilla de demostración con `@TestPropertySource`,
+porque el perfil `postgres` ya no la siembra por defecto (S-68). Este smoke es la
+única prueba que ve lo que H2 perdona: en la 2.165.0 destapó una inserción dentro
+de una transacción de solo lectura que dejaba la exportación de datos en `500`
+(S-67), así que no debe saltarse en el entorno del agente aunque el bundle de
+dependencias haya que reponerlo (`postgresql` y `flyway-database-postgresql`):
 
 ```bash
 make postgres-smoke          # servidor efímero (PostgreSQL 16 de bootstrap-tools.sh)

@@ -72,7 +72,7 @@
       </div>
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">{{ 'Cancelar' | t }}</button>
-        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        <button class="btn btn-primary" type="submit" [appBusy]="saving()">
           {{ saving() ? ('Guardando…' | t) : editing() ? ('Guardar cambios' | t) : ('Publicar evento' | t) }}
         </button>
       </div>
@@ -101,7 +101,7 @@
   } @else {
     <div class="event-list" aria-live="polite">
       @for (event of events(); track event.publicKey) {
-        <article class="event-row" [class.cancelled]="event.cancelled" [class.past]="isPast(event)">
+        <article class="event-row" [id]="'event-' + event.publicKey" [class.cancelled]="event.cancelled" [class.past]="isPast(event)">
           <div class="date-tile" aria-hidden="true">
             <strong>{{ dayNumber(event) }}</strong>
             <span>{{ dayName(event) }}</span>
@@ -135,11 +135,11 @@
           </div>
           @if (auth.isStaff()) {
             <div class="event-actions">
-              <button class="icon-button" type="button" (click)="openEdit(event)" [disabled]="deleting() === event.publicKey"
+              <button class="icon-button" type="button" (click)="openEdit(event)" [appBusy]="deleting() === event.publicKey"
                       [attr.aria-label]="'Editar ' + event.title">
                 <app-icon name="edit" [size]="14" />
               </button>
-              <button class="icon-button danger" type="button" (click)="remove(event)" [disabled]="deleting() === event.publicKey"
+              <button class="icon-button danger" type="button" (click)="remove(event)" [appBusy]="deleting() === event.publicKey"
                       [attr.aria-label]="'Retirar ' + event.title">
                 <app-icon name="trash" [size]="14" />
               </button>

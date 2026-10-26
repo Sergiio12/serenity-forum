@@ -1,4 +1,4 @@
-import { likeSummary, shortDate, xenDate } from './profile-format';
+import { clockTime, dayLabel, likeSummary, shortDate, xenDate } from './profile-format';
 
 describe('profile-format', () => {
   it('shortDate habla como el foro: día, mes abreviado y año', () => {
@@ -11,6 +11,22 @@ describe('profile-format', () => {
     expect(xenDate(now.toISOString())).toMatch(/^Hoy a las \d{2}:\d{2}$/);
     expect(xenDate(yesterday.toISOString())).toMatch(/^Ayer a las \d{2}:\d{2}$/);
     expect(xenDate('2019-09-12T09:30:00')).toMatch(/^12 sep 2019 a las \d{2}:\d{2}$/);
+  });
+
+  it('dayLabel y clockTime reparten la fecha entre el encabezado del día y la hora de la fila', () => {
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 86400000);
+    expect(dayLabel(now.toISOString())).toBe('Hoy');
+    expect(dayLabel(yesterday.toISOString())).toBe('Ayer');
+    expect(dayLabel('2019-09-12T09:30:00')).toBe('12 sep 2019');
+    const january = new Date(now.getFullYear(), 0, 5);
+    if (now.getTime() - january.getTime() > 2 * 86400000) { // not today nor yesterday: first week of January aside
+      expect(dayLabel(january.toISOString())).toBe('5 ene');
+    }
+    expect(clockTime('2019-09-12T09:30:00')).toMatch(/^\d{2}:\d{2}$/);
+    const t = (key: string, params: Record<string, string | number> = {}) =>
+      ({ Hoy: 'Today', Ayer: 'Yesterday' }[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
+    expect(dayLabel(now.toISOString(), t)).toBe('Today');
   });
 
   it('likeSummary enumera a las personas y suma las que no nombra', () => {

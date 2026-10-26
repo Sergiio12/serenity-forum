@@ -1,0 +1,114 @@
+@let p = profile();
+<div class="about-grid">
+  <section class="card about-card">
+    <div class="card-header">
+      <h2>{{ 'Sobre {name}' | t: { name: p.member.username } }}</h2>
+      @if (ownProfile()) {
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="edit.emit()">
+          <app-icon name="edit" [size]="13" /> {{ 'Editar' | t }}
+        </button>
+      }
+    </div>
+    <div class="card-body">
+      @if (p.bio) {
+        <p class="about-bio">{{ p.bio }}</p>
+      } @else {
+        <p class="muted about-empty">{{ 'Sin biografía todavía.' | t }}</p>
+      }
+
+      @if (p.signature) {
+        <blockquote class="about-signature">
+          <app-icon name="quote" [size]="14" />
+          <span class="signature-text">{{ p.signature }}</span>
+          <cite>{{ 'Su firma' | t }}</cite>
+        </blockquote>
+      }
+
+      <ul class="facts" [attr.aria-label]="'Datos que comparte' | t">
+        @if (p.location; as location) {
+          <li><app-icon name="pin" [size]="14" /><span class="fact-label">{{ 'Ubicación' | t }}</span><span class="fact-value">{{ location }}</span></li>
+        }
+        @if (genderLabel(); as gender) {
+          <li><app-icon name="user" [size]="14" /><span class="fact-label">{{ 'Género' | t }}</span><span class="fact-value">{{ gender }}</span></li>
+        }
+        @if (birthdayLabel(); as birthday) {
+          <li>
+            <app-icon name="cake" [size]="14" /><span class="fact-label">{{ 'Fecha de cumpleaños' | t }}</span>
+            <span class="fact-value">{{ birthday }}
+              @if (p.birthdayToday) { <span class="birthday-today">{{ '¡Hoy!' | t }}</span> }
+            </span>
+          </li>
+        }
+        <li><app-icon name="calendar" [size]="14" /><span class="fact-label">{{ 'Miembro desde' | t }}</span><span class="fact-value">{{ shortDate(p.member.createdAt) }}</span></li>
+        <li>
+          <app-icon name="clock" [size]="14" /><span class="fact-label">{{ 'Última conexión' | t }}</span>
+          <span class="fact-value">
+            @if (p.member.online) { {{ 'En línea ahora' | t }} }
+            @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} }
+            @else { {{ 'Oculta' | t }} }
+          </span>
+        </li>
+      </ul>
+
+      @if (hasGaps()) {
+        <p class="about-hint">
+          {{ 'Una biografía, tu ciudad o una firma ayudan a que la comunidad te conozca. Nada de esto es obligatorio y puedes cambiarlo cuando quieras.' | t }}
+          <button type="button" class="btn btn-link btn-sm" (click)="edit.emit()">{{ 'Completar mi perfil' | t }}</button>
+        </p>
+      }
+    </div>
+  </section>
+
+  <section class="card figures-card">
+    <div class="card-header"><h2>{{ 'En cifras' | t }}</h2></div>
+    <ul class="figures">
+      <li><strong>{{ figures().daysInCommunity }}</strong><span>{{ 'Días en la comunidad' | t }}</span></li>
+      <li><strong>{{ p.member.postCount }}</strong><span>{{ 'Mensajes' | t }}</span></li>
+      <li><strong>{{ p.threadCount }}</strong><span>{{ 'Hilos abiertos' | t }}</span></li>
+      <li><strong>{{ p.member.likesReceived }}</strong><span>{{ 'Reacciones recibidas' | t }}</span></li>
+      <li>
+        <strong>@if (figures().messagesPerWeek; as pace) { {{ decimal(pace) }} } @else { — }</strong>
+        <span>{{ 'Mensajes por semana' | t }}</span>
+      </li>
+      <li>
+        <strong>@if (figures().reactionsPerMessage; as ratio) { {{ decimal(ratio) }} } @else { — }</strong>
+        <span>{{ 'Reacciones por mensaje' | t }}</span>
+      </li>
+      <li><strong>{{ p.followersCount }}</strong><span>{{ 'Seguidores' | t }}</span></li>
+      <li><strong>{{ p.followingCount }}</strong><span>{{ 'Siguiendo' | t }}</span></li>
+      <li><strong>{{ p.member.trophyPoints }}</strong><span>{{ 'Puntos de trofeo' | t }}</span></li>
+    </ul>
+  </section>
+
+  <section class="card journey-card">
+    <div class="card-header"><h2>{{ 'Trayectoria' | t }}</h2></div>
+    <ol class="journey">
+      @for (step of journey(); track step.kind + '-' + step.when) {
+        <li class="journey-step" [class]="'journey-step is-' + step.kind">
+          <span class="journey-dot" aria-hidden="true"><app-icon [name]="iconOf(step.kind)" [size]="12" /></span>
+          <div class="journey-body">
+            <span class="journey-text">
+              @switch (step.kind) {
+                @case ('joined') { {{ 'Se unió a la comunidad' | t }} }
+                @case ('trophy') {
+                  {{ 'Ganó el trofeo «{title}»' | t: { title: step.title } }}
+                  <span class="journey-points">{{ '+{n} pts' | t: { n: step.points } }}</span>
+                }
+                @case ('thread') {
+                  {{ 'Último hilo abierto:' | t }}
+                  <a [routerLink]="['/t', step.link]">{{ step.title }}</a>
+                }
+                @case ('post') {
+                  {{ 'Última respuesta en' | t }}
+                  <a [routerLink]="['/t', step.link]">{{ step.title }}</a>
+                }
+              }
+            </span>
+            <time class="journey-when muted" [attr.datetime]="step.when" [attr.title]="shortDate(step.when)">{{ step.when | timeAgo }}</time>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+</div>

@@ -31,6 +31,7 @@ describe('SettingsComponent', () => {
   let deepLink: string | null;
   let logoutCalls: number;
   let applyCalls: string[];
+  let verifyCalls: number;
   let updatedUsers: unknown[];
   let quietUntilSet: Array<string | null>;
   let confirmAnswer: boolean;
@@ -39,6 +40,7 @@ describe('SettingsComponent', () => {
     deepLink = null;
     logoutCalls = 0;
     applyCalls = [];
+    verifyCalls = 0;
     updatedUsers = [];
     quietUntilSet = [];
     confirmAnswer = true;
@@ -65,6 +67,7 @@ describe('SettingsComponent', () => {
             applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
             updateUser: (user: unknown) => { updatedUsers.push(user); },
             setQuietUntil: (quietUntil: string | null) => { quietUntilSet.push(quietUntil); },
+            verifySession: () => { verifyCalls += 1; },
           },
         },
         {
@@ -396,6 +399,43 @@ describe('SettingsComponent', () => {
       expect(errors).toEqual(['La contraseña actual no es correcta.']);
     });
 
+    it('el cambio de correo manda contraseña y dirección, y con el enlace fuera la actual sigue (ADR 0046)', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const notices: string[] = [];
+      jest.spyOn(feedback, 'info').mockImplementation((message: string) => { notices.push(message); });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      flushInitialLoads();
+
+      component.emailPassword.set('Antigua1');
+      component.newEmail.set(' nueva@example.org ');
+      component.saveEmail();
+
+      const request = http.expectOne('/api/auth/change-email');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newEmail: 'nueva@example.org' });
+      request.flush({ pending: true, email: 'n***@example.org' }, { status: 202, statusText: 'Accepted' });
+
+      expect(component.pendingEmail()).toBe('nueva@example.org');
+      expect(component.emailPassword()).toBe('');
+      expect(component.newEmail()).toBe(' nueva@example.org ');
+      expect(verifyCalls).toBe(0);
+      expect(notices).toHaveLength(1);
+    });
+
+    it('sin correo saliente el cambio se aplica al momento y se refresca la cuenta', () => {
+      const component = bootPassword();
+      component.emailPassword.set('Antigua1');
+      component.newEmail.set('directa@example.org');
+      component.saveEmail();
+      http.expectOne('/api/auth/change-email').flush({ pending: false, email: 'd***@example.org' });
+
+      expect(verifyCalls).toBe(1);
+      expect(component.pendingEmail()).toBe('');
+      expect(component.newEmail()).toBe('');
+    });
+
     it('si el servidor lo rechaza, la sesión sigue viva y el aviso lo dice', () => {
       const component = bootPassword();
       component.currentPassword.set('Mal1');
@@ -436,6 +476,36 @@ describe('SettingsComponent', () => {
       expect(request.request.body).toEqual({ bio: 'Hola', location: '', signature: '', birthDate: null, gender: null });
       request.flush({ username: 'yo', bio: 'Hola' });
       expect(updatedUsers).toEqual([{ username: 'yo', bio: 'Hola' }]);
+    });
+  });
+
+  describe('cerrar las demás sesiones (S-59)', () => {
+    it('conserva esta sesión con el token nuevo que devuelve el servidor', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.closeOtherSessions();
+
+      expect(component.closingOthers()).toBe(true);
+      http.expectOne('/api/auth/logout-others').flush({ token: 'fresco', user: { username: 'yo' } });
+      expect(applyCalls).toEqual(['fresco']);
+      expect(logoutCalls).toBe(0);
+      expect(component.closingOthers()).toBe(false);
+    });
+
+    it('si el servidor falla, nada cambia y el botón queda libre', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.closeOtherSessions();
+
+      http.expectOne('/api/auth/logout-others').flush({}, { status: 500, statusText: 'Server Error' });
+      expect(applyCalls).toEqual([]);
+      expect(component.closingOthers()).toBe(false);
     });
   });
 

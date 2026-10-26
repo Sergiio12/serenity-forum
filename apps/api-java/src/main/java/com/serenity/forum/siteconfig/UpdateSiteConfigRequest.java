@@ -6,14 +6,17 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Payload administrators send to update the board configuration.
+ * Payload administrators send to update the board configuration. The name,
+ * the register switch and the access mode are always required; the texts are
+ * optional with patch semantics: omitted ({@code null}) keeps the stored value,
+ * an empty string clears it (S-49).
  *
  * @param siteName         the board name shown in the header and footer
- * @param tagline          short description under the board name
+ * @param tagline          short description under the board name; empty falls back to the default one
  * @param registrationOpen whether new accounts may register
- * @param rulesText        custom community rules; blank keeps the built-in ones
+ * @param rulesText        custom community rules; empty keeps the built-in ones
  * @param accessMode       PUBLIC (open reading) or PRIVATE (login required)
- * @param contactEmail     address a locked-out person can write to (ADR 0037); blank hides it
+ * @param contactEmail     address a locked-out person can write to (ADR 0037); empty hides it
  */
 public record UpdateSiteConfigRequest(
         @NotBlank

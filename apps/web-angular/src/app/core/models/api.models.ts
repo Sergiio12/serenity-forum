@@ -124,6 +124,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   gender: string | null;
   /** Whether the TOTP second factor is active for the account. */
   totpEnabled?: boolean;
+  /** How many passkeys the account holds (ADR 0043); absent on older servers. */
+  passkeyCount?: number;
   /** End of the wellbeing pause (ISO instant), or null/absent when there is none. */
   quietUntil?: string | null;
   /** Day the account will be erased unless the member cancels (ADR 0018); absent when nothing is pending. */
@@ -341,6 +343,41 @@ export interface TotpSetup {
   otpauthUri: string;
 }
 
+/** One account with permissions and what protects it (B-83); most exposed first as the API orders them. */
+export interface TeamSecondFactorRow {
+  username: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  permissions: string[];
+  totpEnabled: boolean;
+  passkeyCount: number;
+  lastSeenAt: string | null;
+  /** At least one passkey and no code a phishing page could relay. */
+  phishingResistant: boolean;
+}
+
+/** One passkey registered as second factor (ADR 0043); never the key itself. */
+export interface Passkey {
+  id: number;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  userVerified: boolean;
+  transports: string | null;
+}
+
+/**
+ * The serialised `PublicKeyCredential` the browser returns (`toJSON()` shape,
+ * base64url fields); the API verifies it, the SPA never looks inside.
+ */
+export interface PasskeyCredentialJson {
+  id: string;
+  type?: string;
+  response: Record<string, unknown>;
+}
+
+/** `PublicKeyCredentialCreationOptions`/`RequestOptions` as JSON, straight from the API. */
+export type WebAuthnOptionsJson = Record<string, unknown>;
+
 /** One saved revision of the edit history of a message. */
 export interface EditRevision {
   id: number;
@@ -493,6 +530,8 @@ export interface UserTrophy {
 export interface MemberTitleStep {
   title: string;
   requiredPoints: number;
+  /** Language-free name of the step, as `GET /api/members?rank=` accepts it. */
+  slug: string;
 }
 
 export interface RecentThread {
@@ -549,6 +588,10 @@ export interface MemberProfile {
   followsYou: boolean;
   /** Section of the forum the member is viewing right now; null when unknown or when presence is hidden. */
   lastSection: string | null;
+  /** The signature shown under the member's messages; null when none or switched off (same rule). */
+  signature: string | null;
+  /** Visible threads the member opened. */
+  threadCount: number;
 }
 
 /** Public configuration of the board (footer, help pages, register gate). */
@@ -567,8 +610,13 @@ export interface SiteConfig {
   contactEmail?: string | null;
 }
 
-/** Lo que la administración puede cambiar de la configuración: la edad mínima y el correo no (ADR 0019, 0036). */
-export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge' | 'passwordResetAvailable'>;
+/**
+ * Lo que la administración puede cambiar de la configuración: la edad mínima y
+ * el correo no (ADR 0019, 0036). Los textos son opcionales con regla de parche:
+ * omitidos conservan su valor, «» los vacía (S-49).
+ */
+export type SiteConfigChanges = Pick<SiteConfig, 'siteName' | 'registrationOpen' | 'accessMode'>
+  & Partial<Pick<SiteConfig, 'tagline' | 'rulesText' | 'contactEmail'>>;
 
 /** Código de invitación de un solo uso (foro privado). */
 export interface InviteCode {
@@ -829,6 +877,11 @@ export interface AuthResponse {
   user: SelfUser | null;
   totpRequired?: boolean;
   challengeToken?: string;
+  /**
+   * Which second factors can answer the challenge (ADR 0043). Absent on older
+   * servers: then only the code applies.
+   */
+  secondFactor?: { totp: boolean; passkey: boolean } | null;
   /** Present when the password would be refused today; never blocks. */
   passwordAdvice?: PasswordAdvice | null;
   /**
@@ -856,4 +909,10 @@ export interface PresenceSummary {
   members: OnlineMember[];
   total: number;
   staff: number;
+}
+
+/** Answer to `POST /api/auth/change-email` (ADR 0046). `email` is the masked address the account has now. */
+export interface EmailChangeResponse {
+  pending: boolean;
+  email: string;
 }

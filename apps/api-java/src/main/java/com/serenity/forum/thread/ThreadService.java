@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -130,7 +131,7 @@ public class ThreadService {
             boolean quarantine) {
         Category category = stores.categories().findBySlug(categorySlug)
                 .orElseThrow(() -> new NotFoundException("Foro", categorySlug));
-        ForumUser author = userService.requireUser(username);
+        ForumUser author = userService.requireUserForUpdate(username);
         WriteAccess.requireWritable(author);
         ForumThread thread = new ForumThread();
         thread.setCategory(category);
@@ -212,7 +213,12 @@ public class ThreadService {
 
     /** The thread as the viewer may see it, or the same 404 the thread page gives. */
     ForumThread visibleThread(Long threadId, ForumUser viewer) {
-        ForumThread thread = requireThread(threadId);
+        // The entity filter hides a deleted thread from the ordinary load. The
+        // staff still opens it —the page says it is deleted and offers to restore
+        // it—; for everybody else the thread does not exist.
+        ForumThread thread = stores.threads().findById(threadId)
+                .or(() -> isStaff(viewer) ? stores.threads().findIncludingHidden(threadId) : Optional.empty())
+                .orElseThrow(() -> new NotFoundException("Hilo", threadId));
         if (thread.isDeleted() && !isStaff(viewer)) {
             throw new NotFoundException("Hilo", threadId);
         }
@@ -274,7 +280,9 @@ public class ThreadService {
      */
     @Transactional
     public PostDto reply(Long threadId, String username, ReplyRequest request) {
-        ForumThread thread = requireThread(threadId);
+        // Thread first, author second: every counter write takes its rows in
+        // this order (content, then member), so two of them cannot deadlock.
+        ForumThread thread = requireThreadForUpdate(threadId);
         if (thread.isLocked()) {
             throw new BadRequestException("El hilo está cerrado y no admite respuestas.");
         }
@@ -283,7 +291,7 @@ public class ThreadService {
         if (thread.isAwaitingReview()) {
             throw new BadRequestException("El hilo está pendiente de revisión y todavía no admite respuestas.");
         }
-        ForumUser author = userService.requireUser(username);
+        ForumUser author = userService.requireUserForUpdate(username);
         WriteAccess.requireWritable(author);
         return publisher.publishReply(thread, author, request.content(), request.sensitiveContent());
     }
@@ -330,6 +338,12 @@ public class ThreadService {
     @Transactional(readOnly = true)
     public ForumThread requireThread(Long threadId) {
         return stores.threads().findById(threadId)
+                .orElseThrow(() -> new NotFoundException("Hilo", threadId));
+    }
+
+    /** The thread with its row locked for the transaction: for the writes that move its counters (S-71). */
+    private ForumThread requireThreadForUpdate(Long threadId) {
+        return stores.threads().findByIdForUpdate(threadId)
                 .orElseThrow(() -> new NotFoundException("Hilo", threadId));
     }
 

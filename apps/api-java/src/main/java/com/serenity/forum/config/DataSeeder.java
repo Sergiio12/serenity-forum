@@ -28,18 +28,18 @@ public class DataSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final DemoForumWriter writer;
     private final TrophyService trophyService;
-    private final AppProperties properties;
+    private final DemoSeedPolicy policy;
     private final DiscoverySeeder discovery;
 
     public DataSeeder(CategoryRepository categoryRepository, UserRepository userRepository,
             PasswordEncoder passwordEncoder, DemoForumWriter writer, TrophyService trophyService,
-            AppProperties properties, DiscoverySeeder discovery) {
+            DemoSeedPolicy policy, DiscoverySeeder discovery) {
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.writer = writer;
         this.trophyService = trophyService;
-        this.properties = properties;
+        this.policy = policy;
         this.discovery = discovery;
     }
 
@@ -47,7 +47,7 @@ public class DataSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         trophyService.seedDefaultDefinitions();
-        if (!properties.seedDemoData() || userRepository.count() > 0 || categoryRepository.count() > 0) {
+        if (!policy.allows() || userRepository.count() > 0 || categoryRepository.count() > 0) {
             return;
         }
         seedBoards();

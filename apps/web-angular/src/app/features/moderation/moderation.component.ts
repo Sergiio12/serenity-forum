@@ -1,20 +1,22 @@
-import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
-import { ACTION_LABELS, actionLabel, actionTone, reportCategory } from '../../shared/moderation-actions';
+import { reportCategory } from '../../shared/moderation-actions';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
-import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
+import { Appeal, Ban, BulkReportAction, Isolation, MemberContext, ModerationOverview, Page,
          RelatedAccount,
   QuarantinedPost, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -26,9 +28,12 @@ import { TeamActivityComponent } from './team-activity.component';
 import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
 import { NewBanDialogComponent } from './new-ban-dialog.component';
 import { BanDetailDialogComponent } from './ban-detail-dialog.component';
+import { ModerationLogComponent } from './moderation-log.component';
 import { NotificationStore } from '../../core/notification-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -75,18 +80,26 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
+  imports: [BusyDirective, NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
-    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, TPipe],
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, ModerationLogComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
 })
 export class ModerationComponent {
   private readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
+  private readonly document = inject(DOCUMENT);
+
+  /**
+   * Después de resolver, descartar, levantar o retirar, la fila desaparece o se vuelve a pintar y el
+   * botón que tenía el foco deja de existir: sin esto el foco caería a <body>. Respaldo: la pestaña activa.
+   */
+  private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', this.document);
   private readonly safetyApi = inject(SafetyApi);
   /** Open safety signals, for the badge of the tab. */
   readonly safetyOpen = signal(0);
@@ -106,6 +119,8 @@ export class ModerationComponent {
   readonly canDeleteContent = computed(() => this.auth.canModerateContent());
 
   readonly activeTab = signal<BanTab>('overview');
+  /** Lists whose last load failed (network, server): the tab shows «Reintentar» instead of staying blank. */
+  readonly failed = signal<Readonly<Record<string, boolean>>>({});
 
   /** Anti-spam quarantine queue (first posts of new accounts). */
   readonly quarantine = signal<QuarantinedPost[]>([]);
@@ -121,7 +136,6 @@ export class ModerationComponent {
 
   readonly filter = signal<QueueFilter>('OPEN');
   readonly reports = signal<Page<Report> | null>(null);
-  readonly log = signal<Page<LogEntry> | null>(null);
   readonly overview = signal<ModerationOverview | null>(null);
   /** The dashboard could not be read and there is nothing cached to show. */
   readonly overviewFailed = signal(false);
@@ -136,16 +150,8 @@ export class ModerationComponent {
   readonly warnings = signal<Warning[]>([]);
   readonly loading = signal(true);
   readonly reportPage = signal(0);
-  readonly logPage = signal(0);
+  /** Action filter of the «Registro» tab; a summary card can preset it. */
   readonly logAction = signal('');
-  readonly logModerator = signal('');
-  /** Every audited action is filterable: the list is the label table itself. */
-  readonly logActions = [
-    { value: '', label: tk('Todas las acciones') },
-    ...Object.entries(ACTION_LABELS)
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => this.i18n.t(a.label).localeCompare(this.i18n.t(b.label))),
-  ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
   readonly notes = signal<Record<number, string>>({});
@@ -155,7 +161,8 @@ export class ModerationComponent {
   /* Selección por lotes en la cola de denuncias */
   readonly selected = signal<ReadonlySet<number>>(new Set());
   readonly bulkNote = signal('');
-  readonly bulkBusy = signal(false);
+  /** Bulk action in flight (`RESOLVE` or `DISMISS`), or null. */
+  readonly bulkBusy = signal<BulkReportAction | null>(null);
 
   /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
   protected readonly now = signal(Date.now());
@@ -182,9 +189,7 @@ export class ModerationComponent {
   readonly isolationTarget = signal('');
   readonly isolationReason = signal('');
 
-  readonly actionLabel = actionLabel;
   readonly reportCategory = reportCategory;
-  readonly actionTone = actionTone;
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */
   readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());
@@ -199,6 +204,11 @@ export class ModerationComponent {
 
   constructor() {
     this.injectorCleanup();
+    // «Sanciones · Moderación — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = MODERATION_TABS.find((entry) => entry.id === this.activeTab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
     // The dashboard reads the audit: a delegate without that key lands on
     // the first tab they hold instead of a 403 (B-72).
     const landing = this.tabs()[0]?.id ?? 'overview';
@@ -211,10 +221,14 @@ export class ModerationComponent {
     // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
     // a refresh and a link pasted to a colleague land on the queue, not on
     // the dashboard. A tab the member cannot open falls back to the landing.
+    // Set directly, without `selectTab`: a navigation started while this page
+    // is being activated supersedes the one that opened it, and when the URL
+    // is the same it is skipped, so the original never ends (no NavigationEnd:
+    // no title, no focus, no meta description) (U-69).
     const tab = this.tabs().find((entry) => entry.slug === query.get('pestana'));
     const opening = tab?.id ?? landing;
     if (opening !== 'overview') {
-      this.selectTab(opening);
+      this.openTab(opening);
     }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
@@ -247,17 +261,24 @@ export class ModerationComponent {
     return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
   }
 
+  /** Opens a tab from a click: the address bar follows (`?pestana=`). */
   selectTab(tab: BanTab): void {
-    this.activeTab.set(tab);
+    this.openTab(tab);
     const slug = MODERATION_TABS.find((entry) => entry.id === tab)?.slug ?? null;
     void this.router.navigate([], {
       queryParams: { pestana: tab === 'overview' ? null : slug },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    if (tab === 'log') {
-      this.loadLog();
-    }
+  }
+
+  private markFailed(list: string, failed: boolean): void {
+    this.failed.update((current) => (current[list] === failed ? current : { ...current, [list]: failed }));
+  }
+
+  /** Shows a tab and loads what it lists; the address bar is not touched. */
+  private openTab(tab: BanTab): void {
+    this.activeTab.set(tab);
     if (tab === 'reports') {
       this.loadReports();
     }
@@ -282,6 +303,10 @@ export class ModerationComponent {
   }
 
   /** Removes one report from the local queue without refetching. */
+  private reportRowIds(): string[] {
+    return (this.reports()?.items ?? []).map((item) => 'report-' + item.id);
+  }
+
   private dropReport(id: number): void {
     const page = this.reports();
     if (!page) {
@@ -295,9 +320,13 @@ export class ModerationComponent {
   }
 
   loadQuarantine(): void {
+    this.markFailed('quarantine', false);
     this.api.quarantineQueue().subscribe({
       next: (items) => this.quarantine.set(items),
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.'))),
+      error: (error) => {
+        this.markFailed('quarantine', true);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.')));
+      },
     });
   }
 
@@ -305,9 +334,11 @@ export class ModerationComponent {
   approveQuarantine(postId: number): void {
     this.api.approveQuarantined(postId).subscribe({
       next: () => {
+        this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
+        this.rowFocus.settle();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo aprobar el mensaje.'))),
     });
@@ -326,9 +357,11 @@ export class ModerationComponent {
     }
     this.api.rejectQuarantined(postId).subscribe({
       next: () => {
+        this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje rechazado.'));
+        this.rowFocus.settle();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo rechazar el mensaje.'))),
     });
@@ -336,15 +369,18 @@ export class ModerationComponent {
 
   loadReports(): void {
     this.loading.set(true);
+    this.markFailed('reports', false);
     // A new page or filter means a new queue: nothing stays selected.
     this.clearSelection();
     this.moderationApi.reports(this.filter(), this.reportPage()).subscribe({
       next: (page) => {
         this.reports.set(page);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('reports', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los reportes.')));
       },
     });
@@ -415,11 +451,12 @@ export class ModerationComponent {
     if (!ok) {
       return;
     }
-    this.bulkBusy.set(true);
+    this.bulkBusy.set(action);
     this.moderationApi.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
       next: (result) => {
-        this.bulkBusy.set(false);
+        this.bulkBusy.set(null);
         this.clearSelection();
+        this.rowFocus.rememberFallback();
         this.loadReports();
         this.loadOverview();
         if (result.skipped > 0) {
@@ -430,7 +467,7 @@ export class ModerationComponent {
         }
       },
       error: (error) => {
-        this.bulkBusy.set(false);
+        this.bulkBusy.set(null);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cerrar el lote de denuncias.')));
       },
     });
@@ -520,21 +557,6 @@ export class ModerationComponent {
     }
   }
 
-  loadLog(): void {
-    this.loading.set(true);
-    this.moderationApi.moderationLog(this.logPage(), 15, this.logAction() || undefined,
-      this.logModerator().trim() || undefined).subscribe({
-      next: (page) => {
-        this.log.set(page);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de auditoría.')));
-      },
-    });
-  }
-
   loadOverview(): void {
     this.overviewLoading.set(true);
     if (this.auth.can('moderation.safety')) {
@@ -571,13 +593,16 @@ export class ModerationComponent {
 
   loadBans(): void {
     this.loading.set(true);
+    this.markFailed('bans', false);
     this.moderationApi.bans(this.banFilter(), this.banPage()).subscribe({
       next: (page) => {
         this.bans.set(page);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('bans', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de sanciones.')));
       },
     });
@@ -604,13 +629,16 @@ export class ModerationComponent {
 
   loadAppeals(): void {
     this.loading.set(true);
+    this.markFailed('appeals', false);
     this.moderationApi.appeals(this.appealFilter(), this.appealPage()).subscribe({
       next: (page) => {
         this.appeals.set(page);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('appeals', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las apelaciones.')));
       },
     });
@@ -624,13 +652,16 @@ export class ModerationComponent {
 
   loadIsolations(): void {
     this.loading.set(true);
+    this.markFailed('isolations', false);
     this.moderationApi.allIsolations().subscribe({
       next: (list) => {
         this.isolations.set(list);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error) => {
         this.loading.set(false);
+        this.markFailed('isolations', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los aislamientos.')));
       },
     });
@@ -643,31 +674,10 @@ export class ModerationComponent {
     this.loadReports();
   }
 
-  goToLogPage(page: number): void {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    this.logPage.set(page);
-    this.loadLog();
-  }
-
-  /** Applies the audit filters from the beginning. */
-  applyLogFilters(): void {
-    this.logPage.set(0);
-    this.loadLog();
-  }
-
   /** From a summary card straight to the audit trail, already filtered. */
   openLogFor(action: string): void {
     this.logAction.set(action);
-    this.logModerator.set('');
-    this.logPage.set(0);
     this.selectTab('log');
-  }
-
-  /** Clears the audit filters. */
-  clearLogFilters(): void {
-    this.logAction.set('');
-    this.logModerator.set('');
-    this.applyLogFilters();
   }
 
   goToBanPage(page: number): void {
@@ -716,7 +726,10 @@ export class ModerationComponent {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
+    this.rowFocus.remember(this.reportRowIds(), 'report-' + report.id);
     this.dropReport(report.id);
+    this.toast.success(this.i18n.t('Denuncia resuelta.'));
+    this.rowFocus.settle();
     this.moderationApi.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: (error) => {
@@ -765,7 +778,10 @@ export class ModerationComponent {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
+    this.rowFocus.remember(this.reportRowIds(), 'report-' + report.id);
     this.dropReport(report.id);
+    this.toast.success(this.i18n.t('Denuncia descartada.'));
+    this.rowFocus.settle();
     this.moderationApi.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: (error) => {
@@ -815,6 +831,8 @@ export class ModerationComponent {
     }
     this.moderationApi.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
       next: () => {
+        this.rowFocus.remember((this.bans()?.items ?? []).map((item) => 'ban-' + item.id), 'ban-' + ban.id);
+        this.toast.success(this.i18n.t('Sanción levantada.'));
         this.loadBans();
         this.loadOverview();
       },
@@ -869,6 +887,8 @@ export class ModerationComponent {
     }
     this.moderationApi.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
       next: () => {
+        this.rowFocus.remember((this.appeals()?.items ?? []).map((item) => 'appeal-' + item.id), 'appeal-' + appeal.id);
+        this.toast.success(accept ? this.i18n.t('Apelación aceptada: sanción levantada.') : this.i18n.t('Apelación rechazada.'));
         this.loadAppeals();
         this.loadOverview();
       },
@@ -908,6 +928,8 @@ export class ModerationComponent {
     }
     this.moderationApi.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
       next: () => {
+        this.rowFocus.remember((this.isolations() ?? []).map((item) => 'isolation-' + item.id), 'isolation-' + isolation.id);
+        this.toast.success(this.i18n.t('Aislamiento retirado.'));
         this.loadIsolations();
         this.loadOverview();
       },

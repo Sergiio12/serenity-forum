@@ -1,8 +1,10 @@
 package com.serenity.forum.poll;
 
+import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.thread.ForumThread;
@@ -35,9 +37,11 @@ public class PollService {
     private final PollVoteRepository pollVoteRepository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
+    private final WordFilterService wordFilters;
 
     public PollService(PollRepository pollRepository, PollVoteRepository pollVoteRepository,
-            UserRepository userRepository, ModerationService moderationService) {
+            UserRepository userRepository, ModerationService moderationService, WordFilterService wordFilters) {
+        this.wordFilters = wordFilters;
         this.pollRepository = pollRepository;
         this.pollVoteRepository = pollVoteRepository;
         this.userRepository = userRepository;
@@ -72,6 +76,10 @@ public class PollService {
             throw new BadRequestException(
                     "La encuesta necesita entre {0} y {1} opciones distintas.", MIN_OPTIONS, MAX_OPTIONS);
         }
+        // The question and the options are printed in the thread like any
+        // message: same word filter, same exemption for the staff (S-84).
+        wordFilters.refuseIfMatched(question + "\n" + String.join("\n", labels), thread.getAuthor(),
+                MessageKey.of("la encuesta"));
         Poll poll = new Poll();
         poll.setThread(thread);
         poll.setQuestion(question);
@@ -98,9 +106,8 @@ public class PollService {
     public PollDto vote(long threadId, String username, Long optionId) {
         Poll poll = pollRepository.findByThreadId(threadId)
                 .orElseThrow(() -> new NotFoundException("Encuesta", threadId));
-        if (poll.getThread().isDeleted()) {
-            throw new NotFoundException("Hilo", threadId);
-        }
+        ForumUser voter = requireUser(username);
+        requireVisible(poll, voter, threadId);
         if (poll.isClosed()) {
             throw new BadRequestException("La encuesta está cerrada y no admite votos.");
         }
@@ -108,7 +115,6 @@ public class PollService {
                 .filter(candidate -> candidate.getId().equals(optionId))
                 .findFirst()
                 .orElseThrow(() -> new BadRequestException("Esa opción no pertenece a la encuesta."));
-        ForumUser voter = requireUser(username);
         PollVote vote = pollVoteRepository.findByPollIdAndUserId(poll.getId(), voter.getId())
                 .orElseGet(() -> {
                     PollVote created = new PollVote();
@@ -130,6 +136,7 @@ public class PollService {
         Poll poll = pollRepository.findByThreadId(threadId)
                 .orElseThrow(() -> new NotFoundException("Encuesta", threadId));
         ForumUser user = requireUser(username);
+        requireVisible(poll, user, threadId);
         boolean isAuthor = poll.getThread().getAuthor().getId().equals(user.getId());
         if (!isAuthor && !user.isStaff()) {
             throw new ForbiddenException("Solo el autor del hilo o el equipo puede cerrar la encuesta.");
@@ -172,6 +179,24 @@ public class PollService {
                                 tally.getOrDefault(option.getId(), 0L)))
                         .toList(),
                 myVote, totalVotes, canVote);
+    }
+
+    /**
+     * The poll follows the visibility of its thread, with the same 404 the
+     * thread page gives (S-89): a deleted thread exists for the staff only, and
+     * one whose opening still waits in the quarantine only for its author and
+     * the staff. Without this, a vote on a guessed id both reached a poll
+     * nobody could see yet and handed back its question, options and tally.
+     */
+    private static void requireVisible(Poll poll, ForumUser viewer, long threadId) {
+        ForumThread thread = poll.getThread();
+        if (thread.isDeleted() && !viewer.isStaff()) {
+            throw new NotFoundException("Hilo", threadId);
+        }
+        boolean author = thread.getAuthor().getId().equals(viewer.getId());
+        if (thread.isAwaitingReview() && !author && !viewer.isStaff()) {
+            throw new NotFoundException("Hilo", threadId);
+        }
     }
 
     private Map<Long, Long> tallyOf(Poll poll) {

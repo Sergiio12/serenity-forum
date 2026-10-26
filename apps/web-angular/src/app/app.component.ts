@@ -13,6 +13,7 @@ import { I18nService, LANGS, tk } from './core/i18n/i18n.service';
 import { LanguagePreferenceService } from './core/i18n/language-preference.service';
 import { TPipe } from './core/i18n/t.pipe';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
+import { StepUpOutletComponent } from './shared/step-up-outlet/step-up-outlet.component';
 import { SupportCardComponent } from './shared/support-card/support-card.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
 import { CalmService } from './core/calm.service';
@@ -28,6 +29,7 @@ import { DraftStore } from './core/draft-store';
 import { FeedbackService } from './core/feedback.service';
 import { MemberHoverOutletComponent } from './shared/member-hover/member-hover-outlet.component';
 import { SeoService } from './core/seo.service';
+import { RouteFocusService } from './core/route-focus.service';
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
@@ -44,9 +46,15 @@ import { CrisisLineComponent } from './shared/crisis-line/crisis-line.component'
 const MONTHS_SHORT = [tk('ene'), tk('feb'), tk('mar'), tk('abr'), tk('may'), tk('jun'),
   tk('jul'), tk('ago'), tk('sep'), tk('oct'), tk('nov'), tk('dic')];
 const SITE_CONFIG_STORAGE = 'serenity.last-site-config';
+/**
+ * Taglines the footer can translate: the offline fallback and the default the
+ * server seeds (`SiteConfigService.DEFAULT_TAGLINE`). A tagline the staff wrote
+ * by hand is not in the dictionary and comes out verbatim, as any `t` key.
+ */
+export const KNOWN_TAGLINES = [tk('Comunidad de apoyo entre iguales'), tk('Foro comunitario de salud mental')];
 const OFFLINE_SITE_CONFIG: SiteConfig = {
   siteName: 'Serenity',
-  tagline: 'Comunidad de apoyo entre iguales',
+  tagline: KNOWN_TAGLINES[0],
   registrationOpen: false,
   rulesText: '',
   // Fail closed when the first visit is offline and no public configuration
@@ -60,7 +68,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
+  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, StepUpOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent, StaffBarComponent,
     FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +95,12 @@ export class AppComponent implements OnDestroy {
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
+
+  /** Footer line: the board tagline, translatable when it is one of the known defaults. */
+  taglineKey(): string {
+    const tagline = this.site()?.tagline?.trim();
+    return tagline || OFFLINE_SITE_CONFIG.tagline;
+  }
 
   /** True when the shell is running from a persisted or fail-closed fallback. */
   readonly siteUnavailable = signal(false);
@@ -191,6 +205,7 @@ export class AppComponent implements OnDestroy {
   private readonly streamSubscription: Subscription;
 
   readonly auth = inject(AuthStore);
+  readonly routeFocus = inject(RouteFocusService);
   readonly theme = inject(ThemeService);
   /** Network, installation and update state of the optional PWA shell. */
   readonly pwa = inject(PwaService);
@@ -266,6 +281,8 @@ export class AppComponent implements OnDestroy {
   constructor() {
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
+    // Focus on <main> and the title read aloud when the page changes.
+    this.routeFocus.start();
     this.readingNudge.start();
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();

@@ -25,7 +25,7 @@
   </div>
   @if (watch(); as state) {
     <button class="btn watch-btn" type="button" [class.btn-primary]="!state.watching" [class.btn-ghost]="state.watching"
-            [disabled]="watchBusy()" [attr.aria-pressed]="state.watching" (click)="toggleWatch()"
+            [appBusy]="watchBusy()" [attr.aria-pressed]="state.watching" (click)="toggleWatch()"
             [title]="state.watching ? ('Dejar de recibir avisos de los hilos nuevos con esta etiqueta' | t)
                                     : ('Recibir un aviso cuando alguien abra un hilo con esta etiqueta' | t)">
       <app-icon [name]="state.watching ? 'check' : 'eye'" [size]="13" />
@@ -48,7 +48,7 @@
   @if (page(); as result) {
     @if (result.items.length === 0) {
       <div class="empty-state">
-        <h3>{{ 'Nadie ha usado esta etiqueta todavía' | t }}</h3>
+        <h2>{{ 'Nadie ha usado esta etiqueta todavía' | t }}</h2>
         <p><a routerLink="/etiquetas">{{ 'Explora otras etiquetas' | t }}</a></p>
       </div>
     }

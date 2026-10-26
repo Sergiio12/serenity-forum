@@ -10,9 +10,12 @@ import java.util.List;
  * is the language saved in the account (ADR 0027), null when the browser decides.
  * {@code permissions} are the catalogue keys the member effectively holds (role default plus
  * delegated overrides, S-27): the SPA decides with them which consoles to offer (B-72).
+ * {@code passkeyCount} is how many passkeys the account holds (ADR 0043): with
+ * {@code totpEnabled} it tells the SPA which second factor, if any, protects the account.
  */
 public record SelfDto(Long id, String username, String email, String role, String title, String bio,
         int trophyPoints, long postCount, long likesReceived, Instant createdAt, String location,
         String signature, java.time.LocalDate birthDate, String gender, boolean totpEnabled, String avatarUrl,
-        Instant quietUntil, Instant deletionScheduledFor, String lang, List<String> permissions) {
+        Instant quietUntil, Instant deletionScheduledFor, String lang, List<String> permissions,
+        int passkeyCount) {
 }

@@ -22,6 +22,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Same ceiling as `ConversationMessageRequest` on the API. */
 export const MESSAGE_MAX_LENGTH = 5000;
@@ -35,7 +36,7 @@ export const MESSAGE_MAX_LENGTH = 5000;
 @Component({
   selector: 'app-conversation-detail',
   standalone: true,
-  imports: [TPipe, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversation-detail.component.html',
   styleUrl: './conversation-detail.component.scss',
@@ -139,8 +140,8 @@ export class ConversationDetailComponent implements OnInit {
   send(): void {
     const body = this.replyBody().trim();
     const conversation = this.conversation();
-    if (!conversation || body.length === 0 || this.overLimit) {
-      return;
+    if (!conversation || body.length === 0 || this.overLimit || this.sending()) {
+      return; // Ctrl+Enter while a send is in flight must not send twice
     }
     this.sending.set(true);
     const before = this.conversation();
@@ -179,6 +180,7 @@ export class ConversationDetailComponent implements OnInit {
     }
     this.api.leaveConversation(conversation.id).subscribe({
       next: () => {
+        this.toast.info(this.i18n.t('Has abandonado la conversación: ya no recibirás sus mensajes.'));
         this.api.conversation(conversation.id).subscribe((fresh) => this.conversation.set(fresh));
       },
       error: () => this.toast.error(this.i18n.t('No se pudo abandonar la conversación.')),

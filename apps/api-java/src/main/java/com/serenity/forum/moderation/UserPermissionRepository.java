@@ -16,4 +16,7 @@ public interface UserPermissionRepository extends JpaRepository<UserPermission, 
 
     /** Whether the member holds any delegated permission at all (the staff perimeter, S-27). */
     boolean existsByUserIdAndAllowedTrue(Long userId);
+
+    /** Every delegated permission in force: the members outside the team who hold one (B-83). */
+    List<UserPermission> findByAllowedTrue();
 }

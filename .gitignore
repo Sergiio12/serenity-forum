@@ -74,3 +74,6 @@ deploy/.env
 tools/ui-audit/out/
 tools/ui-audit/audit.tsv
 tools/ui-audit/snapshots/
+
+# capturas y ficheros de trabajo del agente
+.tmp-*

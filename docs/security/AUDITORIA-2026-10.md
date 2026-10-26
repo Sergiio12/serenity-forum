@@ -854,6 +854,786 @@ la sanción de la semilla se levanta en la misma ejecución, así que la cuenta 
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima segunda pasada (2026-10-21, v2.141.21): foco al cerrar paneles
+
+Alcance: directiva `appReturnFocus` (lee `document.activeElement` y enfoca un selector fijo de la
+plantilla; no inserta HTML ni evalúa texto de usuario: los selectores se construyen con slugs
+`[a-z0-9-]` y acentos de etiquetas, siempre dentro de `querySelector`), ids nuevos en botones,
+`min-height` de un enlace. Sin API, cadenas ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima tercera pasada (2026-10-21, v2.141.22): foco en editores en línea
+
+Alcance: `appReturnFocus` sobre selectores formados con ids numéricos de mensajes
+(`#post-menu-<n>`, `#wall-edit-<n>`) y uno fijo (`#edit-profile`); orden de búsqueda de
+`appFocusOnShow` (solo `querySelector` de selectores constantes); botón «Cancelar» del perfil
+(descarta el borrador local, sin llamada). Sin API, cadenas nuevas ni dependencias.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima cuarta pasada (2026-10-21, v2.141.23): herramienta de estados
+
+Alcance: solo `tools/ui-audit/states.mjs` (herramienta local, fuera del artefacto desplegado): los
+pasos nuevos abren paneles de edición y los cierran con «Cancelar» sin guardar ni enviar nada; el
+selector `closeIn` y `returnTo` son constantes del fichero y se evalúan con `querySelector` en el
+navegador de pruebas. Sin cambios en API, SPA ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima quinta pasada (2026-10-21, v2.141.24): foco en los desplegables de cabecera
+
+Alcance: `appFocusOnShow focusSelf` en la campana y el menú de cuenta. Se descartó la variante sin
+`focusSelf` porque dejaba el foco en «Cerrar sesión» (dos Enter cerraban la sesión sin querer: un
+riesgo de uso, no de seguridad, pero evitable). Sin API, cadenas ni dependencias.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima sexta pasada (2026-10-21, v2.141.25): registro y editor
+
+Alcance: el botón «Crear cuenta» deja de estar desactivado por las casillas de consentimiento; la
+comprobación sigue en `submit()` del cliente **y**, como siempre, en el servidor (`ageConfirmed`
+obligatorio en `POST /api/auth/register`: sin él responde 400), así que no se abre ninguna vía para
+registrarse sin confirmar la edad. Barra del editor: solo orden de foco, sin cambios en lo que
+inserta. Una cadena nueva en `en.json`. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima séptima pasada (2026-10-22, v2.141.26): foco tras publicar
+
+Alcance: `revealAndFocus(id)` solo enfoca y desplaza un elemento ya presente por `getElementById`
+(ids construidos con la clave pública UUID o el id numérico del mensaje, nunca con texto de
+usuario); dos mensajes de éxito por `FeedbackService` (texto fijo del catálogo); `aria-label` del
+mapa con cifras numéricas. Sin API ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima octava pasada (2026-10-22, v2.141.27): foco tras actuar en la consola
+
+Alcance: ids de fila construidos con el id numérico de la entidad (`report-7`, `ban-3`…), nunca con
+texto de usuario; `rowNeighbours` y `settleRowFocus` solo enfocan elementos ya presentes en el
+documento; el selector de respaldo apunta a la pestaña activa de la propia consola. Seis mensajes de
+éxito con texto fijo del catálogo. Las acciones siguen exigiendo confirmación y la autoridad sigue en
+la API (`PermissionService`): la mejora solo afecta a qué ocurre en el navegador tras el 2xx. Sin API
+ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima novena pasada (2026-10-22, v2.141.28): `RowFocus` fuera de la consola
+
+Alcance: ids de fila derivados del id numérico, la clave pública UUID o el nombre de usuario
+(`[A-Za-z0-9_]` por validación del registro), nunca de texto libre; `RowFocus` solo enfoca
+elementos ya presentes y su selector de respaldo es fijo en cada componente. Los mensajes nuevos
+con variable (`Cuenta de {name} eliminada.`, `Rol de {name} cambiado a {role}.`) pasan por el
+catálogo `i18n` con interpolación de texto (sin HTML). Las acciones conservan confirmación y
+autoridad en la API. Sin API ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Quincuagésima pasada (2026-10-22, v2.142.0): hilo borrado visible para el equipo
+
+Alcance: la visibilidad de un hilo borrado se decide en `ThreadService.visibleThread` y solo cae al
+lector sin filtro (`findIncludingHidden`) cuando el lector es equipo (`ForumUser.isStaff()`); la
+resolución de la clave pública sin filtro (`findByPublicKeyIncludingHidden`) devuelve el id interno,
+que no es secreto, y cualquier otra ruta que lo use sigue pasando por `requireThread` (filtrado) o por
+`visibleThread`: `LogicalDeletionFlowTest` comprueba 404 para el autor, para el anónimo por clave
+pública y para `/similar` como equipo (sin oráculo de existencia). Los mensajes del hilo borrado se
+leen por el instante del borrado (los borrados aparte no aparecen), solo en esa rama. Consultas
+nativas con parámetros ligados. Sin migración ni dependencias. `npm audit --omit=dev` 0 (última
+lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Quincuagésima primera pasada (2026-10-22, v2.142.1): foco y anuncio de ruta
+
+Alcance: `RouteFocusService` solo enfoca un elemento fijo de la propia plantilla (`#main-content`)
+y escribe en la región viva `document.title`, que fija el router desde `app.routes.ts` o los
+componentes mediante `Title.setTitle` (texto, nunca HTML; el título de un hilo viene de la API ya
+saneado y se interpola como nodo de texto). La URL solo se usa para comparar la ruta sin consulta ni
+ancla; no se interpreta ni se escribe en el DOM. Sin API, sin claves nuevas ni dependencias.
+`npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Quincuagésima segunda pasada (2026-10-22, v2.143.0): títulos y esquema
+
+Alcance: `PageTitleStrategy` compone el título con claves del catálogo (`tk`) o con el título de una
+etiqueta que viene de la API y pasa por `Title.setTitle` (texto, no HTML); la URL solo se compara.
+Abrir la pestaña de `?pestana=` sin navegar no cambia qué pestañas ve cada cual: `visibleTabs` sigue
+filtrando por permiso y la API sigue siendo la autoridad. Los cambios de nivel de título son solo
+semánticos. Sin API ni dependencias. `npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Quincuagésima tercera pasada (2026-10-22, v2.143.1): nombres de tablas y enlaces
+
+Alcance: atributos `aria-label` con claves del catálogo o con `group.name` (texto del grupo que ya
+se pinta en el `h2` contiguo, interpolado por Angular como atributo, sin HTML). Sin API, sin
+dependencias; la regla nueva de `tools/a11y-audit` es análisis estático. `npm audit --omit=dev` 0
+(última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+## Quincuagésima cuarta pasada (2026-10-22, v2.144.0): estados de carga fallida
+
+Alcance: `app-load-error` interpola el título por `{{ }}` (texto, sin HTML) y el aviso lleva el
+`title` del *problem detail* por `problemMessage` (texto); «Reintentar» repite solo `GET`
+idempotentes ya autorizados por la sesión; distinguir 404/410 de 5xx no revela nada que la respuesta
+no diera ya (el 404 de un hilo oculto para quien no es equipo sigue siendo 404, B-78). El
+`MutationObserver` de `RouteFocusService` solo lee `document.title` y se desconecta a los 3 s. Sin
+API, sin dependencias. `npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+## Quincuagésima quinta pasada (2026-10-22, v2.145.0): precarga y formularios a ciegas
+
+Alcance: la precarga solo adelanta trozos estáticos de la propia SPA (mismo origen, sin datos) y
+respeta la preferencia de ahorro de datos; `@defer` no cambia quién ve la puerta de sanción (la
+decide `GET /api/me/sanction`, y la API sigue bloqueando a la cuenta). **Hallazgo corregido**: la
+pestaña Configuración del foro pintaba el formulario vacío si `GET /api/site` fallaba; un «Guardar»
+en ese estado habría escrito nombre, lema, normas y modo de acceso en blanco (integridad de datos,
+no confidencialidad; requiere ser administrador y una caída simultánea). Ahora sin valores no hay
+formulario. `npm audit --omit=dev` 0 (última lectura válida).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-47 | MEDIO | Configuración del foro editable con los campos vacíos tras fallar su carga: un guardado dejaba el foro en blanco. | corregido (v2.145.0, `app-load-error` en lugar del formulario; prueba en `admin-failures.spec`) |
+## Quincuagésima sexta pasada (2026-10-22, v2.146.0): botones ocupados
+
+Alcance: `appBusy` sustituye al `disabled` durante el envío; el doble envío queda cubierto por el
+clic tragado en captura (también el sintético del Enter) y por la guarda `sending()` en los atajos
+(comprobado en vivo: un segundo Enter durante el envío no produce una segunda petición). Un botón
+«ocupado» sigue siendo un botón: la API valida y limita igual. `ModerationLogComponent` solo lee
+`GET /api/moderation/log` con los filtros ya existentes. Sin dependencias. `npm audit --omit=dev` 0
+(última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+## Quincuagésima séptima pasada (2026-10-22, v2.147.0): diálogos que no esperaban
+
+Alcance: sonda de envíos duplicados sobre los diálogos de denuncia y aviso formal (hilo, muro,
+perfil) y revisión de los 48 botones de envío restantes de la SPA. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-48 | MEDIO | `app-report-dialog` y `app-warn-dialog` exponen `busy` pero ningún padre lo enlazaba: un doble Enter en «Enviar denuncia» produjo dos `POST /api/reports` (el servidor rechaza la segunda con 400 «ya denunciado», así que sin daño en datos), pero en «Emitir aviso» el servidor acepta avisos repetidos a propósito (el equipo puede avisar dos veces) y el doble envío habría sumado puntos dobles a un miembro sin que nadie lo decidiera. | corregido en cliente (`reportSending`/`warnSending` + guarda en el manejador; comprobado en vivo: 1 petición); el servidor no deduplica avisos adrede, queda documentado |
+## Quincuagésima octava pasada (2026-10-22, v2.148.0): segunda puerta a la configuración
+
+Alcance: al extraer la pestaña «Acceso y seguridad» se revisó qué guarda cada botón de la consola
+de administración y con qué datos. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-49 | MEDIO | «Aplicar modo de acceso» (pestaña de seguridad) llama a `saveSiteConfig()`, que envía la configuración completa desde los borradores de la SPA. U-73 (S-47) ocultó el formulario de «Configuración» hasta que `/api/site` responde, pero este bloque no tenía el guardián: con la carga fallida el interruptor se pintaba con el borrador vacío y aplicar habría dejado nombre, lema y normas en blanco. La API valida el nombre (400) pero acepta lema y normas vacíos. | corregido: mismo guardián (`failed().site` → aviso con «Reintentar»; sin `siteConfig()` → «Cargando…») y `saveSiteConfig()` rehúsa sin configuración; prueba en `admin-failures.spec` y sonda en vivo con `/api/site` en 503 |
+
+## Quincuagésima novena pasada (2026-10-24, v2.149.0): lo que el cliente no envía
+
+Alcance: contrato de `PUT /api/admin/site` tras S-49 (qué ocurre en el servidor cuando una consola
+envía menos campos de los que hay) y revisión de la entrega de foco de `app-load-error` (ninguna
+superficie nueva: no toca datos ni rutas). Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-49 | MEDIO | (seguimiento) La corrección de v2.148.0 era solo de cliente: la API seguía tratando un lema, unas normas o un correo ausentes (`null`) como «vaciar», así que cualquier consola antigua o cualquier reintento con borrador incompleto podía dejar la configuración en blanco con un 200. | defensa en profundidad: `SiteConfigService.update` aplica regla de parche a los tres textos (`null` conserva, «» vacía); nombre, registro y modo siguen siendo `@NotBlank`/`@NotNull`. La SPA envía solo nombre, registro y modo desde «Aplicar modo de acceso» y «» explícito para vaciar el correo. `SiteConfigFlowTest.omittedTextsKeepTheirValueAndEmptyStringsClearThem` + 2 specs; comprobado en vivo con `curl` (parche conserva, nombre en blanco → 400) |
+
+## Sexagésima pasada (2026-10-25, v2.150.0): el navegador como segunda barrera
+
+Alcance: qué queda entre un XSS y la sesión si el saneador falla o alguien lo rodea; revisión
+de los 13 `[innerHTML]` de la SPA y de todo acceso a sumideros del DOM; recruce de la pila
+Java fijada (Boot 3.5.16, Framework 6.2.19, Security 6.5.11, Tomcat 10.1.61, Jackson 2.21.7,
+Logback 1.5.34, Micrometer 1.15.12, pgjdbc 42.7.14) con la base de avisos de GitHub a fecha
+de hoy; `npm outdated`/`npm audit` de la SPA. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-50 | MEDIO | La CSP (S-04) frena scripts nuevos pero no un XSS **por sumidero del DOM**: una cadena que llegue a `innerHTML`/`eval`/URL de worker corre dentro de los scripts propios. Los 13 `[innerHTML]` pasan por el saneador de Angular y no hay `bypassSecurityTrust*`, pero la garantía era de revisión, no del navegador: bastaba una dependencia futura o un `bypass` bienintencionado. | corregido: `require-trusted-types-for 'script'; trusted-types angular serenity` (ADR 0041); política `serenity` solo firma `/sw.js`; **sin** `angular#unsafe-bypass`. Prueba nueva `make ui-csp` (build de producción + cabeceras reales de nginx + 45 rutas × invitado/sesión): 0 violaciones, worker registrado, texto enriquecido pintado; ensayo negativo (quitar `serenity`) → 1 worker sin registrar + 2 violaciones detectadas |
+| S-03 | ALTO | (seguimiento, recruce 2026-10-25) Boot 3.5 sigue sin parches desde 3.5.16; Boot 4.0.9/4.1.2 y Security 7.0.8/7.1.2 salieron el 2026-10-22. Avisos abiertos contra la pila fijada: CVE-2026-47884 (XsltView) y CVE-2026-47890 (SSE con fragmentos de vista), ambos solo corregidos en Framework 7.0.9 y **ambos no aplicables** (la API no tiene vistas; su SSE emite JSON con `SseEmitter`, no fragmentos). Logback y Micrometer ya van parcheados por el BOM de 3.5.16. | aceptado con fecha; sale con B-38 (fase 1) en cuanto haya Maven Central o Actions |
+| — | BAJO | Angular 22.2.2 → **22.2.3** (`common/http`: «harden param encoding against prototype pollution»), CLI 22.2.4, angular-eslint 22.6.0, typescript-eslint 8.72.0. `npm audit --omit=dev`: 0. | actualizado; typecheck, lint, 877 pruebas Jest y build en verde |
+| — | — | `subresourceIntegrity` evaluado y descartado: el builder inyecta un `importmap` en línea que la propia CSP bloquea; sin CDN la ganancia no compensa un hash por build en nginx (ADR 0041). | documentado |
+
+## Sexagésima primera pasada (2026-10-25, v2.151.0): oír al navegador
+
+Alcance: qué sabe el equipo cuando la CSP o Trusted Types detienen algo en producción
+(nada: solo la consola de quien lo sufre); diseño de una entrada anónima segura para los
+informes; ensayo en vivo contra el build de producción. Sin dependencias nuevas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-51 | BAJO | Las dos barreras del navegador (S-04, S-50) frenaban el XSS **en silencio**: ni un intento de inyección ni una regresión de la política (un `bypass` colado, una extensión escribiendo HTML, un *chunk* nuevo) llegaban al equipo. | corregido: `report-uri /api/csp-report` en la CSP de nginx y `POST /api/csp-report` (ADR 0042) que reduce el informe a directiva, URI bloqueada, documento, origen:línea, disposición y agente, sin cadena de consulta ni fragmento, y lo emite como `WARN` + incidente técnico `csp`. Probado de extremo a extremo: `script.textContent` provocado en Chromium sobre el build real → `require-trusted-types-for ← trusted-types-sink (documento=… origen=…)` en la API |
+| — | — | Revisión de la entrada nueva como superficie de ataque: anónima y abierta también en modo privado (un visitante sufre violaciones igual). | acotada: 204 a cualquier cuerpo (legible o no) sin eco, 413 por encima de 2 KiB antes de leer JSON, 429 con `Retry-After` tras 30/h por IP (`RateLimiter`, mismo contador que el resto de escenarios), ≤ 5 informes por lote, campos sin caracteres de control y con tope de 200, sin escritura en base de datos ni vínculo con cuenta; `GET` → 405. Comprobado en vivo: 27 × 204, después 429 |
+| — | — | (v2.152.0) Un informe que solo vive en el registro no despierta a nadie. | `serenity_csp_reports_total{directive}` en `GET /api/metrics` y alerta `SerenityCspViolations` en `docs/API.md`; la etiqueta se acota a las directivas declaradas (cualquier otra, `other`) para que un cuerpo anónimo no pueda crear series y agotar la exposición (probado: seis directivas distintas → tres series) |
+| — | — | `report-to` + `Reporting-Endpoints` en lugar de `report-uri`. | aplazado con motivo: con ambas presentes Chromium ignora `report-uri` y un endpoint mal resuelto dejaría de avisar en silencio; se migrará cuando pueda verificarse con el dominio real (ADR 0042) |
+
+## Sexagésima segunda pasada (2026-10-25, v2.153.0): un segundo factor que el phishing no retransmite
+
+Pregunta: ¿qué pasa si un miembro —o la administración— escribe usuario, contraseña **y**
+código TOTP en una copia del foro? Hasta aquí, el atacante entraba: el TOTP demuestra
+posesión de la app, no que la página sea la correcta. Revisión del flujo completo de
+segundo factor, del rescate administrativo y de lo que una sesión robada puede desarmar.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-52 | MEDIO | El único segundo factor (TOTP) es retransmisible en tiempo real por una página de *phishing*; las cuentas con permisos de administración no tenían ninguna opción resistente a ello. | corregido: llaves de acceso WebAuthn como segundo factor (B-82, ADR 0043) con verificador propio acotado —atestación `none`, ES256/RS256, CBOR estricto, punto P-256 en curva, `origin`, `rpIdHash`, `challenge` de un solo uso, UP y contador—; retirar una llave exige la contraseña actual (una sesión robada no basta); el rescate administrativo retira TOTP y llaves y lo audita; las firmas rechazadas se auditan como `passkey_rejected`. Pruebas: repetición del reto → 400, clon (contador estancado) y origen ajeno → 401, y verificación en vivo con el autenticador virtual de Chromium (`tools/ui-audit/passkeys.mjs`) |
+
+Sin cambios en la CSP ni en Trusted Types: la SPA solo mueve JSON entre la API y
+`navigator.credentials`. `make ui-csp` sigue en 0 violaciones.
+
+## Sexagésima tercera pasada (2026-10-25, v2.154.0): que el factor fuerte llegue a quien más lo necesita
+
+Pregunta: una vez que las llaves existen, ¿quién las usa? Un segundo factor resistente al
+*phishing* que nadie del equipo activa no cambia el riesgo real. Revisión de la visibilidad
+de la cobertura, del aviso a cada cuenta con permisos y de la configuración del ámbito
+WebAuthn en despliegue.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-53 | BAJO | `SERENITY_WEBAUTHN_ORIGINS` admitía un origen cuyo host no pertenece a `rpId` (p. ej. `https://foro.ejemplo.org` con `rp-id=otro.org`): el navegador rechazaría toda ceremonia y el despliegue descubriría el error la primera vez que alguien intentara registrar una llave. | corregido: `WebAuthnProperties` falla al arrancar si algún origen no es `rpId` ni un subdominio suyo (`WebAuthnVerifierTest`, 2 casos nuevos) |
+| S-54 | MEDIO | Nadie veía qué cuentas con permisos seguían entrando solo con contraseña o con un código retransmisible; la administración no tenía forma de pedir el segundo paso a quien faltaba. | corregido (B-83): `GET /api/admin/users/second-factor` bajo `admin.audit` con las cuentas ADMIN, STAFF y delegadas ordenadas de más a menos expuestas, bloque «Segundo paso del equipo» en Acceso y seguridad, aviso en la barra del equipo para la propia cuenta y `passkeyCount` en `/api/auth/me`. `TeamSecondFactorTest` comprueba el orden y que una cuenta delegada sin `admin.audit` recibe `403` |
+
+La lista no revela secretos ni claves: solo `totpEnabled`, el número de llaves y la última
+actividad de cuentas que ya figuran como equipo en la consola; queda cubierta por el mismo
+permiso que el registro de seguridad. La SPA solo la pide cuando `AuthStore.can('admin.audit')`
+y la API la exige por su cuenta.
+
+## Sexagésima cuarta pasada (2026-10-25, v2.155.0): enterarse a tiempo
+
+Pregunta: si a pesar de todo alguien entra con una contraseña robada en una cuenta sin
+segundo paso, ¿cuándo se entera el titular? Revisión de las señales que llegan a la persona
+dueña de la cuenta, y repaso de que toda prueba de contraseña fuera del formulario de
+entrada siga bajo el muro de intentos.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-55 | MEDIO | El historial de direcciones de acceso (90 días) solo servía a la investigación de cuentas relacionadas: un inicio de sesión completo desde una dirección nunca usada no avisaba al titular, que es quien puede decir si fue él y reaccionar (cambiar contraseña, cerrar sesiones). | corregido (B-84): tras pasar todos los factores, si hay historial y la dirección no figura, notificación `SECURITY` sin actor, correo `NEW_SIGN_IN` con dirección y hora UTC y `login_new_address` en el rastro; `NewAddressAlertTest` |
+| — | verificado | Las pruebas de contraseña fuera de `/login` (`/2fa/enable`, `/2fa/disable`, `/change-password`, `DELETE /auth/passkeys/{id}`, `/login/verify`, `/login/passkey`) pasan por `LoginRateGuard.checkLogin` con la cuenta o el reto como clave; no hay oráculo de contraseña sin cuota. | sin cambios |
+
+La dirección que se cita en el aviso es la del propio acceso del titular, que el foro ya
+guardaba; no se añade ningún dato nuevo ni se expone a terceros. La prueba de `AiGatewayTest`
+que fallaba de forma intermitente bajo carga (presupuesto de 100 ms para el primer hilo del
+pool) pasa a 1 s: no cambia el código de producción.
+
+## Sexagésima quinta pasada (2026-10-25, v2.156.0): lo que puede hacer un token viejo
+
+Pregunta: con el inicio de sesión protegido por contraseña, código y llave, ¿qué puede hacer
+quien se hace con el token **después**? Revisión de la vida útil de la sesión frente a las
+acciones que cambian la gobernanza del foro, y verificación en vivo con un token firmado con
+`iat` de hace veinte minutos contra la consola de administración.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-56 | ALTO | Un token de sesión servía durante todo su plazo (12 h; 30 días con «recordarme») para cambiar roles, delegar permisos, eliminar cuentas, retirar el segundo factor de otra persona y cambiar la configuración del sitio. Un puesto del equipo desatendido, una extensión que lea `sessionStorage` o un XSS residual disponían de ese margen entero; ningún punto volvía a pedir una prueba de identidad. | corregido (B-85, ADR 0044): `@StepUp` con ventana de 10 min sobre `iat` en los cinco endpoints y `StepUpInterceptor` al final de la cadena → `403 step-up-required`; `POST /auth/reauth` (contraseña) y `/auth/reauth/passkey(/options)` renuevan el token sin tocar las demás sesiones, bajo `LoginRateGuard` y con `step_up` en el rastro; la SPA repite la petición original tras el diálogo. `StepUpFlowTest` (3) |
+| — | corregido en la propia ronda | La primera prueba en vivo destapó que un `401` por contraseña errónea en el diálogo de reautenticación lo trataba `api-error.interceptor` como sesión caducada y expulsaba a la persona. | `/api/auth/reauth` se suma a los endpoints cuyo `401` es parte del flujo; spec añadido |
+| — | verificado | Las lecturas de las consolas (`GET /admin/*`, `/moderation/*`) y el resto de escrituras no cambian: la ventana solo alcanza a las acciones marcadas. Un token viejo sigue abriendo `/auth/me` (`200`) y recibe `403` tipado en `PUT /admin/site` (probado con un token firmado con el secreto de desarrollo). | sin cambios |
+
+La reautenticación no sube `tokenVersion` a propósito: confirmar la identidad no debe
+castigar al titular con varios dispositivos; para expulsar a los demás sigue existiendo
+`POST /auth/logout-sessions`.
+
+## Sexagésima sexta pasada (2026-10-25, v2.157.0): por dónde se va un archivo entero
+
+Pregunta: tras cerrar la gobernanza a los tokens viejos, ¿qué puede **llevarse** todavía
+una sesión robada? Revisión de los puntos que entregan datos en bloque y de las señales que
+llegan al titular cuando salen. Se comprobó también que no existe cambio de correo de
+contacto desde la sesión (el correo se fija en el alta), con lo que no hay secuestro por
+«cambiar el correo y pedir un restablecimiento».
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-57 | ALTO | `GET /members/me/export` entregaba a cualquier portador de la sesión, durante todo su plazo, un solo archivo con mensajes privados, diario de ánimo, correo y ajustes; el titular no veía más señal que una fila de auditoría reservada a la administración. `GET /admin/audit/export` (NDJSON con las direcciones de toda la comunidad) tenía la misma exposición ante un token de administración viejo. | corregido (B-86): `@StepUp` en ambas descargas (`403 step-up-required` con token de más de 10 min; las lecturas corrientes siguen abiertas) y `ExportNotice`: notificación `SECURITY` sin actor, correo `DATA_EXPORTED` con hora UTC y `data_exported` en el rastro en cada descarga; Ajustes lo anuncia. `MemberExportFlowTest` (+1) |
+| — | verificado | No hay endpoint que cambie el correo de contacto; `PUT /members/me` solo toca biografía, ubicación, firma y fecha de nacimiento. Pedir la baja, retirar una llave y cambiar la contraseña ya exigen la contraseña actual. | sin cambios |
+
+Tres descargas al día por cuenta acotan el ruido del aviso; el correo solo sale con remitente
+configurado y nunca deshace la descarga (mejor esfuerzo, como el resto de avisos de seguridad).
+
+## Sexagésima séptima pasada (2026-10-25, v2.158.0): lo que se lee en bloque
+
+Pregunta: aparte de la exportación (S-57), ¿hay algún otro camino por el que una sesión —o una
+cuenta del equipo— lea de golpe lo más íntimo de otra persona? Revisión de conversaciones
+privadas y diario de ánimo, y del candidato pendiente `logout-sessions`.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-58 | verificado | Conversaciones: `GET /api/conversations/{id}`, `/messages`, `/read` y `/leave` pasan por `requireMembership` (participante por id de usuario, `404` si no lo es: sin enumeración); la lista solo devuelve las propias; ninguna consola del equipo ni `IsolationService` lee cuerpos de mensajes. Diario de ánimo: `GET /api/mood/me` y `PUT /api/mood/today` solo por `principal`, repositorio sin consulta por usuario ajeno. La exportación personal (S-57) solo incluye mensajes del titular. | sin cambios |
+| — | descartado | `@StepUp` en `POST /api/auth/logout-sessions`: la rotación de `tokenVersion` invalida también el token de quien la pide y la SPA vuelve al acceso, así que una sesión robada no obtiene ventaja (ni persiste) usándola; el titular recupera el control con su contraseña. Añadir el muro solo entorpecería el gesto defensivo. | sin cambios |
+
+De paso, en la SPA: el clic que abre la tarjeta de miembro deja de navegar (U-78), pero los
+clics con modificador conservan el enlace real, de modo que no hay diferencia observable
+entre perfiles existentes e inexistentes antes de pedirlos.
+
+## Sexagésima octava pasada (2026-10-25, v2.159.0): responder a un aviso sin quedarse fuera
+
+Pregunta: cuando el titular recibe «acceso desde una dirección nueva», ¿qué puede hacer y a
+qué precio? Solo tenía `logout-sessions`, que le expulsa a él también; además el propio aviso
+le decía «cierra las demás sesiones desde Ajustes», cosa que no existía.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-59 | MEDIO | Sin forma de expulsar las sesiones ajenas conservando la propia; el aviso prometía una acción inexistente. Diseño elegido: `POST /auth/logout-others` rota `tokenVersion` y devuelve un token nuevo al que llama. Como —a diferencia de `logout-sessions`— el que llama **se queda dentro**, un token robado podría usarlo para expulsar al titular y permanecer: por eso lleva `@StepUp` (hay que demostrar contraseña o llave en los últimos 10 minutos). | corregido (B-88): endpoint, rastro `sessions_revoked_others`, botón en Ajustes, `LogoutOthersFlowTest` + sonda en vivo (otro dispositivo 401, este 200, sesión de la SPA sustituida) |
+
+## Sexagésima novena pasada (2026-10-25, v2.159.1): las herramientas que viven fuera del perímetro
+
+Pregunta: `StaffPerimeterTest` (S-27) prueba que todo lo mapeado bajo `/api/admin/**` y
+`/api/moderation/**` rechaza a miembros e invitados; pero las herramientas del equipo que
+cuelgan de rutas corrientes (`/threads/{id}/move`, `/posts/{id}/pin`, `/reports/{id}/resolve`,
+`/tags/{slug}`…) dependen de que **cada** manejador recuerde su comprobación. ¿La recuerdan
+todas, y antes de hacer nada?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-60 | verificado | 17 herramientas fuera de los prefijos, con hilo, mensaje, denuncia, etiqueta y entrada de muro reales y cuerpos válidos: quien no es ni equipo ni autor recibe `403` en todas (ni `200`, ni `404` que delate existencia, ni `400` que describa el esquema), el invitado `401`, y el hilo conserva título, estado y denuncia abierta. | sin cambios; `StaffToolsOutsidePerimeterTest` queda como guardia: una herramienta nueva fuera del perímetro se añade a su lista |
+
+## Septuagésima pasada (2026-10-25, v2.160.0): lo que es del autor y lo que es del equipo por rol
+
+Pregunta: S-60 recorrió las herramientas del equipo fuera del perímetro. Quedaban dos familias
+con la misma dependencia de «que cada manejador recuerde su comprobación»: las acciones que
+solo el **autor** (o el equipo) puede hacer sobre su propio contenido —editar y borrar un
+mensaje, cerrar su encuesta, actuar en una conversación privada— y las que son del equipo
+**por rol** y no por permiso delegado (calendario y recursos), que no pasan por
+`StaffConsoleInterceptor` ni por `PermissionService`.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-61 | verificado | 12 acciones con hilo, mensaje, encuesta, conversación, evento y recurso reales y cuerpos válidos: `PUT`/`DELETE /posts/{id}` y `POST /threads/{id}/poll/close` responden `403` a quien no es autor; `POST /conversations/{id}/messages|read|leave` responden `404` a quien no participa (la existencia misma es privada); `POST|PUT|DELETE /events[/{ref}]` y `/categories/{slug}/resources[/{ref}]` responden `403` a un miembro; el invitado recibe `401` en las 12 (el `permitAll` de `/api/events/**` y `/api/categories/**` es solo `GET`, `PublicRoutes.PUBLIC_GET`). El mensaje conserva su texto, la encuesta sigue abierta, la conversación tiene un mensaje y el evento sigue publicado. | sin cambios; `AuthorAndTeamToolsTest` queda como guardia: una acción nueva de autor o de rol se añade a su lista |
+
+## Septuagésima primera pasada (2026-10-25, v2.161.0): el perímetro anónimo
+
+Pregunta: las rutas que `PublicRoutes` abre al invitado llegan a su manejador sin principal.
+Un manejador que lo desreferencie sin guarda responde `500` en cada visita anónima: traza en
+el registro, ruido gratuito y una pista de qué rutas tienen un camino sin probar. ¿Lo hace
+alguno? Un barrido estático de los `@GetMapping` bajo prefijos públicos solo señaló
+`GET /posts/{postId}/edit-history`, que no es pública (solo `location` y `reactions` lo son).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-62 | verificado | 56 rutas públicas del mapeo vivo (variables rellenas, cuerpo `{}`): 27×`200`, 14×`404`, 12×`400`, 1×`204` (`csp-report`), 1×`403` (`/api/metrics` sin token) y un único `401`, el canal SSE `/notifications/stream`, que por diseño exige su ticket de un solo uso porque `EventSource` no envía cabeceras. Ningún `5xx`. | sin cambios; `AnonymousReadPerimeterTest` queda como guardia: una ruta pública nueva que falle sin sesión rompe la prueba |
+
+## Septuagésima segunda pasada (2026-10-25, v2.162.0): los topes de las lecturas públicas
+
+Pregunta: sin sesión no hay límite por cuenta; una lectura pública con `size` o `limit` sin
+tope sería la forma más barata de hacer trabajar a la base de datos gratis. `Pagination.limited`
+acota a 100, pero varias rutas (`/members/highlights?limit`, `/presence/online?limit`,
+`/tags?limit`, `/members/birthdays?windowDays`, `/threads/{id}/similar?limit`…) llevan su
+propio parámetro. ¿Lo acotan todas?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-63 | verificado | 15 lecturas públicas con parámetro de tamaño (del mapeo vivo y las firmas de los manejadores), con foro, hilo, etiqueta y miembro reales detrás de las variables de ruta, pedidas con `1000000`, `2147483647`, `0` y `-5`: paginadas (`members`, `whats-new`, `events`, `categories/{slug}/threads`, `tags/{slug}/threads`, `members/{u}/wall`, `categories/{slug}/resources`, `threads/{id}`) → 100 como máximo; `tags` y `tags/search` → 15; `members/highlights` → 6; `members/birthdays` → la ventana se acota sin desbordar; `presence/online` → 0 en pruebas; `threads/{id}/similar` → `400` fuera de rango. Ninguna `5xx`, ninguna sin probar por `404`. | sin cambios; `PublicListCapsTest` queda como guardia: una lectura pública nueva con tamaño elegible se recorre sola |
+
+## Septuagésima tercera pasada (2026-10-25, v2.163.0): lo que teclea el usuario dentro de un `LIKE`
+
+Pregunta: la búsqueda indexada acota longitud (200) y palabras (12) y pasa por el analizador;
+pero el filtro por nombre de usuario es un `LIKE` con lo tecleado dentro. ¿Se cuela algo?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-64 | MEDIO | Sondeo con `%`, `_`, `\`, `a\`, `a%b`, `'`, `"`, `!`: en `/members?q=` (y sus variantes con `rank=`) y en la búsqueda rápida y por miembros, `%` devolvía el directorio entero, `_` valía por cualquier carácter y `a%b` encontraba `a_b`. En H2 una barra invertida final devolvía una página vacía; en PostgreSQL —el carácter de escape por defecto— `LIKE pattern must not end with escape character` es un `500` reproducible por cualquiera sin sesión. Sin inyección (parámetros ligados), pero sí un error de servidor a demanda y un filtro que no decía lo que prometía. Las consultas derivadas de Spring Data (`findByTitleContainingIgnoreCase…` en etiquetas) ya escapaban por sí mismas. | corregido: `common/LikePattern.literal` escapa `!`, `%` y `_`; las tres consultas declaran `escape '!'` y los métodos públicos del repositorio son `default` que escapan antes de llamar a la consulta, de modo que ningún llamante puede olvidarlo; `LikePatternTest` y `MemberDirectoryFlowTest.wildcardsAndTheEscapeCharacterAreTakenLiterally` |
+
+## Septuagésima cuarta pasada (2026-10-25, v2.163.1): SQL dinámico y consultas nativas
+
+Pregunta: tras S-64, ¿queda algún otro sitio donde lo tecleado o un parámetro de la URL se mezcle
+con SQL sin ligar, o donde un `ORDER BY` se construya a partir de texto del cliente?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-65 | verificado | Revisadas las seis consultas `nativeQuery = true` (`WordFilterRepository`, `PushSubscriptionRepository`, `PostRepository`, `ForumThreadRepository`, `EmailDigestSubscriptionRepository`, `SafetyTermRepository`): todas con parámetros ligados. `SearchIndexQuery` compone el `ORDER BY` mediante un `switch` sobre `SearchFilters.ORDERS` (`relevance|newest|oldest|replies`; cualquier otro valor es `400` en la validación del filtro) y liga los términos como `:q0..n` y `:prefix`; `SearchAnalyzer` descarta todo lo que no sea letra o dígito, así que ningún comodín ni carácter de escape llega a los `LIKE` de prefijo. El cuerpo JSON ya estaba acotado por `RequestBodyLimitFilter` (S-23, `413`) y nginx con `client_max_body_size 2m`. | sin hallazgo; guardia `SearchAnalyzerTest.queryTermsNeverCarryLikeWildcardsOrEscapes` para que un cambio futuro en el analizador no abra el hueco |
+
+## Septuagésima quinta pasada (2026-10-25, v2.164.0): entradas sin Bean Validation y la clave de firma
+
+Pregunta: ¿qué entra en la API sin pasar por `@Valid` —parámetros de consulta sueltos, cabeceras,
+el fichero del avatar— y qué pasa si el despliegue no es el que `prod` supone?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-66 | MEDIO | La clave JWT de `application.yml` es un literal del repositorio. `application-prod.yml` la elimina y S-09 lo dio por aceptado («riesgo únicamente si alguien ejecuta el jar a pelo sin perfil»), pero (a) un despliegue con el perfil `postgres` sin `prod` la hereda tal cual, y (b) nada impedía definir `SERENITY_JWT_SECRET` con ese mismo literal copiado de la documentación. En ambos casos cualquiera firma un token de administrador válido. Sin hallazgo en el resto de la pasada: los `@RequestParam` de texto están acotados (`q` de miembros truncado, nombre contra la expresión regular, filtros de búsqueda y `rank`/`sort` contra listas cerradas con `400`), `X-Request-Id` se acepta sólo si cumple `^[A-Za-z0-9-]{8,64}$`, `X-Forwarded-For` sólo con saltos declarados y literal de dirección, el avatar se valida por formato real y tope de píxeles antes de decodificar, el reinicio de contraseña liga el HMAC al hash vigente (1 h, 3/h por cuenta, `202` uniforme) y el TOTP de inicio de sesión se consume una vez. | corregido: `config/SigningKeyGuard` aborta el arranque si la clave es la publicada y hay perfil `prod` o `postgres`; en local avisa. `SigningKeyGuardTest` (constante = `application.yml` real; `postgres` solo; `prod` con la clave pegada; clave propia y desarrollo arrancan) |
+
+## Septuagésima sexta pasada (2026-10-25, v2.165.0): lo que `postgres` hereda de desarrollo, y lo que H2 no ve
+
+Pregunta: después de S-66, ¿qué otros valores de desarrollo recibe un despliegue con el perfil
+`postgres` sin `prod`? Y, ya con PostgreSQL ejecutable en el entorno del agente, ¿qué dice el motor
+de producción que H2 calla?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-67 | ALTO | `make postgres-smoke` (recuperado: el bundle no traía `postgresql` ni `flyway-database-postgresql`; se repusieron con SHA-1 cotejado) falla en `GET /api/members/me/export` con `500`: `MemberExportService.export` es `@Transactional(readOnly = true)` y desde la 2.157.0 llama a `ExportNotice.tell`, que inserta una notificación en la misma transacción. H2 no aplica el modo de solo lectura; PostgreSQL responde `cannot execute INSERT in a read-only transaction`. La exportación —derecho de portabilidad— llevaba ocho versiones rota en producción. Barrido del resto de métodos `readOnly`: `StepUpService.withPassword` audita con `REQUIRES_NEW` (transacción propia, correcto) y `PasswordResetService.request` reenvía correo sin escribir. | corregido: la transacción del export deja de ser de solo lectura (escribe aviso y auditoría); `PostgresSmokeTest` 8/8 y `postgres-migrate` 57/57 en verde |
+| S-68 | ALTO | `application-postgres.yml` no redefinía `serenity.seed-demo-data`, así que `postgres` sin `prod` sobre una base vacía creaba `admin`, `EquipoSerenidad` y cuatro cuentas más con `Serenidad2026`, contraseña escrita en este repositorio. Misma familia que S-66: el despliegue «a medias» que `prod` no cubre. | corregido: `postgres` apaga la semilla salvo `SERENITY_SEED_DEMO_DATA=true`; `DemoSeedPolicy` ignora la petición con `prod` activo (en cualquier orden de perfiles) y avisa en el log cuando se siembra PostgreSQL; `PostgresProfileTest` + smoke con la semilla pedida explícitamente |
+
+## Septuagésima séptima pasada (2026-10-26, v2.166.0): las escrituras de seguridad en el motor de producción
+
+Pregunta: S-67 mostró que una ruta puede pasar la suite H2 y fallar en PostgreSQL. Las rutas de
+seguridad de cuenta añadidas desde la 2.104 (reautenticación, `@StepUp`, segundo factor, llaves
+de acceso, restablecimiento, cierre de sesiones) solo se habían probado en H2. ¿Alguna escribe
+donde PostgreSQL no lo permite, o depende de un tipo o un orden que H2 perdona?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-69 | MEDIO | Cuarta historia de `PostgresWriteSmokeTest` («Escrituras de seguridad de cuenta»): `POST /api/auth/reauth`, `GET /api/members/me/export` tras el paso de confirmación, `POST /api/auth/logout-others`, `POST /api/auth/2fa/setup` + `enable` + `disable` (código real vía `security/TotpCodes`), `POST /api/auth/passkeys/options` + `POST /api/auth/passkeys` + `DELETE /api/auth/passkeys/{id}` (cuerpo `{currentPassword}`), `POST /api/auth/reauth/passkey/options` + `POST /api/auth/reauth/passkey`, `POST /api/auth/password-reset` y la confirmación con el enlace del correo, y la lectura de la cola de auditoría. 17 pasos, todos `2xx` sobre PostgreSQL 16.2; las notificaciones y correos de seguridad llegan. | verificado: sin divergencia H2/PostgreSQL en estas rutas; la historia queda en `make postgres-smoke` (9/9) para que una futura transacción de solo lectura o un tipo no portable no vuelva a pasar inadvertido |
+
+## Septuagésima octava pasada (2026-10-26, v2.167.0): el SQL que se escribe a mano
+
+Pregunta: con PostgreSQL ejecutable en el entorno, ¿qué SQL nativo hay, está parametrizado, y hay
+algún punto donde H2 y PostgreSQL puedan responder distinto sin fallar (un `timestamp` que vuelve
+redondeado, un `LIKE` con comodines del usuario, un `ORDER BY` concatenado)?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-70 | MEDIO | Inventario: 10 `@Query(nativeQuery = true)` (filas ocultas, `revive` de filtros y términos, recuentos), `EntityManager.createNativeQuery` en `PersonalDataEraser` (14 tablas, `?1`), `EmailVerificationMaintenance` (3) y el índice de búsqueda (`SearchIndexQuery` construye el `WHERE` con `:qN`/`:prefix`, el `ORDER BY` sale de un `switch` cerrado y el prefijo `LIKE` solo recibe `[a-z0-9]` del analizador), y `JdbcTemplate` en `RecordAuditRepository` (tabla desde una enumeración, filtros con `?`). Ningún fragmento concatenado procede del usuario. Riesgo residual revisado: el restore de un hilo busca sus mensajes por `deleted_at = :moment` y el instante sale de la propia fila (misma precisión que los mensajes), no de memoria. | verificado: sin inyección ni sintaxis no portable; `PostgresWriteSmokeTest` comprueba ahora que tras borrar y restaurar un hilo vuelve el mismo número de mensajes (2 → 2 sobre PostgreSQL 16) |
+
+## Septuagésima novena pasada (2026-10-26, v2.168.0): lo que pasa cuando dos personas escriben a la vez
+
+Pregunta: la suite H2 atiende una petición cada vez. ¿Qué escrituras dependen de ese orden
+sin saberlo? Candidatas: los contadores desnormalizados, los votos de encuesta y las reacciones
+duplicadas. Se ensayó con peticiones realmente simultáneas sobre PostgreSQL 16
+(`PostgresConcurrencyTest`: ocho miembros, barrera de salida, una petición cada uno).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-71 | ALTO | **Pérdida de actualizaciones en los contadores**. `posts.like_count`, `users.likes_received`, `forum_threads.reply_count` y `users.post_count` (y los `like_count` del muro) se incrementaban en memoria (`set(get() + 1)`) y se escribían al confirmar; con `READ COMMITTED` dos transacciones leen el mismo valor y la última pisa a la primera. Medido: ocho respuestas simultáneas a un hilo → `reply_count = 1`. Afecta a lo que la comunidad ve (respuestas por hilo), a la clasificación y a los trofeos (reacciones recibidas). Votos de encuesta, reacciones y agradecimientos duplicados están cubiertos por sus restricciones únicas (`uq_votes_user_poll`, `uq_reaction_user_post`, `uq_thanks_user_post`): la segunda petición del mismo miembro falla, no corrompe. | corregido: bloqueo de fila `FOR UPDATE` en la primera carga de la transacción y orden fijo mensaje → hilo → miembro (ADR 0045); `RowLocks` relee bajo bloqueo lo ya cargado; `PostgresConcurrencyTest` en `make postgres-smoke` (10/10): 8 reacciones → `like_count` 8 y `likes_received` 8; 8 respuestas → `reply_count` 8 |
+
+## Octogésima pasada (2026-10-26, v2.169.0): la misma escritura dos veces en el mismo instante
+
+Pregunta: la pasada anterior cubrió los contadores; ¿qué hace el resto de escrituras con estado
+cuando llegan duplicadas a la vez (doble clic, dos pestañas, un cliente que reintenta)? Se
+inventariaron las restricciones únicas de las migraciones PostgreSQL (seguir, favorito, vigilar
+hilo y etiqueta, reacción, agradecimiento, voto, resumen por correo, nombre y correo de usuario,
+llaves de acceso, suscripciones push…) y los manejadores de `RestExceptionHandler`: ninguno
+atendía `DataIntegrityViolationException` ni los fallos de bloqueo. Se ensayó con dos peticiones
+idénticas del mismo miembro en el mismo instante sobre PostgreSQL 16 (`PostgresConcurrencyTest`,
+segunda prueba).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-72 | MEDIO | **El duplicado simultáneo acababa en 500**. El servicio comprueba «todavía no» (`existsBy…`) y guarda; con dos transacciones a la vez ambas pasan la comprobación y la restricción única detiene la segunda al confirmar. Sin manejador, la excepción caía en el 500 genérico: traza `ERROR` en el registro, incidente técnico en la consola y una respuesta que al cliente le dice «fallo del servidor» cuando la operación ya estaba hecha. Medido: `follow=[201, 500]`, `thank=[200, 500]`, `tag watch=[200, 500]`, `digest=[202, 500]`, `register=[201, 500]` (favorito y vigilar hilo ya respondían 200/200). No corrompe datos —la restricción hace su trabajo— pero ensucia el registro de errores que el equipo vigila y, en el alta, un atacante podía fabricar incidentes a voluntad con dos registros gemelos. | corregido: `DataIntegrityViolationException` → `409` con el mismo detalle que la ruta secuencial y un WARN sin incidente; `PessimisticLockingFailureException` (interbloqueo, espera agotada, posible desde los bloqueos de la 2.168.0) → `409` + `Retry-After: 1`. `PostgresConcurrencyTest` (11/11) exige que ninguna de las siete escrituras dobles responda 5xx, que el alta gemela sea exactamente `{201, 409}` y que el doble «seguir» deje una sola fila y `followersCount = 1`; `UnexpectedErrorHandlingTest` fija los dos manejadores en H2 |
+
+Comprobado sin hallazgo en la misma pasada: favorito y vigilar hilo (ambos responden 200/200 al
+doble: el segundo encuentra la fila del primero o la alterna, nunca falla); denuncias (`409` por
+comprobación previa y sin restricción única: el duplicado simultáneo dejaría dos denuncias
+abiertas del mismo denunciante, que el equipo resuelve de una en una —aceptado, no es corrupción
+ni fuga—); y las reacciones, que desde la 2.168.0 bloquean el mensaje antes de leer el estado y
+por tanto se serializan.
+
+## Octogésima primera pasada (2026-10-26, v2.170.0): lo que el perfil cuenta de una persona
+
+Pregunta, al rehacer la pestaña «Información» del perfil: ¿qué sabe un visitante de un
+miembro a través de `GET /api/members/{username}`, y qué guarda la base en el historial? Se
+revisaron el DTO del perfil para los tres lectores (anónimo, miembro, dueño), el mapeo de
+Envers sobre `users` y las dos adiciones de esta versión (`signature`, `threadCount`).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-73 | — | **Sin hallazgo.** El perfil de otra persona no lleva `email`, `lastIp` ni `birthDate` (solo día-mes y edad mientras el miembro los muestre, S-06); `warningPoints` solo al dueño y al staff (`MemberCardPrivacyTest`). La firma que ahora viaja en el perfil ya era pública bajo cada mensaje y usa la misma regla (`SettingsService.signatureOf`): apagarla la quita de los dos sitios a la vez. Los campos personales de `users` (biografía, ubicación, firma, género, nacimiento, correo, hash, IP, secreto TOTP) están `@NotAudited`: Envers solo conserva nombre, rol, estado de TOTP y sanciones, de modo que borrar una biografía la borra de verdad. Por eso se descarta el «historial de ediciones del perfil» que figuraba en el backlog. | `MemberCardPrivacyTest.theProfileSignatureFollowsTheSameRuleAsTheMessages` fija ausencia de `email`/`lastIp`/`birthDate` en el perfil ajeno y la firma apagada en perfil y anónimo |
+
+## Octogésima segunda pasada (2026-10-26, v2.171.0): qué puede hacer una sesión robada con la seguridad de la cuenta
+
+Pregunta: la ADR 0044 cubrió las acciones de gobernanza y `logout-others`; ¿qué escrituras
+que cambian **quién puede entrar en una cuenta** siguen aceptando cualquier token válido? Se
+listaron las rutas de `/api/auth/**` y `/api/members/me/**` que alteran credenciales o
+factores, con la prueba que cada una exige (contraseña en el cuerpo, código TOTP, `@StepUp`,
+nada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-74 | ALTO | **Alta y baja del segundo factor sin prueba reciente.** `2fa/setup` y `2fa/enable` solo pedían la sesión y el código del secreto recién generado (que genera el propio atacante); `passkeys/options` y `POST passkeys`, solo la sesión. Con un token robado se podía inscribir un autenticador ajeno (el dueño queda fuera en el siguiente acceso, hasta que un administrador reinicie el factor) o añadir una llave que sobrevive al cambio de contraseña. El correo de aviso (`TOTP_ENABLED`) avisaba a posteriori; no impedía nada. | corregido: `@StepUp` en las cinco rutas; `DELETE passkeys/{id}`, `change-password` y la baja de cuenta ya llevan la contraseña en cada llamada (prueba más fuerte, sin duplicar diálogo). `StepUpFlowTest.secondFactorChangesNeedARecentProofToo`; `make postgres-smoke` 11/11 con la historia de seguridad intacta |
+| — | BAJO | `tokenVersion` se incrementaba con «leer, sumar, escribir» sin bloqueo en cuatro rutas de revocación. Dos revocaciones simultáneas desde dos dispositivos (cambio de contraseña + «cerrar las demás») leían el mismo valor y la sesión nueva de la primera quedaba viva para la segunda. Sin vector para un atacante (ambas rutas exigen prueba), pero es el mismo defecto de S-71. | corregido: `findByUsernameForUpdate` en `changePassword`, `revokeSessions`, `revokeOtherSessions` y `PasswordResetService.confirm` (ADR 0045) |
+
+## Octogésima tercera pasada (2026-10-26, v2.172.0): ¿qué cambios en la cuenta pasan sin aviso, y qué puede hacer una cuenta con los dispositivos que registra?
+
+Pregunta doble. Primera: tras S-74, cada cambio de credencial o factor debería dejar un recibo
+al dueño (correo y, cuando procede, aviso de seguridad en la bandeja). Se inventariaron todos
+los emisores de `AccountSecurityMailer.tell` y de avisos `NotificationType.SECURITY`. Segunda:
+los recursos que una cuenta registra sin techo (llaves, dispositivos push, sesiones) y qué
+coste externo producen.
+
+| Cambio | Correo | Aviso en bandeja |
+|---|---|---|
+| Cambio de contraseña (con la actual) | `PASSWORD_CHANGED` | — |
+| **Restablecimiento por enlace de correo** | **ninguno** → S-75 | — |
+| TOTP activado / desactivado | `TOTP_ENABLED` / `TOTP_DISABLED` | — |
+| Llave añadida / retirada | `PASSKEY_ADDED` / `PASSKEY_REMOVED` | — |
+| Reinicio del segundo factor por un administrador | propio de `SecondFactorRecoveryService` | SECURITY |
+| Acceso desde una dirección nueva | `NEW_SIGN_IN` | SECURITY |
+| Exportación de datos | `DATA_EXPORTED` | SECURITY |
+| Solicitud de baja | `DELETION_REQUESTED` | — |
+| Cerrar las demás sesiones / todas | — (acción del dueño con prueba reciente) | — |
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-75 | MEDIO | **El restablecimiento por correo no dejaba recibo.** `PasswordResetService.confirm` auditaba `password_reset` y cerraba las sesiones, pero no avisaba al dueño. Quien tuviera acceso pasajero al buzón (un portátil compartido, un reenvío olvidado) podía pedir el enlace, cambiar la contraseña y borrar los dos correos; el dueño solo lo notaba al no poder entrar, sin saber cuándo ni por qué. El resto de cambios de credencial ya avisaba. | corregido: `AccountSecurityMailer.Event.PASSWORD_RESET` («Contraseña restablecida en …», sin enlace alguno, nunca un oráculo: los intentos fallidos no envían nada). `PasswordResetFlowTest` exige el segundo correo |
+| S-76 | MEDIO | **Dispositivos push sin techo por cuenta.** `PUT /api/notifications/push/subscription` admitía endpoints HTTPS públicos ilimitados por miembro y cada notificación se convierte en una petición HTTPS por fila (`PushDeliveryService.deliver`). Una cuenta podía registrar miles de «dispositivos» apuntando a un host ajeno y provocar que el foro lo inundara con cada mención que ella misma se procura desde otra cuenta (amplificación con el servidor como origen), además de crecer sin límite en `push_subscription`. Las llaves ya tenían techo (`PasskeyService.MAX_PER_USER = 5`) y las sesiones son JWT sin estado. | corregido: `PushSubscriptionService.MAX_PER_USER = 8`; al entrar el noveno se retira el más antiguo (borrado lógico, rastro intacto). `WebPushFlowTest.anAccountKeepsAtMostEightDevicesAndTheOldestGivesWay` |
+
+## Octogésima cuarta pasada (2026-10-26, v2.173.0): presupuestos de alta y restablecimiento, y la salida HTTPS que elige un miembro
+
+Dos preguntas. Primera, la que dejaba el backlog: ¿alguien puede inundar buzones o enumerar
+cuentas con `register`, `password-reset`, `password-reset/confirm` y `verify-email`? Segunda,
+continuación de S-05/S-76: cuando el foro hace el POST a un endpoint push que registró un
+miembro, ¿qué direcciones resueltas sigue aceptando?
+
+**Presupuestos (sin hallazgo).** Las cuatro rutas pasan por `LoginRateGuard` con clave por IP
+(`register|ip`, `password-reset|ip` compartida entre petición y confirmación, ventana de una
+hora, techo `registerPerHour`); además `PasswordResetService.request` limita a 3 por cuenta y
+hora y `EmailVerificationService.resendLink` a `RESENDS_PER_HOUR` por cuenta. La petición de
+restablecimiento responde 202 siempre (ADR 0036), el enlace va atado al hash que sustituye
+(un solo uso) y el alta repetida devuelve 202 uniforme con remitente configurado (ADR 0035).
+Nada que corregir.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-77 | BAJO | **Rangos internos que las banderas del JDK no conocen.** `WebPushSender.safeEndpoint` resolvía el nombre en el momento del envío y descartaba loopback, enlace local, multidifusión y `isSiteLocalAddress()`; pero esa bandera solo cubre RFC 1918 y el obsoleto `fec0::/10`. Un nombre público que resolviera a IPv6 de uso local (`fc00::/7`, habitual en redes de contenedores y en los metadatos de instancia IPv6 de algún proveedor), a CGNAT (`100.64.0.0/10`), a `198.18.0.0/15`, `192.0.0.0/24`, `0.0.0.0/8` o a direcciones IPv4 embebidas (`64:ff9b::/96`, `2002::/16`) pasaba. SSRF ciega (POST con cuerpo cifrado, sin seguir redirecciones, 5 s, respuesta que el miembro no ve), de ahí la severidad. | corregido: `security/PrivateNetwork.isInternal` reúne banderas del JDK y rangos faltantes; `WebPushSender` la usa en cada envío. `PrivateNetworkTest` (45 casos, dentro y fuera) |
+
+## Octogésima quinta pasada (2026-10-26, v2.174.0): escrituras sociales sin presupuesto y la campana como timbre
+
+Pregunta: `PostingRateGuard` cubre hilos, respuestas, muro, mensajes privados y reportes; ¿qué
+otras escrituras de un miembro producen un efecto en **otra** persona y van sin techo? Se
+recorrieron los emisores de `NotificationService.notify` y las rutas de escritura que no pasan
+por ningún guard: seguir, reaccionar, marcadores, vigilancias, ignorar, estado de ánimo.
+Marcadores, vigilancias e ignorar solo tocan filas del propio miembro, acotadas por hilos o
+miembros existentes; el estado de ánimo es una fila por día. Quedaban dos.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-78 | MEDIO | **Reaccionar y seguir hacían sonar la campana ajena sin límite ni memoria.** `POST /posts/{id}/react` y `POST /members/{u}/follow` no pasaban por ningún presupuesto, y cada alta creaba un aviso nuevo, un evento SSE y un Web Push por dispositivo (hasta 8). Quitar y volver a poner la reacción —o dejar de seguir y seguir— en bucle convertía el móvil de la víctima en un timbre de acoso a coste cero, en un foro donde quien lo recibe puede estar en un mal momento; el «ignorar» solo sirve después del primer aviso. | corregido en dos capas: presupuesto `posting.social-actions-per-hour` (120 por cuenta y hora, un solo cubo para ambos gestos; `429` con `Retry-After`) y `NotificationService.notifyOnce`, que no repite el aviso si ese actor ya avisó a ese destinatario por ese mismo objeto (misma reacción sobre el mismo mensaje, mismo seguimiento). `SocialFloodTest` (dos bucles de tres idas y vueltas → una sola campana), `PostingRateGuardTest.reactionsAndFollowsShareOneSocialBucket` |
+
+## Octogésima sexta pasada (2026-10-26, v2.175.0): los demás gestos que hacen sonar la campana
+
+Continuación de S-78: se recorrieron todos los emisores de `NotificationService.notify` con
+actor y se clasificaron por quién puede repetirlos a voluntad. Los del equipo (sanciones,
+veredictos, roles, avisos) exigen permisos y quedan auditados; respuestas, menciones, mensajes
+privados y publicaciones en muro pasan por sus presupuestos (`post`, `message`, `wall`);
+«marcar solución» solo lo hace el autor del hilo sobre sus propios hilos. Quedaban tres
+alternadores sin presupuesto ni memoria.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-79 | MEDIO | **Gracias y «me gusta» de muro como timbre.** `POST /posts/{id}/thank`, `POST /profile-posts/{id}/like` y `POST /profile-posts/comments/{id}/like` alternaban sin presupuesto y cada alta avisaba de nuevo (campana, SSE y Web Push), igual que las reacciones antes de S-78. Los «me gusta» de muro guardan el aviso sin identificador del objeto, así que no cabía la memoria exacta por mensaje. | corregido: los tres pasan por el presupuesto social (`checkSocial`); las gracias usan `notifyOnce` (una por mensaje y autor); los «me gusta» de muro, `notifyOncePer` con ventana de 24 h por actor, destinatario y tipo (varios «me gusta» en un mismo perfil el mismo día se leen como un solo aviso, que es lo que son). `SocialFloodTest` cubre los cuatro gestos |
+
+## Octogésima séptima pasada (2026-10-26, v2.176.0): qué queda de una cuenta en las campanas ajenas y cuánto crece la propia
+
+Dos preguntas que dejaba la pasada anterior. Primera: cuando una cuenta se da de baja, ¿qué
+rastro dejan sus gestos en los avisos de los demás? La baja (ADR 0018) borra los avisos
+**recibidos** por la cuenta con su historial (`PersonalDataEraser`), y los avisos que emitió
+quedan en la bandeja ajena bajo el nombre reservado de la lápida, igual que sus mensajes:
+coherente con la decisión documentada, sin hallazgo. Segunda: ¿cuánto crece `notifications` por
+cuenta? No había retención alguna.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-80 | BAJO | **La campana no olvidaba nunca.** Cada reacción, respuesta, mención y seguimiento dejaba una fila (y una revisión en `notifications_aud`) con nombre de usuario, título de hilo y extracto, para siempre: el crecimiento era lineal con la actividad de la cuenta y los datos sobrevivían a su utilidad (minimización). Las direcciones de acceso ya caducaban a los 90 días (`LoginIpMaintenance`) y las señales de bienestar revisadas a los 180. | corregido: `NotificationMaintenance` (04:20 diario) borra leídos > 90 días, descartados > 30 y cualquiera > 365, con sus revisiones, en SQL nativo como el borrado personal. `NotificationMaintenanceTest` (tres caducan, el leído de ayer queda, segundo paso en vacío) |
+
+## Octogésima octava pasada (2026-10-26, v2.177.0): el buzón al que va todo
+
+Revisión de lo que sale por correo y de a dónde va. Las cabeceras: los asuntos se componen con
+el nombre del foro (configuración del equipo, 60 caracteres) y textos fijos; se comprobó sobre
+`jakarta.mail-api` 2.1.3 que `MimeMessage.setSubject` pliega cualquier salto de línea como
+continuación (`\r\n` → `\r\n ` ), con lo que un nombre de foro con saltos no inyecta cabeceras;
+los destinatarios son direcciones validadas en el alta. El iCal de eventos escapa `;`, `,`,
+`\` y saltos. Sin hallazgo en cabeceras. El hallazgo estaba en la propia dirección:
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-81 | MEDIO | **La dirección de correo de una cuenta no se podía cambiar.** Es a donde van el enlace de restablecimiento de contraseña, todos los recibos de seguridad (S-75) y el resumen semanal. Un buzón perdido (proveedor cerrado, correo de trabajo al dejarlo) dejaba la cuenta sin recuperación; un buzón comprometido o reasignado convertía a su nuevo dueño en dueño potencial de la cuenta sin que el miembro pudiera cortarlo. El equipo tampoco tenía herramienta. | corregido (ADR 0046): `POST /api/auth/change-email` con contraseña (muro de login) → enlace de 24 h al buzón nuevo atado al hash de la contraseña y a la dirección actual (muere si la contraseña cambia o si otro enlace movió la cuenta; un solo uso) → `POST /api/auth/change-email/confirm`. El buzón antiguo recibe dos recibos (pedido y hecho) antes de dejar de ser el de la cuenta. Dirección ya usada: misma `202`, nota a su dueño, sin enlace (S-18). 3 por cuenta y hora. Baja del resumen semanal al cambiar (el consentimiento era de la dirección). Sin relé: se aplica con la contraseña. `EmailChangeFlowTest` (3 casos: flujo completo con recibos y un solo uso, enlace muerto tras cambiar la contraseña + dirección ajena sin filtración, presupuesto horario) |
+
+## Octogésima novena pasada (2026-10-26, v2.178.0): el rescate que faltaba
+
+Cierre del hueco que dejaba S-81: quien perdía el buzón **y** la contraseña no tenía salida (no
+podía entrar para pedir el cambio ni recibir el enlace de restablecimiento). Se revisó cómo lo
+hace la consola con el segundo factor (ADR 0037) y se reutilizó el mismo contrato de confianza.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-82 | BAJO | **La administración no podía ayudar a mover una cuenta de buzón.** Tras S-81 el miembro podía cambiar su dirección con la contraseña, pero quien no tenía ni buzón ni contraseña seguía sin recuperación: el equipo solo podía desactivar el segundo factor, no apuntar la cuenta a un buzón que el titular controlara. | corregido: `PUT /api/admin/users/{u}/email` (ADMIN, `@StepUp`, nunca sobre una misma, `400` sin relé, `409` dirección ajena, 3 por cuenta y hora compartidos con el flujo propio). **El equipo no fija la dirección**: envía el mismo enlace de 24 h atado a la contraseña y a la dirección actual, y el buzón nuevo tiene que abrirlo; el antiguo recibe aviso («a petición tuya… si no lo pediste…»), la campana también, y el motivo queda en `CHANGE_EMAIL` (registro de moderación) y en la auditoría con direcciones enmascaradas. `EmailChangeFlowTest` (+1: 403 para un miembro, 400 sobre una misma, 409 dirección ocupada, flujo completo con recibos y confirmación sin sesión); `StaffPerimeterTest` cubre la ruta |
+
+## Nonagésima pasada (2026-10-26, v2.179.0): el filtro de palabras también en el perfil
+
+Revisión de todo texto que un miembro escribe y otros leen fuera de los mensajes del foro,
+y de las escrituras periódicas que dispara la aplicación sola (presencia, sondeos).
+
+**Revisado sin hallazgo.** Las escrituras automáticas del cliente están acotadas por diseño: el
+latido de presencia se envía solo al cambiar de ruta (ningún temporizador) y es un `UPDATE` en
+sitio sin revisión ni rastro; `last_seen` desde el filtro JWT se escribe como mucho cada
+5 minutos; los sondeos de campana (30 s, parados con la pestaña oculta) y de sanciones (60 s)
+son lecturas. No procede un presupuesto global de escrituras (decisión reconfirmada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-83 | MEDIO | **El filtro de palabras solo vigilaba los mensajes.** La biografía, la ubicación y la firma (`PUT /api/members/me`) y la sección de presencia (`POST /api/presence/ping`, texto libre de hasta 80 caracteres mostrado en el perfil como «viendo …») se guardaban sin pasar por `WordFilterService`: una palabra que el foro rechaza en una respuesta entraba por la firma, que se imprime bajo cada mensaje del autor, o por el perfil público. | corregido: `UserService.updateProfile` y `PresenceService.ping` aplican `refuseIfMatched` (mismo criterio que el muro: coincidencia ⇒ `400`, equipo exento, el intento cuenta en la regla); `PingRequest.section` queda además limitado a texto llano (`@Pattern`: letras, cifras, espacios y puntuación ligera), con lo que ni etiquetas ni URL llegan al perfil aunque el cliente esté manipulado. `WordFilterFlowTest` (+1) |
+
+## Nonagésima primera pasada (2026-10-26, v2.180.0): el resto de los textos que otros leen
+
+Continuación de S-83: inventario de cada campo de texto que escribe un miembro y leen los demás
+fuera del cuerpo de los mensajes (`@Size` en todos los `*Request` del dominio de miembros).
+
+**Revisado sin hallazgo.** Los textos del equipo (recursos, eventos, categorías, prefijos,
+configuración del sitio, motivos de sanción) no pasan por el filtro porque el equipo está
+exento por diseño. Los mensajes privados tampoco: solo los ven los participantes, que tienen
+bloqueo y denuncia; filtrarlos sería leer correspondencia con reglas pensadas para el espacio
+público (decisión: no). Las denuncias y las apelaciones solo las lee el equipo. Los nombres de
+llave de acceso solo los ve su titular.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-84 | BAJO | **Etiquetas, encuestas y motivo de edición fuera del filtro.** Un miembro puede acuñar una etiqueta nueva (página pública `/etiquetas/{slug}`, nube de etiquetas y aviso a quienes la vigilan), la pregunta y las opciones de una encuesta se imprimen en el hilo, y el motivo de una edición se muestra bajo el mensaje; ninguno de los tres pasaba por `WordFilterService`. | corregido: `ThreadMetadata.attachTags` (creación y `PUT /threads/{id}/tags`), `PollService.create` y `PostService.edit` (`reason`) aplican `refuseIfMatched` con el mismo criterio que el muro (coincidencia ⇒ `400`, nada se crea, equipo exento). `WordFilterFlowTest` (+1: encuesta por pregunta y por opción, etiqueta al crear y al editar, motivo de edición; los casos limpios siguen pasando y la etiqueta nunca llega a `/api/tags`) |
+
+## Nonagésima segunda pasada (2026-10-26, v2.181.0): la mensajería privada, por sus límites
+
+Tras cerrar el inventario de textos, se revisó la mensajería privada desde el ángulo de los
+límites y los atajos, no del filtro (que se dejó fuera a propósito en la pasada anterior).
+
+**Revisado sin hallazgo.** `POST /api/conversations`: 1–5 destinatarios, sin repetidos ni una
+misma, asunto 3–150, cuerpo ≤ 5000; cada destinatario pasa por el aislamiento
+(`IsolationService.blocks`) y por su política de mensajes, que aplica antes el bloqueo (S-31) y
+responde con la misma frase en ambos casos (no se distingue «te ignora» de «no acepta
+mensajes»). No existe ruta para añadir participantes a una conversación abierta: la lista se
+fija al crearla. La respuesta (`/messages`) exige seguir dentro (quien abandonó no vuelve) y
+`requireStillWelcome` vuelve a mirar el bloqueo de cada participante que sigue en ella, con lo
+que bloquear después de abrir la conversación también corta la vía. Las notificaciones y las
+respuestas solo llegan a quienes no han abandonado. El presupuesto de 120 mensajes por hora y
+cuenta (S-78) acota el volumen, y `WriteAccess.requireWritable` deja fuera a suspendidas y
+silenciadas. Sin cambios.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| — | UX | El rechazo del filtro en un campo que no es el cuerpo («Tu mensaje contiene…») no decía dónde mirar. | `WordFilterService.refuseIfMatched(texto, autor, campo)`: la respuesta nombra el campo («…en la firma», «…en las etiquetas», «…en la encuesta», «…en el motivo de la edición», «…en la sección»), traducido por `MessageKey`. `WordFilterFlowTest` comprueba las cuatro frases |
+
+## Nonagésima tercera pasada (2026-10-26, v2.182.0): exportación, baja y los avisos de npm
+
+Dos frentes: la salida de los datos (exportación y baja de cuenta, ADR 0013 y 0018) y la
+revisión periódica de avisos de dependencias (Maven y npm), que no se repetía desde el 25.
+
+**Revisado sin hallazgo — exportación.** `GET /api/members/me/export`: `@StepUp`, un
+presupuesto por cuenta y día, techo de 5000 filas por sección con marca de truncado,
+`Cache-Control: no-store, private`, adjunto con nombre fechado y aviso por correo. De la
+mensajería privada solo salen los mensajes propios (`findAllByAuthorForExport`): las palabras
+de la otra parte son datos de la otra parte.
+
+**Revisado sin hallazgo — baja.** `AccountErasureService.erase` deja la lápida y borra lo
+personal: textos del perfil, fecha de nacimiento, género, última dirección, segundo factor,
+sección de presencia, avatar (fichero y clave), señales de seguridad, diario de ánimo, push,
+resúmenes, marcadores, vigilancias, seguimientos en ambos sentidos, ignorados,
+notificaciones, trofeos, visitas, direcciones de acceso, preferencias, permisos delegados y
+llaves de acceso (`PersonalDataEraser`, 14 tablas más sus `_aud`); cierra los flujos abiertos
+(S-38). Los campos personales de `users` son `@NotAudited` (S-17), así que `users_aud` no
+guarda copias. Entrar, restablecer contraseña o cambiar correo sobre una lápida responde como
+si no existiera. Lo que queda (nombre reservado, correo, mensajes bajo el nombre, historial
+de moderación) es lo que documenta ADR 0018 y no se toca sin preguntar.
+
+**Avisos Maven.** GitHub Advisory Database sobre la pila fijada (Security 6.5.11,
+Framework 6.2.19, Boot 3.5.16, Tomcat 10.1.61, Jackson 2.21.7, pgjdbc 42.7.14, Hibernate
+6.6.53, Flyway 11.7.2, H2 2.3.232, Logback 1.5.34, Micrometer 1.15.12): solo los dos de
+Spring MVC ya aceptados (XsltView y fragmentos SSE; no aplican, sin corrección en 6.2).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-85 | BAJO | **`npm audit` había vuelto a acumular avisos en la cadena de compilación** (6: `body-parser` 2.3.0 alto —DoS por bytes de cola en un cuerpo comprimido, llega por `webpack-dev-server` → `express`—, `vite` 8.3.0 alto —`launch-editor` y `server.fs` del servidor de desarrollo—, `fast-uri`, `serialize-javascript`, `qs`). Ninguno se empaqueta ni corre en producción, pero el umbral `high` de `.deps-audit.json` habría hecho fallar `make deps-check` (y con él `make check`) en cuanto se ejecutara. | corregido: `npm audit fix` (sin `--force`: `body-parser` 2.4.0, `fast-uri` 3.1.9, `serialize-javascript` 7.1.4, `qs` 6.16.1) y un `overrides` de `vite` 8.3.5 en `package.json` porque `@angular/build` 22.2.4 lo fija en 8.3.0 exacto; `ng serve` arranca y sirve la aplicación con la versión forzada (comprobado). `npm audit` → 0 avisos en `apps/web-angular` y en `tools/ui-audit`; `make deps-check` ✔. La excepción de `braces` (GHSA-vfj7-8cjw-p6xm) ya no aparecía en el informe y se poda de la política, que queda sin excepciones npm |
+
+## Nonagésima cuarta pasada (2026-10-26, v2.183.0): el avatar, de la subida a la entrega
+
+Revisión de `AvatarStorageService` y `AvatarController` siguiendo el fichero desde el
+navegador hasta el `<img>` de otro miembro.
+
+**Revisado sin hallazgo.** Ni el `Content-Type` ni el nombre del fichero se creen: `ImageIO`
+lee la cabecera real, el formato se compara con una lista cerrada (PNG, JPEG, GIF), el número
+de píxeles se comprueba **antes** de decodificar (4.194.304) y el tamaño antes de leer
+(1 MiB, más el techo multipart de 2 MiB); la imagen se vuelve a codificar como JPEG RGB sobre
+blanco —fuera EXIF, perfiles, animación, canales alfa y cualquier carga oculta— bajo una clave
+aleatoria en un directorio fuera del classpath; el fichero anterior se borra y, si la escritura
+en base de datos falla, el nuevo también. La entrega (`GET /members/{u}/avatar`) fija
+`image/jpeg`, `Content-Length` y una caché pública de 5 minutos con revalidación; `nosniff`
+viene del filtro de cabeceras; sin avatar o sobre una lápida responde `404` sin distinguir.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-86 | BAJO | **La subida de avatar no tenía presupuesto.** Era la única escritura autenticada que gasta CPU antes de validar nada (decodificar hasta el techo de píxeles y recomprimir) y deja un fichero, y se podía repetir sin límite desde una sesión. | corregido: `PostingRateGuard.checkAvatar` —12 por cuenta y hora, contadas antes de tocar la imagen— con `429` y `Retry-After`. `AvatarFlowTest` (+1: 12 pasan, la 13.ª no, otra cuenta sí) |
+| — | i18n | Los mensajes de los presupuestos (`PostingRateGuard`, exportación) no estaban en el diccionario del servidor: un cliente en inglés recibía el `429` en castellano. El escáner `serenity_i18n_map server-check` no veía `guard(…)` ni `new FloodingException(…)`. | corregido: 8 claves nuevas (492), el escáner reconoce ambas llamadas y su prueba lo cubre; `AvatarFlowTest` comprueba el `429` traducido con `Accept-Language: en` |
+
+## Nonagésima quinta pasada (2026-10-26, v2.184.0): la tarjeta de miembro y la presencia, desde el navegador
+
+Revisión del lado cliente de la tarjeta de miembro (`core/member-card.service`,
+`shared/member-hover`) y del latido de presencia (`POST /api/presence/ping`), con capturas reales
+a 360 px.
+
+**Presencia, sin hallazgo.** La sección viaja como texto llano (`@Pattern` cerrado, 80
+caracteres), pasa por el filtro de palabras como cualquier mensaje (S-83), se escribe con una
+actualización en sitio que no deja revisión ni rastro de auditoría, y sale del perfil solo cuando
+el miembro mantiene visible su presencia. La API de perfil decide cada bandera relativa al
+espectador (`viewerFollows`, `followsYou`, `viewerCan*`), las sanciones solo las ve el propio
+miembro o el equipo y `warningPoints` igual.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-87 | BAJO | **La caché de tarjetas sobrevivía a la sesión.** `MemberCardService` guarda cada perfil tres minutos en memoria de la pestaña. Ese perfil es *relativo a quien lo pidió*: «Te sigue», el estado del botón Seguir y —si lo pidió alguien del equipo— las chapas «Suspendido»/«Silenciado». Al cerrar sesión en un dispositivo compartido, quien entrase después (o navegase sin cuenta) en la misma pestaña y pasase por el mismo nombre durante esos tres minutos veía la tarjeta del anterior, sanciones incluidas. `AuthStore.sessionEpoch` existía para esto («stores reset on change») pero nadie lo consultaba. | corregido: cada entrada se sella con la época de sesión y una época distinta vacía la caché antes de responder; prueba `la caché no sobrevive a un cambio de sesión` |
+
+## Nonagésima sexta pasada (2026-10-26, v2.185.0): el perímetro de «ignorar» y las cabeceras de caché
+
+Recorrido de todas las puertas que cierra ignorar a un miembro (conversaciones, muro, comentarios,
+campana, tarjeta) y de las cabeceras de caché de la API vista desde el navegador.
+
+**Caché, sin hallazgo.** Toda respuesta autenticada sale con `Cache-Control: no-store`; las lecturas
+públicas con `ETag` débil y `no-cache, no-store, must-revalidate`: nada relativo a un espectador puede
+quedarse en una caché compartida. El latido de presencia ya se revisó en la pasada anterior.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-88 | BAJO | **Seguir era la única puerta que ignorar no cerraba.** Quien había sido ignorado podía seguir a la persona que le ignoraba: la campana ya callaba (S-31), pero su nombre aparecía en la lista pública de seguidores de esa persona y el seguimiento previo sobrevivía al «ignorar». En una comunidad de apoyo, «no puede interactuar contigo» (README) debe incluir no colgarse de tu perfil. | corregido: `FollowService.follow` responde `403` con el texto genérico «No puedes seguir a este miembro.» cuando la persona seguida ignora a quien sigue; `IgnoreService.ignore` retira el seguimiento que esa persona ya tuviera. `IgnoreReachFlowTest` ampliado (seguimiento previo desaparece, el nuevo se rehúsa, una tercera persona sí puede) |
+
+## Nonagésima séptima pasada (2026-10-26, v2.186.0): las encuestas
+
+Revisión de `PollService` (creación, voto, cierre, recuento) y de sus dos rutas bajo `/threads/{id}/poll`.
+
+**Revisado sin hallazgo** en creación (pregunta 3–200, 2–10 opciones de ≤120 sin repetir, filtro de
+palabras con la exención del equipo, S-84), en el voto doble (restricción única `(poll_id, user_id)`
+y el `409` genérico del manejador para la carrera), en la suspensión (`SanctionWriteInterceptor`
+cierra el voto con el resto de escrituras; el silencio no lo cierra, por regla) y en el cierre (autor
+o equipo, con asiento en el diario cuando es el equipo).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-89 | BAJO | **La encuesta no seguía la visibilidad de su hilo.** Un hilo cuya apertura espera en la cuarentena «no existe» para nadie salvo su autor y el equipo (`GET /threads/{id}` → `404`), pero `POST /threads/{id}/poll/vote` con un id adivinado lo alcanzaba: dejaba votar en contenido aún no publicado y devolvía pregunta, opciones y recuento. El borrado sí se comprobaba, aunque también para el equipo, que en la página sí lo ve. | corregido: `requireVisible` en voto y cierre con la misma regla que la página del hilo (borrado → `404` salvo equipo; en cuarentena → `404` salvo autor y equipo). `PollFlowTest` +1 (otra persona `404` en voto y cierre; la autora vota; el equipo ve el recuento) |
+
+## Nonagésima octava pasada (2026-10-26, v2.186.1): calendario y recursos
+
+Revisión de `event/*` (`/api/events`: lista por mes, ficha, `.ics`, alta/edición/baja) y de
+`resource/*` (`/api/categories/{slug}/resources`), las dos superficies públicas de lectura con
+escritura reservada al equipo.
+
+**Revisado sin hallazgo.** Las escrituras exigen `isStaff()` en el servicio (`requireStaff`), así que
+la apertura anónima de `/api/events/**` en `PublicRoutes` solo alcanza las lecturas; el borrado es
+blando y `@SQLRestriction("deleted = false")` lo esconde en toda consulta (la ficha de un evento
+borrado es `404` también por referencia directa); las fechas se validan (fin posterior al inicio,
+ventana −1 día … +12 meses, tope de 500) y la lista pasa por `Pagination.limited`; el enlace de
+reunión y el enlace externo del recurso aceptan solo `http(s)://` con anfitrión y la SPA los pinta
+con `target="_blank" rel="noopener noreferrer"`, nunca los descarga el servidor (sin SSRF). El
+`.ics` escapa `\ ; ,` y los saltos de línea (CR eliminado, LF → `\n`), pliega a 75 octetos y no
+puede inyectar propiedades ajenas desde título, lugar o descripción; sale con `ETag` débil y
+`Vary: Accept-Language` como el resto de lecturas públicas.
+
+Sin tabla de hallazgos: no se abre identificador nuevo.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

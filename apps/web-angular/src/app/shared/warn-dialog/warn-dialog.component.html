@@ -17,7 +17,7 @@
     </div>
     <div class="warn-actions">
       <button class="btn btn-ghost" type="button" (click)="cancel()">{{ 'Cancelar' | t }}</button>
-      <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="submit()">
+      <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="submit()">
         <app-icon name="warn" [size]="13" /> {{ 'Enviar aviso' | t }}
       </button>
     </div>

@@ -18,14 +18,18 @@ import java.util.List;
  * <p>Birth data is minimised (S-06, ADR 0033): {@code birthDate} (the full
  * date) is only present on the member's own profile; everybody else gets
  * {@code birthday} (ISO month-day, {@code --MM-DD}), {@code age} and
- * {@code birthdayToday}, and only while the member keeps them visible.</p>
+ * {@code birthdayToday}, and only while the member keeps them visible.
+ * {@code signature} follows the rule of the messages: null when the member
+ * has none or switched it off; {@code threadCount} counts the visible threads
+ * the member opened (the «Información» tab, v2.170.0).</p>
  */
 public record MemberProfileDto(MemberCardDto member, String bio, String location, java.time.LocalDate birthDate,
         String birthday, String gender, Integer age, StatusDto status, List<UserTrophyDto> trophies,
         List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts,
         long followersCount, long followingCount, boolean viewerFollows, boolean followsYou,
         boolean viewerIgnores, boolean birthdayToday, String lastSection, String coverStyle,
-        boolean viewerCanIgnore, boolean viewerCanReport, Long warningPoints) {
+        boolean viewerCanIgnore, boolean viewerCanReport, Long warningPoints, String signature,
+        long threadCount) {
 
     /**
      * Returns a copy of this profile with the viewer-relative flag set:
@@ -36,7 +40,7 @@ public record MemberProfileDto(MemberCardDto member, String bio, String location
         return new MemberProfileDto(member, bio, location, birthDate, birthday, gender, age, status, trophies,
                 recentThreads, recentPosts, followersCount, followingCount, viewerFollows, followsYou,
                 ignored, birthdayToday, lastSection, coverStyle, viewerCanIgnore, viewerCanReport,
-                warningPoints);
+                warningPoints, signature, threadCount);
     }
 
     /**

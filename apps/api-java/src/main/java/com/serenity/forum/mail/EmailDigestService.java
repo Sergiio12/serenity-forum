@@ -155,6 +155,16 @@ public class EmailDigestService {
         remove(requireUser(username), "Ajustes");
     }
 
+    /**
+     * The consent was for an address (ADR 0024): when the account moves to
+     * another one, the subscription goes and the member opts in again from
+     * Settings if they want the digest at the new mailbox. Idempotent.
+     */
+    @Transactional
+    public void unsubscribeOnAddressChange(ForumUser user) {
+        remove(user, "el cambio de dirección de correo");
+    }
+
     /** The one-click unsubscribe link for this member, used in every digest. */
     String unsubscribeUrl(ForumUser user) {
         return publicBaseUrl + "/correo/baja?token="
@@ -199,15 +209,8 @@ public class EmailDigestService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    /** {@code nube_tinta@example.org} → {@code n***@example.org}; the member knows the rest. */
+    /** See {@link EmailAddresses#mask(String)}. */
     static String mask(String email) {
-        if (email == null) {
-            return null;
-        }
-        int at = email.indexOf('@');
-        if (at <= 0) {
-            return "***";
-        }
-        return email.charAt(0) + "***" + email.substring(at);
+        return EmailAddresses.mask(email);
     }
 }

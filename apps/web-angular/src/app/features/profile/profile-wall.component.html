@@ -1,4 +1,4 @@
-<section class="card wall-card">
+<section class="card wall-card" id="profile-wall" [attr.aria-label]="'Muro de {name}' | t: { name: username() }">
   @if (auth.isAuthenticated()) {
     <div class="wall-composer">
       <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
@@ -6,7 +6,7 @@
                        [label]="'Mensaje para el perfil de {name}' | t: { name: username() }"
                        [placeholder]="'Escribe algo en el perfil de {name}…' | t: { name: username() }" />
       <button class="btn btn-primary btn-sm" type="button"
-              [disabled]="sending() || composer().trim().length === 0" (click)="publish()">
+              [appBusy]="sending()" [disabled]="composer().trim().length === 0" (click)="publish()">
         {{ sending() ? ('Publicando…' | t) : ('Publicar' | t) }}
       </button>
     </div>
@@ -15,23 +15,25 @@
   }
 
   @for (post of posts(); track post.id) {
-    <article class="wall-post">
+    <article class="wall-post" [id]="'wall-post-' + post.id">
       <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="44" [appMemberCard]="post.author" />
       <div class="wall-main">
         <header>
           <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
              [appMemberCard]="post.author">{{ post.author.username }}</a>
-          <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
+          <app-rank-badge [title]="post.author.title" [points]="post.author.trophyPoints" [isStaff]="post.author.staff" [role]="post.author.role" />
           <span class="when head-when">{{ xenDate(post.createdAt) }}</span>
         </header>
 
         @if (editingPostId() === post.id) {
+          <div class="wall-edit-area" appFocusOnShow [appReturnFocus]="'#wall-edit-' + post.id">
           <textarea class="wall-edit" rows="3" maxlength="1000" [attr.aria-label]="'Texto del mensaje' | t"
                     [value]="editDraft()" (input)="editDraft.set($any($event.target).value)"></textarea>
           <div class="wall-edit-actions">
             <button class="btn btn-primary btn-sm" type="button"
                     [disabled]="editDraft().trim().length === 0" (click)="savePostEdit(post)">{{ 'Guardar' | t }}</button>
             <button class="btn btn-ghost btn-sm" type="button" (click)="cancelPostEdit()">{{ 'Cancelar' | t }}</button>
+          </div>
           </div>
         } @else {
           <p class="wall-body rich-text" [innerHTML]="renderRichText(post.body)"></p>
@@ -50,7 +52,7 @@
               <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
             </button>
             @if (canEdit(post) && editingPostId() !== post.id) {
-              <button class="foot-action" type="button" (click)="startPostEdit(post)">
+              <button class="foot-action" type="button" [id]="'wall-edit-' + post.id" (click)="startPostEdit(post)">
                 <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
               </button>
             }
@@ -133,5 +135,5 @@
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar publicación del muro' | t"
                      intro="El equipo de moderación revisará esta publicación. Tu nombre no se muestra al autor."
-                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }

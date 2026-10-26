@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -7,17 +7,16 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import {
-  AuditActionCount,
-  AuditEntry,
   Category,
   CategoryGroup,
-  InviteCode,
   LogEntry,
   MemberCard,
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
+  SiteConfigChanges,
   UserPermissions,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -27,19 +26,21 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
-import { PaginationComponent } from '../../shared/pagination/pagination.component';
-import { saveTextFile } from '../../shared/download';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
-import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
 import { ManagedTagsComponent } from './managed-tags.component';
 import { SafetyTermsComponent } from './safety-terms.component';
 import { DigestRunComponent } from './digest-run.component';
 import { SearchReindexComponent } from './search-reindex.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
+import { AdminSecurityComponent } from './admin-security.component';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -53,10 +54,10 @@ interface SanctionDraft {
  * empty: an empty member table and a member table that never arrived are
  * different things for the administrator.
  */
-export type AdminSection = 'members' | 'structure' | 'invites' | 'audit';
+export type AdminSection = 'members' | 'structure' | 'site';
 
 const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
-  members: false, structure: false, invites: false, audit: false,
+  members: false, structure: false, site: false,
 };
 
 /**
@@ -80,18 +81,25 @@ export const ADMIN_TABS = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
-    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, TPipe],
+  imports: [BusyDirective, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, ReturnFocusDirective, SafetyTermsComponent, DigestRunComponent,
+    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, AdminSecurityComponent, LoadErrorComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent {
   private readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
+  /**
+   * Tras eliminar una cuenta, levantar una sanción, cambiar un rol o retirar una invitación la tabla se
+   * vuelve a pintar y el botón que tenía el foco deja de existir: el foco va a la misma fila si sigue, a
+   * una vecina, o a la pestaña activa. El resultado se anuncia aparte por `FeedbackService`.
+   */
+  private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', inject(DOCUMENT));
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
@@ -148,39 +156,30 @@ export class AdminComponent {
   readonly deleting = signal('');
   /** Username whose second factor is being cleared, while the call is in flight. */
   readonly resettingFactor = signal('');
-
-  readonly invites = signal<InviteCode[]>([]);
-  readonly invitesLoading = signal(false);
-  readonly inviteNote = signal('');
-  readonly inviteDays = signal(30);
-  readonly inviteMinting = signal(false);
-  readonly lastMintedCode = signal('');
-  readonly auditEntries = signal<AuditEntry[]>([]);
-  readonly auditLoading = signal(false);
-  readonly auditPage = signal(0);
-  readonly auditTotalPages = signal(0);
-  readonly auditTotal = signal(0);
-  readonly auditActor = signal('');
-  readonly auditAction = signal('');
-  /** How many times each action was recorded, as the API counted it. */
-  readonly auditActionCounts = signal<AuditActionCount[]>([]);
-  /** Whether the NDJSON download is in flight. */
-  readonly auditExporting = signal(false);
-  /** The options of the event filter, built from the counts; see `auditActionOptions`. */
-  readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts(), (key) => this.i18n.t(key)));
-
+  /** Member whose mailbox the console is about to move (ADR 0046), with the new address and why. */
+  readonly emailDraft = signal<string | null>(null);
+  readonly emailDraftAddress = signal('');
+  readonly emailDraftReason = signal('');
+  readonly sendingEmailLink = signal(false);
 
 
   constructor() {
+    // «Estructura del foro · Administración — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = ADMIN_TABS.find((entry) => entry.id === this.activeTab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
     void this.searchMembers();
     void this.loadGroups();
     void this.loadSiteConfig();
     // `/admin?pestana=seguridad` opens that tab: a refresh or a pasted link
     // lands where the administrator was, not on the member list.
     const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('pestana');
+    // Set directly, not through `selectTab`: navigating while the page is
+    // being activated would cancel the navigation that opened it (U-69).
     const tab = ADMIN_TABS.find((entry) => entry.slug === requested);
     if (tab && tab.id !== 'users') {
-      this.selectTab(tab.id);
+      this.openTab(tab.id);
     }
   }
 
@@ -192,172 +191,11 @@ export class AdminComponent {
   }
 
   /** Loads the invite codes and the security trail of the board. */
-  loadSecurity(): void {
-    this.loadInvites();
-    this.loadAudit();
-  }
-
-  /** Every invite code, newest first. */
-  loadInvites(): void {
-    this.invitesLoading.set(true);
-    this.markFailed('invites', false);
-    this.api.invites().subscribe({
-      next: (list) => {
-        this.invites.set(list);
-        this.invitesLoading.set(false);
-      },
-      error: (error) => {
-        this.invitesLoading.set(false);
-        this.markFailed('invites', true);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las invitaciones.')));
-      },
-    });
-  }
-
-  /**
-   * One page of the security trail with the current filters, and the count of
-   * each event so the filter shows what the trail actually holds. The counts
-   * are a convenience: if they fail the page still shows and the filter keeps
-   * its labelled events.
-   */
-  loadAudit(): void {
-    this.auditLoading.set(true);
-    this.markFailed('audit', false);
-    const actor = this.auditActor().trim() || undefined;
-    const action = this.auditAction() || undefined;
-    this.api.auditLog(this.auditPage(), 25, actor, action).subscribe({
-      next: (page) => {
-        this.auditEntries.set(page.items);
-        this.auditTotalPages.set(page.totalPages);
-        this.auditTotal.set(page.totalElements);
-        this.auditLoading.set(false);
-      },
-      error: (error) => {
-        this.auditLoading.set(false);
-        this.markFailed('audit', true);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de seguridad.')));
-      },
-    });
-    this.api.auditActionCounts().subscribe({
-      next: (counts) => this.auditActionCounts.set(counts),
-      error: () => undefined,
-    });
-  }
-
-  /**
-   * Downloads the trail that matches the current filters as an NDJSON file,
-   * the format external audit tooling reads offline. The session travels in
-   * the request header, so the file is fetched and then handed to the browser
-   * as a download rather than linked.
-   */
-  exportAudit(): void {
-    if (this.auditExporting()) {
-      return;
-    }
-    this.auditExporting.set(true);
-    const actor = this.auditActor().trim() || undefined;
-    const action = this.auditAction() || undefined;
-    this.api.exportAudit(actor, action).subscribe({
-      next: (ndjson) => {
-        this.auditExporting.set(false);
-        const rows = ndjson === '' ? 0 : ndjson.trimEnd().split('\n').length;
-        saveTextFile('serenity-audit-' + new Date().toISOString().slice(0, 10) + '.ndjson', ndjson,
-          'application/x-ndjson;charset=UTF-8');
-        this.toast.success(rows === 1 ? this.i18n.t('Exportado 1 evento.') : this.i18n.t('Exportados {n} eventos.', { n: rows }));
-      },
-      error: (error) => {
-        this.auditExporting.set(false);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo exportar el registro de seguridad.')));
-      },
-    });
-  }
-
-  applyAuditFilters(): void {
-    this.auditPage.set(0);
-    this.loadAudit();
-  }
-
-  clearAuditFilters(): void {
-    this.auditActor.set('');
-    this.auditAction.set('');
-    this.applyAuditFilters();
-  }
-
-  goToAuditPage(page: number): void {
-    this.auditPage.set(page);
-    this.loadAudit();
-  }
-
-  /** Whether the event is a rejection worth a red badge. */
-  isAuditAlert(action: string): boolean {
-    return AUDIT_ALERT_ACTIONS.has(action);
-  }
-
-  /** Mints a single-use invite code and shows it ready to copy. */
-  async mintInvite(): Promise<void> {
-    if (this.inviteMinting()) {
-      return;
-    }
-    this.inviteMinting.set(true);
-    this.api.createInvite(this.inviteNote().trim(), this.inviteDays()).subscribe({
-      next: (invite) => {
-        this.inviteMinting.set(false);
-        this.lastMintedCode.set(invite.code);
-        this.inviteNote.set('');
-        this.toast.info(this.i18n.t('Invitación creada: {code}', { code: invite.code }));
-        void this.loadSecurity();
-      },
-      error: (error) => {
-        this.inviteMinting.set(false);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear la invitación.')));
-      },
-    });
-  }
-
-  /** Withdraws an unused invite code after explicit confirmation. */
-  async revokeInvite(code: string): Promise<void> {
-    const confirmed = await this.confirm.confirm({
-      title: this.i18n.t('Retirar invitación'),
-      message: this.i18n.t('El código {code} dejará de poder canjearse. Esta acción no se puede deshacer.', { code }),
-      confirmLabel: this.i18n.t('Retirar'),
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.api.revokeInvite(code).subscribe({
-      next: () => {
-        void this.loadSecurity();
-      },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar la invitación.'))),
-    });
-  }
-
-  /** The human state of an invite code for the table. */
-  /** Human label for the audited events; unknown actions render as-is. */
-  readonly auditActionLabel = auditActionLabel;
-
-  /** Whether the audited event belongs to a request without a session. */
-  isAnonymousActor(actor: string): boolean {
-    return actor === 'anónimo';
-  }
-
-  inviteState(invite: InviteCode): string {
-    if (invite.revoked) {
-      return this.i18n.t('Retirada');
-    }
-    if (invite.usedBy) {
-      return this.i18n.t('Usada por {name}', { name: invite.usedBy });
-    }
-    if (invite.expiresAt && new Date(invite.expiresAt).getTime() < Date.now()) {
-      return this.i18n.t('Caducada');
-    }
-    return this.i18n.t('Activa');
-  }
-
   // ---- Configuración del foro ----
 
   /** Loads the public board configuration into the editable draft. */
   loadSiteConfig(): void {
+    this.markFailed('site', false);
     this.api.site().subscribe({
       next: (config) => {
         this.siteConfig.set(config);
@@ -368,12 +206,25 @@ export class AdminComponent {
         this.siteRegistrationOpen.set(config.registrationOpen);
         this.siteAccessMode.set(config.accessMode);
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la configuración del foro.'))),
+      error: (error) => {
+        // Without the current values the form must not show: saving it would blank the board.
+        this.markFailed('site', true);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la configuración del foro.')));
+      },
     });
   }
 
-  /** Persists the board configuration draft. */
-  async saveSiteConfig(): Promise<void> {
+  /**
+   * Persists the board configuration draft. The access-mode form (`scope`
+   * «access») sends only what it edits, so the texts it never showed cannot be
+   * overwritten even if the draft were stale (S-49, server-side patch rule).
+   */
+  async saveSiteConfig(scope: 'all' | 'access' = 'all'): Promise<void> {
+    if (!this.siteConfig()) {
+      // The draft is empty until the current values arrive: saving it would blank the board (S-49).
+      this.toast.error(this.i18n.t('No se pudo cargar la configuración del foro.'));
+      return;
+    }
     const confirmed = await this.confirm.confirm({
       title: this.i18n.t('Guardar configuración'),
       message: this.i18n.t('Los cambios se aplican al instante para toda la comunidad.'),
@@ -383,14 +234,18 @@ export class AdminComponent {
       return;
     }
     this.savingSite.set(true);
-    this.api.updateSite({
+    const changes: SiteConfigChanges = {
       siteName: this.siteName().trim(),
-      tagline: this.siteTagline().trim(),
       registrationOpen: this.siteRegistrationOpen(),
-      rulesText: this.siteRules().trim(),
       accessMode: this.siteAccessMode(),
-      contactEmail: this.siteContactEmail().trim() || null,
-    }).subscribe({
+    };
+    if (scope === 'all') {
+      // Empty strings clear on purpose; the server keeps whatever is omitted.
+      changes.tagline = this.siteTagline().trim();
+      changes.rulesText = this.siteRules().trim();
+      changes.contactEmail = this.siteContactEmail().trim();
+    }
+    this.api.updateSite(changes).subscribe({
       next: (config) => {
         this.savingSite.set(false);
         this.siteConfig.set(config);
@@ -421,6 +276,8 @@ export class AdminComponent {
     this.api.deleteAccount(member.username).subscribe({
       next: () => {
         this.deleting.set('');
+        this.rememberMemberRow(member.username);
+        this.toast.success(this.i18n.t('Cuenta de {name} eliminada.', { name: member.username }));
         void this.searchMembers();
       },
       error: (error) => {
@@ -460,17 +317,20 @@ export class AdminComponent {
     });
   }
 
+  /** Opens a tab from a click: the address bar follows (`?pestana=`). */
   selectTab(tab: (typeof this.tabs)[number]['id']): void {
-    this.activeTab.set(tab);
+    this.openTab(tab);
     const slug = ADMIN_TABS.find((entry) => entry.id === tab)?.slug ?? null;
     void this.router.navigate([], {
       queryParams: { pestana: tab === 'users' ? null : slug },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
-      void this.loadSecurity();
-    }
+  }
+
+  /** Shows a tab and loads what it lists; the address bar is not touched. */
+  private openTab(tab: (typeof this.tabs)[number]['id']): void {
+    this.activeTab.set(tab);
   }
 
   // ---- Members ----
@@ -483,6 +343,7 @@ export class AdminComponent {
       next: (members: MemberCard[]) => {
         this.members.set(members);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: (error: unknown) => {
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de miembros.')));
@@ -528,6 +389,43 @@ export class AdminComponent {
 
   cancelSanction(): void {
     this.draft.set(null);
+  }
+
+  /** Opens the panel that sends a member the link to a new mailbox (ADR 0046). */
+  startEmailChange(username: string): void {
+    this.draft.set(null);
+    this.emailDraft.set(username);
+    this.emailDraftAddress.set('');
+    this.emailDraftReason.set('');
+  }
+
+  cancelEmailChange(): void {
+    this.emailDraft.set(null);
+  }
+
+  /**
+   * The link goes to the new address; the account keeps the old one until
+   * it is opened. The check the software cannot make —that whoever asked is
+   * the owner— happened before this click, and the reason records it.
+   */
+  sendEmailLink(): void {
+    const username = this.emailDraft();
+    const address = this.emailDraftAddress().trim();
+    if (!username || !address || this.sendingEmailLink()) {
+      return;
+    }
+    this.sendingEmailLink.set(true);
+    this.api.staffChangeEmail(username, address, this.emailDraftReason().trim()).subscribe({
+      next: () => {
+        this.sendingEmailLink.set(false);
+        this.emailDraft.set(null);
+        this.toast.success(this.i18n.t('Enlace enviado a la nueva dirección de {name}; su cuenta no cambia hasta que lo abra.', { name: username }));
+      },
+      error: (error) => {
+        this.sendingEmailLink.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el enlace de cambio de correo.')));
+      },
+    });
   }
 
   /** Opens the granular permission editor for one member. */
@@ -673,6 +571,8 @@ export class AdminComponent {
     const request = kind === 'ban' ? this.moderationApi.unbanUser(username) : this.moderationApi.unmuteUser(username);
     request.subscribe({
       next: () => {
+        this.rememberMemberRow(username);
+        this.toast.success(kind === 'ban' ? this.i18n.t('Suspensión levantada.') : this.i18n.t('Silencio levantado.'));
         void this.searchMembers();
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo levantar la sanción.'))),
@@ -699,6 +599,8 @@ export class AdminComponent {
     }
     this.moderationApi.changeRole(member.username, role).subscribe({
       next: () => {
+        this.rememberMemberRow(member.username);
+        this.toast.success(this.i18n.t('Rol de {name} cambiado a {role}.', { name: member.username, role: role.toLowerCase() }));
         void this.searchMembers();
       },
       error: (error) => {
@@ -706,6 +608,11 @@ export class AdminComponent {
         void this.searchMembers();
       },
     });
+  }
+
+  /** The member table re-renders after every action: keep the focus on (or next to) the row. */
+  private rememberMemberRow(username: string): void {
+    this.rowFocus.remember(this.members().map((item) => 'member-' + item.username), 'member-' + username);
   }
 
   // ---- Board structure ----

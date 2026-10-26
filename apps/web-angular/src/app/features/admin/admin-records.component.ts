@@ -9,6 +9,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Registros» tab of the administration console: what was deleted, by whom
@@ -20,7 +21,7 @@ import { problemMessage } from '../../core/problem-detail';
 @Component({
   selector: 'app-admin-records',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, RelativeTimePipe, TPipe],
+  imports: [BusyDirective, FormsModule, AppIconComponent, RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-records.component.html',
   styleUrl: './admin-records.component.scss',

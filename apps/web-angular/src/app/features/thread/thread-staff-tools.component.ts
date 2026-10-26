@@ -17,7 +17,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
  * hears back in two ways: `threadChanged` with the thread as it should look
  * now (an optimistic flag flip or the renamed thread the API returned) and
  * `reloadRequested` when the page has to be fetched again (the thread moved,
- * disappeared or came back).
+ * disappeared or came back), carrying the id of the control to focus once the
+ * page is back, or null.
  */
 @Component({
   selector: 'app-thread-staff-tools',
@@ -36,7 +37,7 @@ export class ThreadStaffToolsComponent implements OnInit {
 
   readonly thread = input.required<ThreadDetail>();
   readonly threadChanged = output<ThreadDetail>();
-  readonly reloadRequested = output<void>();
+  readonly reloadRequested = output<string | null>();
 
   readonly panelOpen = signal(false);
   readonly renameBox = signal('');
@@ -119,7 +120,7 @@ export class ThreadStaffToolsComponent implements OnInit {
     this.api.moveThread(current.id, target).subscribe({
       next: () => {
         this.panelOpen.set(false);
-        this.reloadRequested.emit();
+        this.reloadRequested.emit(null);
       },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo mover el hilo.'))),
     });
@@ -137,7 +138,11 @@ export class ThreadStaffToolsComponent implements OnInit {
       return;
     }
     this.api.deleteThread(current.id, 'Eliminado desde el hilo').subscribe({
-      next: () => this.reloadRequested.emit(),
+      next: () => {
+        this.toast.success(this.i18n.t('Hilo eliminado. Solo lo ve el equipo; puedes restaurarlo desde aquí.'));
+        // «Eliminar hilo» gives way to «Restaurar»: the page re-renders the strip, so the parent focuses it.
+        this.reloadRequested.emit('thread-restore');
+      },
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el hilo.'))),
     });
   }
@@ -153,7 +158,10 @@ export class ThreadStaffToolsComponent implements OnInit {
       return;
     }
     this.api.restoreThread(current.id).subscribe({
-      next: () => this.reloadRequested.emit(),
+      next: () => {
+        this.toast.success(this.i18n.t('Hilo restaurado: vuelve a ser visible para todos.'));
+        this.reloadRequested.emit('thread-remove');
+      },
       error: () => this.toast.error(this.i18n.t('No se pudo restaurar el hilo.')),
     });
   }

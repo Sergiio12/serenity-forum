@@ -159,6 +159,26 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     expect(el.querySelectorAll('.podium-card.mine')).toHaveLength(0);
   });
 
+  it('las filas y el podio llevan el tinte de su rango y «mi puesto» enlaza al directorio de mis pares', () => {
+    me = buildCard(0, { username: 'miembro4' });
+    setup();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    // «Veterano» no es un peldaño de la escalera: cae al tinte del primero y se muestra tal cual.
+    expect(el.querySelector('.podium-card')!.classList).toContain('tint-rank--new');
+    expect(el.querySelector('.rank-row app-rank-badge')).not.toBeNull();
+    expect(el.querySelector('.my-rank')!.textContent).toContain('Habitual');
+    expect(el.querySelector<HTMLAnchorElement>('.my-peers')!.getAttribute('href')).toBe('/miembros?rango=new');
+
+    TestBed.resetTestingModule();
+    me = buildCard(0, { username: 'EquipoSerenidad', role: 'STAFF', staff: true });
+    setup();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.my-peers')!.getAttribute('href'))
+      .toBe('/miembros?rango=team');
+  });
+
   it('el fallo de la lista entra en su estado y Reintentar recarga', () => {
     listFails = true;
     const component = setup();

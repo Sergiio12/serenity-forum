@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -93,16 +94,77 @@ public class NotificationService {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
-        // An erased account has no inbox any more: a reply to its old thread
-        // or a message in an old conversation must not refill it (S-38).
-        if (recipient.isDeleted()) {
-            return;
-        }
         // Whoever is ignored does not ring the bell: mentions, likes, replies
         // or follows from that member never reach this recipient. A notice
         // from the team is not from a person: ignoring a member who holds a
         // delegated permission must not swallow their sanction (S-36).
         if (!type.fromTheTeam() && ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
+            return;
+        }
+        deliver(recipient, actor, type, threadId, postId, threadTitle, notice);
+    }
+
+    /**
+     * Like {@link #notify}, but silent when the same actor already notified
+     * this recipient about the same object: a reaction removed and put back,
+     * a follow undone and redone, must not ring the bell (nor the phone)
+     * again. The social budget caps the pace; this removes the repeat (S-78).
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    public void notifyOnce(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
+            String threadTitle, Notice notice) {
+        if (recipient == null || actor == null) {
+            return;
+        }
+        boolean already = postId == null
+                ? notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostIdIsNull(
+                        recipient.getId(), actor.getId(), type)
+                : notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostId(
+                        recipient.getId(), actor.getId(), type, postId);
+        if (!already) {
+            notify(recipient, actor, type, threadId, postId, threadTitle, notice);
+        }
+    }
+
+    /**
+     * {@link #notifyOnce} for events that carry no message id to tell them
+     * apart (a like on a wall post or comment): one bell per actor, recipient
+     * and type within {@code window}. Several likes on one profile the same
+     * day read as one «le gusta tu publicación», which is what they are.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyOncePer(ForumUser recipient, ForumUser actor, NotificationType type, Duration window,
+            Notice notice) {
+        if (recipient == null || actor == null) {
+            return;
+        }
+        boolean already = notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostIdIsNullAndCreatedAtAfter(
+                recipient.getId(), actor.getId(), type, Instant.now().minus(window));
+        if (!already) {
+            notify(recipient, actor, type, null, null, null, notice);
+        }
+    }
+
+    /**
+     * A notice about the account itself with nobody behind it (a sign-in from
+     * a new address, B-84): stored without actor, so the bell shows it as a
+     * message from the forum, and never silenced by the social preferences.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyFromTheSystem(ForumUser recipient, NotificationType type, Notice notice) {
+        if (recipient == null) {
+            return;
+        }
+        deliver(recipient, null, type, null, null, null, notice);
+    }
+
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    private void deliver(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
+            String threadTitle, Notice notice) {
+        // An erased account has no inbox any more: a reply to its old thread
+        // or a message in an old conversation must not refill it (S-38).
+        if (recipient.isDeleted()) {
             return;
         }
         UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);

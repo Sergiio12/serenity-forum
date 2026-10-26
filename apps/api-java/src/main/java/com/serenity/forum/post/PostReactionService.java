@@ -9,6 +9,7 @@ import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
@@ -31,6 +32,7 @@ import java.util.Map;
 @Service
 public class PostReactionService {
 
+    private final PostingRateGuard flood;
     private final PostRepository postRepository;
     private final PostReactionRepository reactionRepository;
     private final UserRepository userRepository;
@@ -40,7 +42,8 @@ public class PostReactionService {
 
     public PostReactionService(PostRepository postRepository, PostReactionRepository reactionRepository,
             UserRepository userRepository, TrophyService trophyService, NotificationService notificationService,
-            IsolationService isolationService) {
+            IsolationService isolationService, PostingRateGuard flood) {
+        this.flood = flood;
         this.postRepository = postRepository;
         this.reactionRepository = reactionRepository;
         this.userRepository = userRepository;
@@ -54,15 +57,22 @@ public class PostReactionService {
      */
     @Transactional
     public ReactionResultDto react(Long postId, String username, ReactionType type) {
-        Post post = postRepository.findWithRelationsById(postId)
+        // The message row first and the author row second, both locked until
+        // the commit: like_count and likes_received are read-modify-write
+        // counters, and simultaneous reactions must queue rather than each
+        // write back the value it read (S-71). The order (content, then
+        // member) is the one every counter write follows.
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumUser author = userRepository.findByIdForUpdate(post.getAuthor().getId())
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser member = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         if (type == null) {
             throw new BadRequestException("Reacción desconocida.");
         }
+        flood.checkSocial(username);
         PostVisibility.require(post, member);
-        ForumUser author = post.getAuthor();
         if (author.getId().equals(member.getId())) {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");
         }
@@ -154,7 +164,7 @@ public class PostReactionService {
 
     private void notifyAuthor(Post post, ForumUser reactor, ForumUser author, ReactionType type) {
         ForumThread thread = post.getThread();
-        notificationService.notify(author, reactor, NotificationType.LIKE, thread.getId(), post.getId(),
+        notificationService.notifyOnce(author, reactor, NotificationType.LIKE, thread.getId(), post.getId(),
                 thread.getTitle(), Notice.of("{0} reaccionó con «{1}» a tu mensaje en «{2}».",
                         reactor.getUsername(), labelOf(type), thread.getTitle()));
     }

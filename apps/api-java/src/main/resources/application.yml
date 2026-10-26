@@ -92,6 +92,9 @@ serenity:
     wall-actions-per-hour: 30
     messages-per-hour: 120
     reports-per-hour: 10
+    # Reacciones y «seguir» por cuenta y hora: cada una hace sonar la campana
+    # (y el móvil) de otro miembro, así que sin techo son un timbre de acoso (S-78).
+    social-actions-per-hour: 120
   # Web Push es opt-in. El navegador solo recibe la clave pública; la privada
   # debe llegar por secreto del entorno y nunca se escribe en el repositorio.
   push:
@@ -143,6 +146,15 @@ serenity:
   # por defecto) la ruta no existe.
   metrics:
     token: ${SERENITY_METRICS_TOKEN:}
+  # Llaves de acceso (passkeys, ADR 0043). El identificador de parte confiada es
+  # el dominio al que el navegador ata cada llave y los orígenes son las URL
+  # exactas desde las que vale iniciar sesión; ambos salen de public-base-url si
+  # no se fijan. Detrás de otro nombre: SERENITY_WEBAUTHN_RP_ID=foro.ejemplo.org
+  # y SERENITY_WEBAUTHN_ORIGINS=https://foro.ejemplo.org (separados por comas).
+  webauthn:
+    public-base-url: ${serenity.public-base-url}
+    rp-id: ${SERENITY_WEBAUTHN_RP_ID:}
+    origins: ${SERENITY_WEBAUTHN_ORIGINS:}
   storage:
     avatar-directory: ${SERENITY_AVATAR_DIRECTORY:./data/avatars}
     max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}

@@ -1,0 +1,225 @@
+/* «Información»: who the member is, their journey and a few honest figures.
+   Three cards: the first spans the row, the other two share it on wide screens. */
+.about-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+
+  @media (min-width: 880px) {
+    grid-template-columns: 1fr 1fr;
+
+    .about-card { grid-column: 1 / -1; }
+  }
+}
+
+.card-header .btn { white-space: nowrap; }
+
+.about-bio {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  max-width: 68ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.about-empty { margin: 0; }
+
+/* The signature as the member sees it under their messages: a quiet quote. */
+.about-signature {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--brand);
+  border-radius: 0 10px 10px 0;
+  background: var(--brand-soft);
+  color: var(--text);
+  font-style: italic;
+  font-size: 0.875rem;
+
+  app-icon { color: var(--brand); margin-top: 2px; }
+
+  .signature-text { overflow-wrap: anywhere; }
+
+  cite {
+    grid-column: 2;
+    font-style: normal;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+}
+
+/* Facts the member chose to share: icon, quiet label, value. */
+.facts {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px 22px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+
+  li {
+    display: grid;
+    grid-template-columns: 16px auto 1fr;
+    align-items: baseline;
+    gap: 0 8px;
+    font-size: 0.84375rem;
+    min-width: 0;
+  }
+
+  app-icon { color: var(--text-faint); align-self: center; }
+
+  .fact-label { color: var(--text-faint); }
+
+  .fact-value {
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.birthday-today {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+/* The owner's nudge: one sentence and a link, never a form. */
+.about-hint {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  font-size: 0.8125rem;
+  color: var(--text-soft);
+
+  .btn-link { padding: 0 0 0 4px; vertical-align: baseline; }
+}
+
+/* Figures as tiles: a big number over a small caption. */
+.figures {
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px 14px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  li {
+    display: grid;
+    gap: 2px;
+    padding: 10px 10px 9px;
+    border-radius: 10px;
+    background: var(--accent-soft-opaque);
+    text-align: center;
+    min-width: 0;
+  }
+
+  strong {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  span {
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    color: var(--text-faint);
+  }
+}
+
+/* The journey: the activity timeline's rail and dots, one step per line. */
+.journey {
+  list-style: none;
+  margin: 0;
+  padding: 10px 16px 14px 46px;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 27px;
+    top: 20px;
+    bottom: 20px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+}
+
+.journey-step {
+  position: relative;
+  padding: 7px 0;
+  font-size: 0.84375rem;
+}
+
+.journey-dot {
+  --dot: var(--accent);
+  position: absolute;
+  left: -30px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--dot);
+  background: color-mix(in srgb, var(--dot) 14%, var(--panel));
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.journey-step.is-trophy .journey-dot { --dot: #b7791f; }
+.journey-step.is-thread .journey-dot { --dot: var(--brand); }
+.journey-step.is-joined .journey-dot { --dot: var(--text-soft); }
+
+.journey-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.journey-text {
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--brand);
+    font-weight: 650;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.journey-points {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(183, 121, 31, 0.14);
+  color: #9a6514;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:host-context([data-theme='dark']) .journey-points { color: #e4b35a; }
+
+.journey-when {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

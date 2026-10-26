@@ -29,12 +29,20 @@
 
 @if (ladder().length > 0) {
   <section class="ladder card">
-    <div class="card-header"><h2>{{ 'Escalera de títulos' | t }}</h2></div>
+    <div class="card-header">
+      <h2>{{ 'Escalera de títulos' | t }}</h2>
+      <span class="spacer"></span>
+      <span class="muted">{{ 'Pulsa un peldaño para ver quién está en él.' | t }}</span>
+    </div>
     <ol class="card-body ladder-row" [attr.aria-label]="'Títulos por puntos de trofeo' | t">
       @for (step of ladder(); track step.title) {
-        <li class="rank-chip" [class.reached]="isReached(step)" [class.current]="isCurrentTitle(step)"
+        <li [class]="'rank-chip tint-' + plate(step).css" [class.reached]="isReached(step)" [class.current]="isCurrentTitle(step)"
             [attr.aria-current]="isCurrentTitle(step) ? 'true' : null">
-          {{ step.title }} <span class="chip-points">· {{ step.requiredPoints }}</span>
+          <a routerLink="/miembros" [queryParams]="{ rango: step.slug }"
+             [attr.aria-label]="'Miembros con el título {title}' | t: { title: (plate(step).label | t) }">
+            <app-icon [name]="plate(step).icon" [size]="13" aria-hidden="true" />
+            {{ plate(step).label | t }} <span class="chip-points">· {{ step.requiredPoints }}</span>
+          </a>
         </li>
       }
     </ol>

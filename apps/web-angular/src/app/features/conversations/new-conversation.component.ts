@@ -14,6 +14,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.directive';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Same ceiling as `CreateConversationRequest` on the API. */
 export const MAX_RECIPIENTS = 5;
@@ -24,7 +25,7 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
+  imports: [BusyDirective, TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',
@@ -48,8 +49,11 @@ export class NewConversationComponent implements OnInit {
   ngOnInit(): void {
     // The sender is not a possible recipient: the directory leaves them out.
     const me = this.auth.user()?.username;
-    this.api.members(0, 50, 'points').subscribe((page) =>
-      this.directory.set(page.items.filter((member) => member.username !== me)));
+    this.api.members(0, 50, 'points').subscribe({
+      next: (page) => this.directory.set(page.items.filter((member) => member.username !== me)),
+      // The datalist only suggests names; typing one still works without it.
+      error: () => this.directory.set([]),
+    });
     const to = this.route.snapshot.queryParamMap.get('to');
     if (to) {
       this.recipients.set(to);

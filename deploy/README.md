@@ -95,10 +95,12 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 
 | Variable | Obligatoria | Qué es |
 |---|---|---|
-| `SERENITY_JWT_SECRET` | sí | Clave de firma de las sesiones (≥ 32 bytes; 64 caracteres aleatorios). Cambiarla cierra todas las sesiones. |
+| `SERENITY_JWT_SECRET` | sí | Clave de firma de las sesiones (≥ 32 bytes; 64 caracteres aleatorios). Cambiarla cierra todas las sesiones. Con `prod` o `postgres` activos la API no arranca si es la clave de desarrollo de `application.yml` (S-66). |
 | `SERENITY_PUBLIC_BASE_URL` | sí | URL pública del foro; con ella se construyen los enlaces del RSS. |
 | `SERENITY_HTTP_PORT` | no (8080) | Puerto del anfitrión en el que escucha nginx. |
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
+| `SERENITY_WEBAUTHN_RP_ID` | no (host de `SERENITY_PUBLIC_BASE_URL`) | Dominio (*relying party id*) de las llaves de acceso (ADR 0043). Solo si el foro se sirve desde varios subdominios y se quiere el registrable común. Cambiarlo invalida las llaves ya registradas. |
+| `SERENITY_WEBAUTHN_ORIGINS` | no (`SERENITY_PUBLIC_BASE_URL`) | Orígenes `https://host[:puerto]` desde los que se aceptan las firmas, separados por comas. |
 | `SERENITY_PASSWORD_COST` | no (12) | Coste BCrypt (log2 de rondas, 4..31) de los hashes nuevos; los antiguos se recalculan al entrar su dueño. |
 | `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
 | `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |
@@ -170,12 +172,17 @@ docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
 
 El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
 `SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
-PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 49 migraciones
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 57 migraciones
 Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
 Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
 `POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
 servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` junto con `SPRING_PROFILES_ACTIVE=prod,postgres`.
+
+El perfil `postgres` por sí solo no crea el foro de demostración (seis cuentas
+con contraseña publicada, `admin` incluida): un entorno de desarrollo contra
+PostgreSQL lo pide con `SERENITY_SEED_DEMO_DATA=true`, y con `prod` activo la
+semilla se ignora aunque la variable lo diga (S-68).
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).

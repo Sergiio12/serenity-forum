@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -25,6 +27,15 @@ public class PushSubscriptionService {
     private static final int P256DH_BYTES = 65;
     private static final int AUTH_BYTES = 16;
     private static final int MAX_ENDPOINT_LENGTH = 2048;
+
+    /**
+     * Devices one account may keep subscribed. Every notification becomes one
+     * HTTPS request per row, so without a ceiling a member could point
+     * thousands of «endpoints» at a host of their choosing and have the forum
+     * flood it on each mention (S-76). Beyond the ceiling the oldest device
+     * gives way: browsers rotate endpoints, the newest ones are the live ones.
+     */
+    static final int MAX_PER_USER = 8;
 
     private final PushSubscriptionRepository subscriptions;
     private final UserRepository users;
@@ -69,6 +80,9 @@ public class PushSubscriptionService {
                 && !subscription.getUser().getId().equals(user.getId())
                 && !sameBrowserKeys(subscription, request)) {
             throw new ConflictException("Ese dispositivo ya está vinculado a otra cuenta.");
+        }
+        if (subscription.getId() == null || subscription.isDeleted()) {
+            retireOldestBeyondCeiling(user);
         }
         subscription.setUser(user);
         subscription.setEndpoint(endpoint);
@@ -135,6 +149,18 @@ public class PushSubscriptionService {
             // A legacy/corrupt row must not turn a new registration into a 500.
             // Treat it as owned by the other account until an operator removes it.
             return false;
+        }
+    }
+
+    /** Keeps the account under {@link #MAX_PER_USER} rows before a new one joins. */
+    private void retireOldestBeyondCeiling(ForumUser user) {
+        List<PushSubscription> active = subscriptions.findByUserUsername(user.getUsername()).stream()
+                .sorted(Comparator.comparing(PushSubscription::getCreatedAt))
+                .toList();
+        for (int i = 0; i <= active.size() - MAX_PER_USER; i++) {
+            PushSubscription oldest = active.get(i);
+            oldest.markDeleted(user.getId());
+            subscriptions.save(oldest);
         }
     }
 

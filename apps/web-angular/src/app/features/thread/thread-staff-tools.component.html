@@ -15,11 +15,11 @@
     <app-icon name="gear" [size]="13" /> {{ 'Gestionar' | t }}
   </button>
   @if (t.deleted) {
-    <button class="mod-strip-btn restore" type="button" (click)="restoreThread()">
+    <button class="mod-strip-btn restore" type="button" id="thread-restore" (click)="restoreThread()">
       <app-icon name="restore" [size]="13" /> {{ 'Restaurar' | t }}
     </button>
   } @else {
-    <button class="mod-strip-btn danger" type="button" (click)="removeThread()">
+    <button class="mod-strip-btn danger" type="button" id="thread-remove" (click)="removeThread()">
       <app-icon name="trash" [size]="13" /> {{ 'Eliminar hilo' | t }}
     </button>
   }

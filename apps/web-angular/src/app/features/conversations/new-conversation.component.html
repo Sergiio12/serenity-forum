@@ -46,7 +46,7 @@
                      [placeholder]="'Escribe con cariño; al otro lado hay una persona…' | t" />
 
     <div class="actions">
-      <button class="btn btn-primary" type="button" [disabled]="sending()" (click)="send()">
+      <button class="btn btn-primary" type="button" [appBusy]="sending()" (click)="send()">
         {{ sending() ? ('Enviando…' | t) : ('Enviar conversación' | t) }}
       </button>
     </div>

@@ -43,7 +43,7 @@
     </div>
 
     @if (auth.canModerateContent()) {
-      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload()" />
+      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload($event)" />
     }
 
     @if (t.tags.length > 0) {
@@ -75,7 +75,7 @@
             <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
                [appMemberCard]="post.author">{{ post.author.username }}</a>
-            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" [compact]="true" />
+            <app-rank-badge [title]="post.author.title" [points]="post.author.trophyPoints" [isStaff]="post.author.staff" [role]="post.author.role" [compact]="true" />
             <span class="medals" [attr.aria-label]="'Medallas por participación' | t">
               @for (medal of medalsOf(post.author.trophyPoints); track medal) {
                 <span class="medal" [class]="'medal-' + medal"></span>
@@ -144,11 +144,13 @@
                 <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">{{ 'Mostrar igualmente' | t }}</button>
               </div>
             } @else if (editingPostId() === post.id) {
+              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-menu-' + post.id">
               <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()"
                                [label]="'Texto del mensaje' | t" />
               <input class="edit-reason" type="text" maxlength="200" [attr.aria-label]="'Motivo de la edición' | t"
                      [attr.placeholder]="'Motivo de la edición (público, opcional)' | t"
                      [value]="editReasonBox()" (input)="editReasonBox.set($any($event.target).value)" />
+              </div>
             } @else if (isCovered(post)) {
               <div class="cw-cover">
                 <app-icon name="warn" [size]="16" />
@@ -259,7 +261,7 @@
                   <app-icon name="reply" [size]="14" />
                 </button>
                 <span class="menu-anchor">
-                  <button class="post-action" type="button" (click)="togglePostMenu(post)"
+                  <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
                           [class.active]="menuFor() === post.id"
                           [attr.aria-expanded]="menuFor() === post.id"
                           aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
@@ -339,7 +341,13 @@
       </div>
     }
 
-    @if (t.awaitingReview) {
+    @if (t.deleted) {
+      <div class="card locked-note" role="status">
+        <div class="card-body locked-line"><app-icon name="trash" [size]="14" />
+          {{ 'Hilo eliminado: solo lo ve el equipo y no admite respuestas. «Restaurar», en la tira de moderación, lo devuelve a la comunidad con sus mensajes.' | t }}
+        </div>
+      </div>
+    } @else if (t.awaitingReview) {
       <div class="card locked-note" role="status">
         <div class="card-body locked-line"><app-icon name="shield" [size]="14" />
           @if (auth.user()?.username === t.author.username) {
@@ -383,8 +391,7 @@
           <div class="reply-actions">
             <span class="muted">{{ 'Sé amable. Si alguien está en crisis, recomienda' | t }} <app-crisis-line variant="number" />. {{ 'Ctrl+Enter para publicar' | t }}</span>
             <span class="spacer"></span>
-            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim() || replyTooLong()"
-                    [class.busy]="sending()" (click)="sendReply()">
+            <button class="btn btn-brand" type="button" [appBusy]="sending()" [disabled]="!replyBox().trim() || replyTooLong()" (click)="sendReply()">
               {{ 'Publicar respuesta' | t }}
             </button>
           </div>
@@ -397,9 +404,11 @@
         </div>
       </div>
     }
+  } @else if (failed()) {
+    <app-load-error [level]="1" [title]="'No pudimos cargar el hilo' | t" (retry)="retry()" />
   } @else {
     <div class="empty-state">
-      <h3>{{ 'Hilo no encontrado' | t }}</h3>
+      <h1>{{ 'Hilo no encontrado' | t }}</h1>
       <p>{{ 'Puede que haya sido retirado por la moderación.' | t }}</p>
       <p><a routerLink="/">{{ 'Volver al foro' | t }}</a></p>
     </div>
@@ -409,13 +418,13 @@
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar mensaje' | t"
                      [intro]="'El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.' | t"
-                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }
 
 @if (warningPost(); as warned) {
   <app-warn-dialog [username]="warned.author.username"
                    intro="El miembro recibirá una notificación con el aviso y sumará puntos de advertencia."
-                   (submitted)="sendWarn($event)" (cancelled)="cancelWarn()" />
+                   [busy]="warnSending()" (submitted)="sendWarn($event)" (cancelled)="cancelWarn()" />
 }
 
 @if (reactorsFor(); as reactorsPostId) {

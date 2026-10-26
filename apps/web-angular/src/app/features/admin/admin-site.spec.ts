@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { SiteConfig } from '../../core/models/api.models';
+import { SiteConfig, SiteConfigChanges } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
@@ -24,7 +24,7 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
   let memberCalls: number;
   let groupCalls: number;
   let siteCalls: number;
-  let updateCalls: SiteConfig[];
+  let updateCalls: SiteConfigChanges[];
   let siteFails: boolean;
   let updateFails: boolean;
   let confirmAnswer: boolean;
@@ -71,9 +71,9 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
               siteCalls += 1;
               return siteFails ? throwError(() => new Error('500')) : of(CONFIG);
             },
-            updateSite: (config: SiteConfig) => {
+            updateSite: (config: SiteConfigChanges) => {
               updateCalls.push(config);
-              return updateFails ? throwError(() => new Error('500')) : of(config);
+              return updateFails ? throwError(() => new Error('500')) : of({ ...CONFIG, ...config });
             },
           },
         },
@@ -132,6 +132,25 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
     expect(component.siteConfig()!.siteName).toBe('Serenity nueva');
     expect(component.savingSite()).toBe(false);
     expect(toasts).toEqual(['info: Configuración del foro guardada.']);
+  });
+
+  it('«Aplicar modo de acceso» envía solo lo que edita: los textos que no mostró no viajan (S-49)', async () => {
+    const component = boot();
+    component.siteTagline.set('un lema que el formulario de acceso no muestra');
+    component.siteAccessMode.set('PRIVATE');
+
+    await component.saveSiteConfig('access');
+
+    expect(updateCalls).toEqual([{ siteName: 'Serenity', registrationOpen: true, accessMode: 'PRIVATE' }]);
+  });
+
+  it('vaciar el correo de contacto lo envía como «» (el servidor conserva lo que se omite)', async () => {
+    const component = boot();
+    component.siteContactEmail.set('   ');
+
+    await component.saveSiteConfig();
+
+    expect(updateCalls[0].contactEmail).toBe('');
   });
 
   it('un fallo al guardar suelta el botón y avisa sin confundir', async () => {

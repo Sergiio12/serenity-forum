@@ -3,6 +3,7 @@ package com.serenity.forum.siteconfig;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
+import com.serenity.forum.security.StepUp;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,6 +46,7 @@ public class SiteConfigController {
      */
     @PutMapping("/admin/site")
     @ResponseStatus(HttpStatus.OK)
+    @StepUp
     public SiteConfigDto update(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateSiteConfigRequest request) {
         String previousMode = siteConfig.accessMode();

@@ -19,6 +19,9 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     /** Visible discussions only: soft-deleted threads stay out of the site totals. */
     long countByDeletedFalseAndAwaitingReviewFalse();
 
+    /** Visible threads a member opened: the «Hilos abiertos» figure of the profile. */
+    long countByAuthorIdAndDeletedFalseAndAwaitingReviewFalse(Long authorId);
+
     /**
      * Hidden threads of the moderation overview. Native because the visibility
      * filter of the entity excludes exactly the rows this has to count.
@@ -33,8 +36,25 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     @Query(value = "select * from forum_threads where id = :id", nativeQuery = true)
     Optional<ForumThread> findIncludingHidden(@Param("id") Long id);
 
+    /**
+     * The visible thread with its row locked until the transaction ends, for
+     * the writes that add to {@code reply_count} (S-71): simultaneous replies
+     * queue on the row instead of each writing the count it read.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from ForumThread t where t.id = :id")
+    Optional<ForumThread> findByIdForUpdate(@Param("id") Long id);
+
     /** Lookup by the public identifier shown in URLs. */
     Optional<ForumThread> findByPublicKey(String publicKey);
+
+    /**
+     * The same lookup without the visibility filter: resolving a public URL is
+     * not a visibility decision. Whether the caller may see the thread is
+     * settled afterwards, with the same 404 for everybody who may not.
+     */
+    @Query(value = "select * from forum_threads where public_key = :publicKey", nativeQuery = true)
+    Optional<ForumThread> findByPublicKeyIncludingHidden(@Param("publicKey") String publicKey);
 
     // Every public listing skips the threads whose opening message is still in
     // the quarantine (`awaitingReview`): for the community they do not exist yet.
@@ -118,6 +138,13 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "
             + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc")
     List<ForumThread> findRecentByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
+
+    /** The same list, as a page: the profile walks the whole history of a member (B-111). */
+    @Query(value = "select t from ForumThread t join fetch t.category where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc",
+            countQuery = "select count(t) from ForumThread t where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false")
+    Page<ForumThread> pageByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
 
     /** Every discussion a member opened, oldest first, for their data export. */
     @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "

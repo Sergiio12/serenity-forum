@@ -1,0 +1,64 @@
+/* ============================================================
+   Registro de moderación — filtros en línea y tabla de consola.
+   Comparte con la consola la tabla (styles/console); aquí solo
+   lo propio: filtros, insignia de acción y tipo de objetivo.
+   ============================================================ */
+
+@use '../../../styles/console';
+
+:host { display: block; }
+
+/* Filtros del registro de auditoría, en línea estilo consola. */
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  select,
+  input {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--field-border); /* --border (la línea decorativa) daba 1.2:1 (U-57) */
+    border-radius: 8px;
+    background: var(--panel-raised);
+    color: var(--text);
+    font-size: 0.84rem;
+    max-width: 100%;
+  }
+
+  input { min-width: 200px; }
+}
+
+.console-table .detail {
+  color: var(--text-muted);
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}
+
+.action-badge {
+  background: rgb(140 150 165 / 0.14);
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.16rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  /* El color dice de un vistazo qué clase de acción fue (ver ACTION_TONES). */
+  &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+  &.tone-info { background: var(--accent-soft); color: var(--accent); }
+}
+
+/* Tipo de objetivo del registro (usuario, hilo, mensaje…), en voz baja. */
+.target-type {
+  display: inline-block;
+  margin-right: 0.35rem;
+  color: var(--text-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

@@ -1,19 +1,24 @@
 @if (summary(); as map) {
   <section class="thread-map" [class.open]="open()" [attr.aria-label]="'Mapa del hilo' | t">
-    <button type="button" class="map-strip" (click)="toggle()" [attr.aria-expanded]="open()">
-      <dl class="map-stats">
-        <div><dt>{{ 'Respuestas' | t }}</dt><dd>{{ map.replies }}</dd></div>
-        <div><dt>{{ 'Participantes' | t }}</dt><dd>{{ map.participants }}</dd></div>
-        <div><dt>{{ 'Vistas' | t }}</dt><dd>{{ map.views }}</dd></div>
-        <div><dt>{{ 'Reacciones' | t }}</dt><dd>{{ map.reactions }}</dd></div>
-        <div class="map-when"><dt>{{ 'Última actividad' | t }}</dt><dd>{{ map.lastPostAt | timeAgo }}</dd></div>
-      </dl>
+    <!-- Solo contenido de frase dentro del botón (un <dl> no es válido ahí) y un nombre legible:
+         sin él, el lector leía «Respuestas2Participantes3Vistas1…» de un tirón. -->
+    <button type="button" class="map-strip" (click)="toggle()" [attr.aria-expanded]="open()"
+            [attr.aria-label]="(open() ? ('Cerrar mapa' | t) : ('Mapa del hilo' | t)) + ': '
+              + ('respuestas: {n}; participantes: {p}; vistas: {v}; reacciones: {r}' | t:
+                 { n: map.replies, p: map.participants, v: map.views, r: map.reactions })">
+      <span class="map-stats" aria-hidden="true">
+        <span class="map-stat"><span class="map-key">{{ 'Respuestas' | t }}</span><span class="map-value">{{ map.replies }}</span></span>
+        <span class="map-stat"><span class="map-key">{{ 'Participantes' | t }}</span><span class="map-value">{{ map.participants }}</span></span>
+        <span class="map-stat"><span class="map-key">{{ 'Vistas' | t }}</span><span class="map-value">{{ map.views }}</span></span>
+        <span class="map-stat"><span class="map-key">{{ 'Reacciones' | t }}</span><span class="map-value">{{ map.reactions }}</span></span>
+        <span class="map-stat map-when"><span class="map-key">{{ 'Última actividad' | t }}</span><span class="map-value">{{ map.lastPostAt | timeAgo }}</span></span>
+      </span>
       <span class="map-faces" aria-hidden="true">
         @for (entry of map.topPosters; track entry.member.username) {
           <app-avatar [username]="entry.member.username" [avatarUrl]="entry.member.avatarUrl" [size]="26" />
         }
       </span>
-      <span class="map-toggle">
+      <span class="map-toggle" aria-hidden="true">
         {{ open() ? ('Cerrar mapa' | t) : ('Mapa del hilo' | t) }}
         <app-icon name="chevron-down" [size]="14" aria-hidden="true" />
       </span>

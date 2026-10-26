@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
 import { ProfileWallComponent } from './profile-wall.component';
@@ -59,6 +60,8 @@ function profile(over: Partial<MemberProfile> = {}): MemberProfile {
     followsYou: false,
     lastSection: null,
     warningPoints: null,
+    signature: null,
+    threadCount: 0,
     ...over,
   };
 }
@@ -148,6 +151,30 @@ describe('ProfileComponent', () => {
     expect(component.birthdayLabel()).toBe('');
   });
 
+  it('un fallo del servidor no es «no encontrado»: aviso con «Reintentar» que repite la carga (U-72)', () => {
+    const errors: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
+    fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.notFound()).toBe(false);
+    expect(component.failed()).toBe(true);
+    expect(errors).toEqual(['No pudimos cargar el perfil.']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-load-error h1')?.textContent).toContain('No pudimos cargar el perfil');
+    expect(el.textContent).not.toContain('Miembro no encontrado');
+
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.failed()).toBe(false);
+    http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+  });
+
   it('shows the not-found state when the member does not exist', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
@@ -186,6 +213,42 @@ describe('ProfileComponent', () => {
     expect(wall().complete()).toBe(true);
   });
 
+  it('al eliminar un mensaje del muro se anuncia y el foco va al siguiente o al propio muro (U-66)', async () => {
+    jest.useFakeTimers();
+    create();
+    wall().load(false);
+    http.expectOne('/api/members/nube_tinta/wall?page=1&size=10').flush({
+      items: [wallPost(2, 'Segundo mensaje')],
+      page: 1, size: 10, totalElements: 2, totalPages: 2,
+    });
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const successes: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'success').mockImplementation((message: string) => { successes.push(message); });
+
+    const first = wall().posts()[0];
+    const removal = wall().remove(first);
+    await Promise.resolve();
+    http.expectOne(`/api/profile-posts/${first.publicKey || first.id}`).flush(null);
+    await removal;
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(successes).toEqual(['Publicación eliminada.']);
+    expect(wall().posts().map((entry) => entry.id)).toEqual([2]);
+    expect(document.activeElement?.id).toBe('wall-post-2');
+
+    const last = wall().posts()[0];
+    const secondRemoval = wall().remove(last);
+    await Promise.resolve();
+    http.expectOne(`/api/profile-posts/${last.publicKey || last.id}`).flush(null);
+    await secondRemoval;
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('profile-wall');
+    fixture.nativeElement.remove();
+    jest.useRealTimers();
+  });
+
   it('la presencia oculta se dice, no se deja un «visto» vacío', () => {
     create(profile({ member: card('nube_tinta', { online: false, lastSeenAt: null }) }));
     const text = (fixture.nativeElement as HTMLElement).textContent!;
@@ -193,6 +256,25 @@ describe('ProfileComponent', () => {
     expect(text).toContain('Prefiere no mostrar cuándo se conecta');
     expect(text).not.toMatch(/Fue visto por última vez:\s*$/m);
     expect(text).toContain('Oculta');
+  });
+
+  it('la sección «viendo …» se traduce al mostrarla: el servidor guarda la clave en español', async () => {
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    create(profile({ member: card('nube_tinta', { online: true }), lastSection: 'un perfil de miembro' }));
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+
+    expect(text).toContain('viewing a member profile');
+    expect(text).not.toContain('un perfil de miembro');
+    await i18n.set('es');
+  });
+
+  it('el avatar va en la portada, junto al nombre, y no hay una segunda copia grande en la lateral', () => {
+    create(profile({ member: card('nube_tinta') }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.cover-main .cover-avatar app-avatar')).not.toBeNull();
+    expect(page.querySelector('.member-side .avatar-block')).toBeNull();
   });
 
   it('los puntos de advertencia solo se pintan cuando la API los entrega', () => {
@@ -213,6 +295,125 @@ describe('ProfileComponent', () => {
       .find((entry) => entry.textContent!.includes('Puntos de advertencia'));
     expect(row!.querySelector('dd')!.textContent!.trim()).toBe('0');
     expect(row!.querySelector('dd')!.classList.contains('warn-points')).toBe(false);
+  });
+
+  it('el bloque de rango enlaza al directorio acotado al peldaño del miembro, o al equipo', () => {
+    create(profile({ member: { ...SELF, title: 'Miembro conocido', trophyPoints: 60 } }));
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.rank-block')!.classList).toContain('tint-rank--known');
+    expect(root.querySelector<HTMLAnchorElement>('.rank-peers')!.getAttribute('href')).toBe('/miembros?rango=known');
+
+    create(profile({ member: { ...SELF, staff: true, role: 'STAFF' } }));
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.rank-peers')!.getAttribute('href'))
+      .toBe('/miembros?rango=team');
+  });
+
+  it('«Actividad reciente» es una línea de tiempo agrupada por día, con verbo, hora y extracto (B-98)', () => {
+    const today = new Date();
+    const yesterday = new Date(today.getTime() - 86400000);
+    const component = create(profile({
+      recentThreads: [{ id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno',
+        categoryName: 'Sueño', replyCount: 2, createdAt: yesterday.toISOString() }],
+      recentPosts: [{ id: 11, threadId: 9, threadKey: 'k9', threadTitle: 'Primer día sin café',
+        excerpt: 'Yo también lo intenté…', createdAt: today.toISOString() }],
+    }));
+    component.openTab('actividad');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const days = root.querySelectorAll('.timeline-day');
+    expect(days).toHaveLength(2);
+    expect(days[0].querySelector('.timeline-date')!.textContent).toBe('Hoy');
+    expect(days[1].querySelector('.timeline-date')!.textContent).toBe('Ayer');
+
+    const post = days[0].querySelector('.timeline-item')!;
+    expect(post.classList).toContain('is-post');
+    expect(post.querySelector('.timeline-verb')!.textContent).toContain('Respondió en');
+    expect(post.querySelector('.timeline-time')!.textContent).toMatch(/^\d{2}:\d{2}$/);
+    expect(post.querySelector<HTMLAnchorElement>('.timeline-title')!.getAttribute('href')).toBe('/t/k9');
+    expect(post.querySelector('.timeline-excerpt')!.textContent).toContain('Yo también');
+
+    const thread = days[1].querySelector('.timeline-item')!;
+    expect(thread.classList).toContain('is-thread');
+    expect(thread.querySelector('.timeline-verb')!.textContent).toContain('Abrió un hilo en Sueño');
+    expect(thread.querySelector('.timeline-excerpt')).toBeNull();
+
+    // «Publicaciones» reuses the items without day headings, and finally shows when each post was written.
+    component.openTab('mensajes');
+    fixture.detectChanges();
+    const threads = root.querySelectorAll('.timeline--flat .timeline-item');
+    expect(threads).toHaveLength(1);
+    expect(threads[0].querySelector('.timeline-meta')!.textContent).toContain('2 respuestas');
+    component.activityFilter.set('mensajes');
+    fixture.detectChanges();
+    const posts = root.querySelectorAll('.timeline--flat .timeline-item.is-post');
+    expect(posts).toHaveLength(1);
+    expect(posts[0].querySelector('.timeline-time')!.textContent).toMatch(/^Hoy a las \d{2}:\d{2}$/);
+    expect(root.querySelector('.timeline-date')).toBeNull();
+  });
+
+  it('«Mensajes» pagina el historial completo: la vista previa cede a las páginas reales (B-111)', () => {
+    const thread = (id: number) => ({ id, publicKey: 'k' + id, title: 'Hilo ' + id, categorySlug: 'sueno',
+      categoryName: 'Sueño', replyCount: 0, createdAt: '2026-10-0' + (id % 9 + 1) + 'T10:00:00Z' });
+    const component = create(profile({ recentThreads: [thread(1), thread(2)], threadCount: 23 }));
+    component.openTab('mensajes');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Two on screen out of 23: the counter and the button say so before any request.
+    expect(root.querySelector('.filter-chip.active')!.textContent).toContain('Hilos (23)');
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(2);
+    expect(root.querySelector('.history-count')!.textContent).toContain('Mostrando 2 de 23');
+    const more = root.querySelector<HTMLButtonElement>('.history-more')!;
+    expect(more.textContent).toContain('Cargar más');
+
+    more.click();
+    fixture.detectChanges();
+    http.expectOne('/api/members/nube_tinta/threads?page=0&size=20').flush({
+      items: Array.from({ length: 20 }, (_, i) => thread(i + 1)), page: 0, size: 20, totalElements: 23, totalPages: 2,
+    });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(20);
+    expect(root.querySelector('.history-count')!.textContent).toContain('Mostrando 20 de 23');
+
+    root.querySelector<HTMLButtonElement>('.history-more')!.click();
+    http.expectOne('/api/members/nube_tinta/threads?page=1&size=20').flush({
+      items: [thread(21), thread(22), thread(23)], page: 1, size: 20, totalElements: 23, totalPages: 2,
+    });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(23);
+    // Everything is on screen: the button goes, the search shortcut stays.
+    expect(root.querySelector('.history-more')).toBeNull();
+    expect(root.querySelector('.history-footer .btn-ghost')!.textContent).toContain('Ver todo su contenido');
+  });
+
+  it('«Actividad reciente» crece con las mismas páginas: un «Cargar más» pide hilos y mensajes a la vez (B-111)', () => {
+    const component = create(profile({
+      recentThreads: [{ id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno',
+        categoryName: 'Sueño', replyCount: 2, createdAt: '2026-10-20T10:00:00Z' }],
+      recentPosts: [{ id: 11, threadId: 9, threadKey: 'k9', threadTitle: 'Primer día sin café',
+        excerpt: 'Yo también lo intenté…', createdAt: '2026-10-21T10:00:00Z' }],
+      threadCount: 2, member: { ...profile().member, postCount: 1 },
+    }));
+    component.openTab('actividad');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.timeline-item')).toHaveLength(2);
+
+    // Only the threads have more: one request, not two.
+    root.querySelector<HTMLButtonElement>('.history-more')!.click();
+    http.expectOne('/api/members/nube_tinta/threads?page=0&size=20').flush({
+      items: [
+        { id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno', categoryName: 'Sueño', replyCount: 2, createdAt: '2026-10-20T10:00:00Z' },
+        { id: 3, publicKey: 'k3', title: 'Mi primer hilo', categorySlug: 'sueno', categoryName: 'Sueño', replyCount: 0, createdAt: '2026-09-01T10:00:00Z' },
+      ], page: 0, size: 20, totalElements: 2, totalPages: 1,
+    });
+    http.expectNone('/api/members/nube_tinta/posts?page=0&size=20');
+    fixture.detectChanges();
+    const items = root.querySelectorAll('.timeline-item');
+    expect(items).toHaveLength(3);
+    expect(items[2].querySelector('.timeline-title')!.textContent).toContain('Mi primer hilo');
+    expect(root.querySelector('.history-more')).toBeNull();
   });
 
   it('los trofeos del miembro se ven en la barra lateral', () => {
@@ -292,6 +493,32 @@ describe('ProfileComponent', () => {
     http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { banned: true }) }));
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
     expect(component.banDialogOpen()).toBe(false);
+  });
+
+  it('silenciar y levantar el silencio desde el perfil se anuncian (U-67)', async () => {
+    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    const component = create();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+    const successes: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'success').mockImplementation((message: string) => { successes.push(message); });
+
+    component.muteFor(1);
+    await Promise.resolve();
+    const mute = http.expectOne('/api/moderation/users/nube_tinta/mute');
+    expect(mute.request.body).toEqual({ hours: 1, reason: '' });
+    mute.flush({});
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { mutedUntil: '2030-01-01T00:00:00Z' }) }));
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    expect(successes).toEqual(['nube_tinta silenciado: 1 h.']);
+
+    await component.unmute();
+    http.expectOne('/api/moderation/users/nube_tinta/unmute').flush({});
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    http.expectOne('/api/members/nube_tinta').flush(profile());
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    expect(successes).toEqual(['nube_tinta silenciado: 1 h.', 'Silencio levantado.']);
   });
 
   it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {

@@ -36,7 +36,9 @@ public class PrivateModeFilter extends OncePerRequestFilter {
      * starts like one of them —anything added later next to {@code /api/site}—
      * must not inherit a door it was never given.
      */
-    private static final Set<String> OPEN_PATHS = Set.of("/api/site", "/api/health", "/api/health/ready");
+    private static final Set<String> OPEN_PATHS = Set.of("/api/site", "/api/health", "/api/health/ready",
+            // A violation on the access screen must reach the server too (B-81).
+            "/api/csp-report");
 
     private final SiteConfigService siteConfig;
     private final ObjectMapper objectMapper;

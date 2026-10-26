@@ -15,7 +15,7 @@
         <option value="BLOCK">{{ 'Rechazar el mensaje' | t }}</option>
       </select>
     </label>
-    <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="create()">
+    <button class="btn btn-primary" type="button" [appBusy]="saving()" (click)="create()">
       <app-icon name="plus" [size]="13" />
       {{ saving() ? ('Añadiendo…' | t) : ('Añadir regla' | t) }}
     </button>
@@ -44,7 +44,7 @@
     </div>
   } @else {
     <div class="table-wrap">
-      <table class="console-table">
+      <table class="console-table" [attr.aria-label]="'Reglas activas' | t">
         <thead>
           <tr>
             <th>{{ 'Expresión' | t }}</th>
@@ -68,12 +68,12 @@
               </td>
               <td><span class="row-actions">
                 <button class="row-action" type="button"
-                        [disabled]="busyId() === filter.id" (click)="toggle(filter)">
+                        [appBusy]="busyId() === filter.id" (click)="toggle(filter)">
                   <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? ('Pausar' | t) : ('Reactivar' | t) }}
                 </button>
                 <span class="row-sep" aria-hidden="true"></span>
                 <button class="row-action danger" type="button" [attr.aria-label]="'Eliminar filtro' | t"
-                        [disabled]="busyId() === filter.id" (click)="remove(filter)"
+                        [appBusy]="busyId() === filter.id" (click)="remove(filter)"
                         [attr.title]="'Eliminar filtro' | t">
                   <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                 </button>

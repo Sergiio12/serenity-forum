@@ -9,6 +9,7 @@ import { SafetyApi } from '../../core/safety-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * The lexicon of the safety signals, inside the automoderation tab of the
@@ -18,7 +19,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-safety-terms',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, TPipe],
+  imports: [BusyDirective, FormsModule, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="config-block safety-terms">
@@ -39,7 +40,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
             <option value="MEDIUM">{{ 'A valorar' | t }}</option>
           </select>
         </label>
-        <button class="btn btn-primary" type="button" [disabled]="saving() || !pattern().trim()" (click)="create()">
+        <button class="btn btn-primary" type="button" [appBusy]="saving()" [disabled]="!pattern().trim()" (click)="create()">
           <app-icon name="plus" [size]="13" /> {{ saving() ? ('Añadiendo…' | t) : ('Añadir expresión' | t) }}
         </button>
       </div>
@@ -59,7 +60,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
         <p class="muted">{{ 'El léxico está vacío: ninguna expresión abre señales.' | t }}</p>
       } @else {
         <div class="table-wrap">
-          <table class="console-table">
+          <table class="console-table" [attr.aria-label]="'Léxico de apoyo' | t">
             <thead><tr><th>{{ 'Expresión' | t }}</th><th>{{ 'Gravedad' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Señales' | t }}</th><th>{{ 'Falsos positivos' | t }}</th><th></th></tr></thead>
             <tbody>
               @for (term of terms(); track term.id) {
@@ -72,13 +73,13 @@ import { I18nService } from '../../core/i18n/i18n.service';
                     {{ falsePositiveLabel(term) }}
                   </td>
                   <td><span class="row-actions">
-                    <button class="row-action" type="button" [disabled]="busyId() === term.id"
+                    <button class="row-action" type="button" [appBusy]="busyId() === term.id"
                             (click)="toggle(term)">
                       <app-icon [name]="term.enabled ? 'eye' : 'restore'" [size]="12" />
                       {{ term.enabled ? ('Pausar' | t) : ('Activar' | t) }}
                     </button>
                     <span class="row-sep" aria-hidden="true"></span>
-                    <button class="row-action danger" type="button" [disabled]="busyId() === term.id"
+                    <button class="row-action danger" type="button" [appBusy]="busyId() === term.id"
                             (click)="remove(term)">
                       <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                     </button>

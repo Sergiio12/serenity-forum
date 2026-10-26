@@ -557,6 +557,21 @@
 .site-main {
   flex: 1 0 auto;
   padding: 1.25rem var(--page-inline, 1.25rem) 3rem;
+
+  /* Recibe el foco al cambiar de página (RouteFocusService) y desde «Saltar al
+     contenido»: es un punto de partida, no un control; sin contorno. */
+  &:focus,
+  &:focus-visible { outline: none; }
+}
+
+/* Región viva que lee el título de la página nueva; solo para el lector. */
+.route-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Cada pantalla entra con un fundido breve y un leve ascenso; con
@@ -650,7 +665,9 @@
     color: var(--text-soft);
   }
 
-  h4 {
+  /* Cabeceras de columna: h2 en el esquema (secciones del pie, tras el h1
+     de la página), con aspecto de rótulo pequeño (U-70). */
+  h2 {
     margin: 0 0 0.6rem;
     font-size: 0.74rem;
     font-weight: 700;

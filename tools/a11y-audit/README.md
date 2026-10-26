@@ -33,8 +33,9 @@ sin nombre: ni `<label for>` hacia su `id`, ni `<label>` alrededor, ni
 en el editor. El placeholder no cuenta. Casillas, radios y campos ocultos
 quedan fuera. Señala también (U-56) los `<button>` sin texto dentro (ni
 interpolación, ni `<ng-content>`) que no lleven `aria-label`/`aria-labelledby`/
-`title`, y todo `role="dialog"` sin nombre. `make a11y-check` lo encadena tras
-el contraste.
+`title`, todo `role="dialog"` sin nombre y (U-71) toda `<table>` sin `caption`,
+`aria-label` ni `aria-labelledby`. `make a11y-check` lo encadena tras el
+contraste.
 
 ### Qué sabe hacer el motor (y qué no)
 

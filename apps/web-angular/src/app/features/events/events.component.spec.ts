@@ -41,17 +41,21 @@ describe('EventsComponent — calendario de la comunidad', () => {
   let fixture: ComponentFixture<EventsComponent>;
   let staff: boolean;
   let calendarFails: boolean;
-  let api: { communityEvents: jest.Mock; createCommunityEvent: jest.Mock };
+  let api: { communityEvents: jest.Mock; createCommunityEvent: jest.Mock; deleteCommunityEvent: jest.Mock };
+  /** Events the calendar returns; a deletion test shrinks it. */
+  let listed: CommunityEvent[];
   let feedback: { success: jest.Mock; warning: jest.Mock; error: jest.Mock };
 
   beforeEach(() => {
     staff = true;
     calendarFails = false;
+    listed = [event];
     api = {
       communityEvents: jest.fn(() => calendarFails
         ? throwError(() => new Error('offline'))
-        : of({ items: [event], page: 0, size: 100, totalElements: 1, totalPages: 1 })),
+        : of({ items: listed, page: 0, size: 100, totalElements: listed.length, totalPages: 1 })),
       createCommunityEvent: jest.fn(() => of(event)),
+      deleteCommunityEvent: jest.fn(() => of(undefined)),
     };
     feedback = { success: jest.fn(), warning: jest.fn(), error: jest.fn() };
 
@@ -108,6 +112,33 @@ describe('EventsComponent — calendario de la comunidad', () => {
     const component = fixture.componentInstance;
     component.month.set({ year: 2026, month: 10 });
     expect(component.monthLabel()).toBe('Octubre de 2026');
+  });
+
+  it('al retirar un evento el foco pasa al siguiente de la lista y, sin ninguno, al título del mes (U-66)', async () => {
+    jest.useFakeTimers();
+    const second: CommunityEvent = { ...event, publicKey: 'second-key', title: 'Paseo al río' };
+    listed = [event, second];
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('button[aria-label="Retirar Charla abierta"]')!.focus();
+
+    listed = [second];
+    await fixture.componentInstance.remove(event);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(api.deleteCommunityEvent).toHaveBeenCalledWith('event-key');
+    expect(feedback.success).toHaveBeenCalledWith('Evento retirado del calendario.');
+    expect(document.activeElement?.id).toBe('event-second-key');
+
+    listed = [];
+    await fixture.componentInstance.remove(second);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('calendar-month');
+    el.remove();
+    jest.useRealTimers();
   });
 
   it('ofrece reintento cuando falla la carga mensual', () => {

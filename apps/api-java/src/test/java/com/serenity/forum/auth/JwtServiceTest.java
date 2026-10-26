@@ -25,7 +25,7 @@ class JwtServiceTest {
         return new JwtService(new AppProperties(new AppProperties.Jwt(secret, expirationMinutes, 30),
                 new AppProperties.Cors(List.of("http://localhost:4200")), true,
                 new AppProperties.Security(8, 15, 10, 60, 0, 0), new AppProperties.Moderation(3),
-                new AppProperties.Posting(10, 60, 30, 120, 10)), mapper);
+                new AppProperties.Posting(10, 60, 30, 120, 10, 120)), mapper);
     }
 
     @Test
@@ -34,7 +34,11 @@ class JwtServiceTest {
         String token = service.generateToken("nube_tinta", "MEMBER", 3);
         assertThat(token.split("\\.")).hasSize(3);
         assertThat(service.parseUsername(token)).contains("nube_tinta");
-        assertThat(service.parseClaims(token)).contains(new JwtService.SessionClaims("nube_tinta", 3));
+        JwtService.SessionClaims claims = service.parseClaims(token).orElseThrow();
+        assertThat(claims.username()).isEqualTo("nube_tinta");
+        assertThat(claims.tokenVersion()).isEqualTo(3);
+        assertThat(claims.remembered()).isFalse();
+        assertThat(claims.issuedAt()).isAfter(java.time.Instant.now().minusSeconds(60));
     }
 
     @Test

@@ -388,8 +388,18 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   `SECURITY` + correo + `totp_reset`), tras comprobar la identidad por otro canal; la
   dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
 - **Avisos de seguridad al buzón** (S-30): `AccountSecurityMailer` escribe a la dueña cuando
-  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor
-  o se pide la baja; mejor esfuerzo (sin remitente o buzón, nada), nunca deshace el cambio.
+  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor,
+  se añade o retira una llave, se pide la baja o se descarga el archivo de datos propios
+  (`ExportNotice`, B-86: también notificación `SECURITY` y `data_exported`), y cuando la cuenta entra desde una dirección
+  que no figura en su historial de 90 días (`NewAddressAlert`, B-84: también notificación
+  `SECURITY` sin actor y `login_new_address` en el rastro); mejor esfuerzo (sin remitente o
+  buzón, nada), nunca deshace el cambio.
+- **Reautenticación para las acciones delicadas** (ADR 0044): `@StepUp` (10 min sobre el
+  `iat` del token; no hay refresco silencioso) en cambiar rol, delegar permisos, eliminar
+  cuenta, retirar segundo factor, configurar el sitio y las dos descargas masivas (archivo
+  personal y NDJSON del rastro, S-57) → `403 step-up-required`;
+  `POST /auth/reauth` (contraseña o llave) renueva el token sin tocar las demás sesiones y
+  audita `step_up`; la SPA repite la petición original tras el diálogo.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del
@@ -496,7 +506,11 @@ propósito:
 Los contadores desnormalizados (`post_count`, `likes_received`, `reply_count`)
 siguen a la visibilidad y se **recalculan** desde los mensajes que quedan al ocultar
 o restaurar un hilo, en vez de sumar y restar deltas: da igual por qué camino se
-ocultó el contenido y se repara cualquier descuadre anterior.
+ocultó el contenido y se repara cualquier descuadre anterior. En el día a día
+(reaccionar, responder, borrar un mensaje, liberar de la cuarentena) se suman deltas,
+y la fila se bloquea (`FOR UPDATE`) **antes** de leer el contador, en orden fijo
+mensaje → hilo → miembro (ADR 0045): peticiones simultáneas hacen cola en vez de
+pisarse, que es lo que H2 nunca enseñó y PostgreSQL hacía.
 
 Los vínculos y preferencias (reacciones, marcadores, vigilias, etiquetas de hilo)
 no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelve, y

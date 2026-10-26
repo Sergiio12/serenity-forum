@@ -6,6 +6,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Índice de búsqueda», inside the configuration tab of the administration
@@ -17,7 +18,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-search-reindex',
   standalone: true,
-  imports: [AppIconComponent, TPipe],
+  imports: [BusyDirective, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="config-block search-reindex">
@@ -26,7 +27,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
         {{ 'El buscador usa un índice propio que se actualiza con cada hilo, mensaje, etiqueta o foro que cambia. Reconstruirlo lo rehace entero desde el contenido, por lotes y sin cortar el servicio; sirve tras restaurar una copia de seguridad o si una búsqueda no encuentra lo que debería.' | t }}
       </p>
       <div class="search-reindex-actions">
-        <button class="btn btn-ghost" type="button" [disabled]="running()" (click)="run()">
+        <button class="btn btn-ghost" type="button" [appBusy]="running()" (click)="run()">
           <app-icon name="search" [size]="13" /> {{ running() ? ('Reconstruyendo…' | t) : ('Reconstruir el índice' | t) }}
         </button>
         @if (report(); as result) {

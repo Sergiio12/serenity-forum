@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 
 import { AdminComponent, AdminSection } from './admin.component';
 import { AdminRecordsComponent } from './admin-records.component';
+import { AdminSecurityComponent } from './admin-security.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
@@ -72,9 +73,10 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
               exportParams.push({ actor, action });
               return answer('exportAudit', exportBody);
             },
+            updateSite: (body: unknown) => answer('updateSite', body),
           },
         },
-        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null, can: () => false } },
         {
           provide: FeedbackService,
           useValue: {
@@ -88,9 +90,16 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     }).compileComponents();
   });
 
+  /** Opens the security tab and returns the child that owns invites and trail (U-76). */
+  const security = (parent: AdminComponent): AdminSecurityComponent => {
+    parent.selectTab('security');
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(AdminSecurityComponent)).componentInstance as AdminSecurityComponent;
+  };
+
   it('arranca sin ningún fallo marcado', () => {
     const component = boot();
-    const sections: AdminSection[] = ['members', 'structure', 'invites', 'audit'];
+    const sections: AdminSection[] = ['members', 'structure', 'site'];
     for (const section of sections) {
       expect(component.failed()[section]).toBe(false);
     }
@@ -132,21 +141,65 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     expect(component.failed().structure).toBe(false);
   });
 
-  it('invitaciones y registro fallan por separado y cada bloque reintenta solo lo suyo', () => {
-    failing.add('invites');
-    failing.add('auditLog');
+  it('sin la configuración actual no hay formulario que guardar: aviso con «Reintentar» (U-73)', () => {
+    failing.add('site');
+    const component = boot();
+    component.selectTab('settings');
+    fixture.detectChanges();
+
+    expect(component.failed().site).toBe(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-load-error')?.textContent).toContain('No pudimos cargar la configuración del foro');
+    expect(el.querySelector('.site-config input')).toBeNull();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Guardar configuración'))).toBe(false);
+
+    failing.delete('site');
+    calls = [];
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(calls).toEqual(['site']);
+    expect(component.failed().site).toBe(false);
+    expect(el.querySelector('.site-config input')).not.toBeNull();
+  });
+
+  it('sin la configuración, «Acceso y seguridad» tampoco ofrece el modo de acceso ni guarda en blanco (S-49)', async () => {
+    failing.add('site');
     const component = boot();
     component.selectTab('security');
     fixture.detectChanges();
 
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.security-panel .switch-row')).toBeNull();
+    expect(el.querySelector('.security-panel > app-load-error')?.textContent).toContain('No pudimos cargar la configuración del foro');
+    expect(el.querySelector('app-admin-security')).not.toBeNull(); // invites and trail still load on their own
+
+    calls = [];
+    await component.saveSiteConfig();
+    expect(calls).not.toContain('updateSite');
+    expect(toasts.at(-1)).toBe('error: No se pudo cargar la configuración del foro.');
+
+    failing.delete('site');
+    (el.querySelector('.security-panel > app-load-error button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.security-panel .switch-row')).not.toBeNull();
+  });
+
+  it('invitaciones y registro fallan por separado y cada bloque reintenta solo lo suyo', () => {
+    failing.add('invites');
+    failing.add('auditLog');
+    const component = security(boot());
+
     expect(component.failed().invites).toBe(true);
     expect(component.failed().audit).toBe(true);
-    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll('.console-failed');
+    const el = fixture.nativeElement as HTMLElement;
+    const blocks = el.querySelectorAll('app-admin-security app-load-error');
     expect(blocks.length).toBe(2);
+    expect(blocks[0].textContent).toContain('No pudimos cargar las invitaciones');
+    expect(blocks[1].textContent).toContain('No pudimos cargar el registro de seguridad');
 
     failing.delete('invites');
     calls = [];
-    component.loadInvites();
+    (blocks[0].querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(calls).toEqual(['invites']);
     expect(component.failed().invites).toBe(false);
@@ -158,12 +211,12 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     fixture.detectChanges();
     expect(calls).toEqual(['auditLog', 'auditActionCounts']);
     expect(component.failed().audit).toBe(false);
+    expect(el.querySelector('app-admin-security app-load-error')).toBeNull();
   });
 
   it('el recuento de eventos es una comodidad: si falla, el registro sigue mostrándose', () => {
     failing.add('auditActionCounts');
-    const component = boot();
-    component.selectTab('security');
+    const component = security(boot());
 
     expect(component.failed().audit).toBe(false);
     expect(component.auditActionCounts()).toEqual([]);
@@ -199,8 +252,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
   });
 
   it('exportar descarga el rastro con los filtros vigentes y cuenta las líneas', () => {
-    const component = boot();
-    component.selectTab('security');
+    const component = security(boot());
     component.auditActor.set('  admin ');
     component.auditAction.set('login_failed');
     exportBody = '{"id":2}\n{"id":1}\n';
@@ -230,7 +282,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
   });
 
   it('exportar no se solapa y, si falla, suelta el botón y avisa', () => {
-    const component = boot();
+    const component = security(boot());
     component.auditExporting.set(true);
     component.exportAudit();
     expect(exportParams).toEqual([]);

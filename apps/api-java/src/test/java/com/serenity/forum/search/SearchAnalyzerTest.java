@@ -45,4 +45,19 @@ class SearchAnalyzerTest {
         assertThat(SearchAnalyzer.terms(null)).isEmpty();
         assertThat(SearchAnalyzer.terms("   ")).isEmpty();
     }
+
+    /**
+     * S-65: the last query term reaches the index as a {@code LIKE} prefix
+     * ({@code :prefix = term + "%"}), so the analyzer must never let a
+     * wildcard or an escape character through, whatever the person typed.
+     */
+    @Test
+    void queryTermsNeverCarryLikeWildcardsOrEscapes() {
+        assertThat(SearchAnalyzer.queryTerms("cal_ma% tor\\menta !ruido 100%")).containsExactly("cal", "ma", "tor",
+                "menta", "ruido", "100");
+        for (String term : SearchAnalyzer.queryTerms("_%!\\'\";--/* */ ca%_lma")) {
+            assertThat(term).doesNotContain("%", "_", "!", "\\", "'", "\"", ";", "-", "/", "*", " ");
+        }
+        assertThat(SearchAnalyzer.queryTerms("%_!\\")).isEmpty();
+    }
 }

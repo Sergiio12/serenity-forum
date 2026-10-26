@@ -56,7 +56,8 @@ export class FocusOnShowDirective implements AfterViewInit {
         element.focus();
         return;
       }
-      const field = element.querySelector<HTMLElement>(FIRST_FIELD);
+      const field = element.querySelector<HTMLElement>(FIRST_FIELD)
+        ?? element.querySelector<HTMLElement>(FIRST_BUTTON);
       (field ?? element).focus();
     });
   }
@@ -108,8 +109,13 @@ export class FocusOnShowDirective implements AfterViewInit {
   }
 }
 
-/** What receives the focus when the overlay appears: the first field, or the first button when there is none. */
-const FIRST_FIELD = 'textarea, input:not([type="hidden"]):not([disabled]), select:not([disabled]), button:not([disabled])';
+/**
+ * What receives the focus when the overlay appears: the first field, or the first button when there is none.
+ * Fields win even when a button precedes them in the DOM (an editor toolbar, a close button in the header).
+ */
+const FIRST_FIELD = 'textarea:not([disabled]), input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), '
+  + 'select:not([disabled])';
+const FIRST_BUTTON = 'button:not([disabled])';
 
 /** Everything Tab can reach inside the card, in document order. */
 const FOCUSABLE = [

@@ -359,6 +359,9 @@ class CategoryFlowTest extends BaseIntegrationTest {
         assertThat(titles.get(0).path("requiredPoints").asInt()).isZero();
         assertThat(titles.get(5).path("title").asText()).isEqualTo("Leyenda del foro");
         assertThat(titles.get(5).path("requiredPoints").asInt()).isEqualTo(250);
+        // Each step names the slug the directory filter accepts (B-89).
+        assertThat(titles.get(0).path("slug").asText()).isEqualTo("new");
+        assertThat(titles.get(5).path("slug").asText()).isEqualTo("legend");
     }
 
     private String loginAs(String username) throws Exception {

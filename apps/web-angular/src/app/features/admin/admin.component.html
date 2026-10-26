@@ -84,9 +84,33 @@
       <div class="draft-actions">
         <button class="btn btn-ghost" type="button" (click)="cancelSanction()">{{ 'Cancelar' | t }}</button>
         <button class="btn" [class.btn-danger]="pending.type !== 'warn'" [class.btn-primary]="pending.type === 'warn'"
-                type="button" [disabled]="saving()" (click)="applySanction()">
+                type="button" [appBusy]="saving()" (click)="applySanction()">
           <app-icon [name]="pending.type === 'ban' ? 'lock' : pending.type === 'mute' ? 'eye-off' : 'warn'" [size]="13" />
           {{ pending.type === 'ban' ? ('Suspender cuenta' | t) : pending.type === 'mute' ? ('Aplicar silencio' | t) : ('Enviar aviso' | t) }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (emailDraft(); as target) {
+    <div class="draft-panel email" role="region" [attr.aria-label]="'Cambio de correo para {name}' | t: { name: target }">
+      <h3><app-icon name="mail" [size]="15" /> {{ 'Cambiar el correo de' | t }} {{ target }}</h3>
+      <p class="draft-hint">{{ 'Para quien perdió el buzón. Antes de seguir, comprueba por otro canal que quien lo pide es el titular: la nueva dirección recibirá un enlace de 24 horas, la actual recibirá aviso y la cuenta no cambia hasta que el enlace se abra. Con la dirección nueva podrá recuperar la contraseña.' | t }}</p>
+      <label>
+        {{ 'Nueva dirección de correo' | t }}
+        <input type="email" inputmode="email" maxlength="120" appFocusOnShow autocomplete="off"
+               [value]="emailDraftAddress()" (input)="emailDraftAddress.set($any($event.target).value)" />
+      </label>
+      <label>
+        {{ 'Cómo se comprobó la identidad (queda en el registro de moderación)' | t }}
+        <input type="text" maxlength="300" [placeholder]="'Videollamada, documento, canal habitual…' | t"
+               [value]="emailDraftReason()" (input)="emailDraftReason.set($any($event.target).value)" />
+      </label>
+      <div class="draft-actions">
+        <button class="btn btn-ghost" type="button" (click)="cancelEmailChange()">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-primary" type="button" [appBusy]="sendingEmailLink()" [disabled]="!emailDraftAddress().trim()"
+                (click)="sendEmailLink()">
+          <app-icon name="mail" [size]="13" /> {{ 'Enviar enlace de confirmación' | t }}
         </button>
       </div>
     </div>
@@ -113,13 +137,13 @@
     </div>
   } @else {
     <div class="table-wrap">
-    <table class="console-table">
+    <table class="console-table" [attr.aria-label]="'Miembros' | t">
       <thead>
         <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Rango' | t }}</th><th>{{ 'Rol' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Acciones' | t }}</th></tr>
       </thead>
       <tbody>
         @for (member of members(); track member.username) {
-          <tr>
+          <tr [id]="'member-' + member.username">
             <td>
               <a class="member-cell" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
                 <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
@@ -186,15 +210,20 @@
                 </button>
                 @if (member.username !== auth.user()?.username) {
                   <button class="row-action" type="button" [attr.title]="'Restablecer la verificación en dos pasos' | t"
-                          [disabled]="resettingFactor() === member.username"
+                          [appBusy]="resettingFactor() === member.username"
                           (click)="resetSecondFactor(member)">
                     <app-icon name="shield" [size]="12" /> {{ 'Restablecer 2FA…' | t }}
+                  </button>
+                  <button class="row-action" type="button" [attr.title]="'Cambiar la dirección de correo' | t"
+                          [attr.aria-expanded]="emailDraft() === member.username"
+                          (click)="startEmailChange(member.username)">
+                    <app-icon name="mail" [size]="12" /> {{ 'Cambiar correo…' | t }}
                   </button>
                 }
                 @if (!member.staff) {
                   <span class="row-sep" aria-hidden="true"></span>
                   <button class="row-action danger" type="button" [attr.title]="'Eliminar cuenta' | t"
-                          [disabled]="deleting() === member.username"
+                          [appBusy]="deleting() === member.username"
                           (click)="deleteAccount(member)">
                     <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                   </button>
@@ -247,7 +276,7 @@
   }
   <div class="forum-tools">
     <div class="tool-card">
-      <h3><app-icon name="plus" [size]="14" /> {{ 'Crear subforo' | t }}</h3>
+      <h2><app-icon name="plus" [size]="14" /> {{ 'Crear subforo' | t }}</h2>
       <label>
         {{ 'Categoría contenedora' | t }}
         <select [value]="newForumParent()" (change)="newForumParent.set($any($event.target).value)">
@@ -273,7 +302,7 @@
     </div>
 
     <div class="tool-card">
-      <h3><app-icon name="tag" [size]="14" /> {{ 'Crear categoría' | t }}</h3>
+      <h2><app-icon name="tag" [size]="14" /> {{ 'Crear categoría' | t }}</h2>
       <label>
         {{ 'Nombre de la categoría' | t }}
         <input type="text" maxlength="80" [attr.placeholder]="'p. ej. Recursos profesionales' | t"
@@ -295,7 +324,7 @@
     <section class="board-group">
       <h2>{{ group.name }}</h2>
       <div class="table-wrap">
-      <table class="console-table">
+      <table class="console-table" [attr.aria-label]="group.name">
         <thead>
           <tr><th>{{ 'Foro' | t }}</th><th>{{ 'Descripción' | t }}</th><th>{{ 'Hilos' | t }}</th><th>{{ 'Mensajes' | t }}</th><th></th></tr>
         </thead>
@@ -310,7 +339,7 @@
               <td class="num">{{ forum.threadsCount }}</td>
               <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="row-action" type="button" (click)="startEdit(forum)">
+                <button class="row-action" type="button" [id]="'edit-forum-' + forum.slug" (click)="startEdit(forum)">
                   <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
                 </button>
               </td>
@@ -318,7 +347,7 @@
             @if (editing()?.slug === forum.slug) {
               <tr class="edit-row">
                 <td colspan="5">
-                  <div class="edit-panel">
+                  <div class="edit-panel" tabindex="-1" appFocusOnShow [appReturnFocus]="'#edit-forum-' + forum.slug" (keydown.escape)="cancelEdit()">
                     <label>
                       {{ 'Nombre' | t }}
                       <input type="text" maxlength="80" [value]="editName()"
@@ -377,7 +406,7 @@
       <div class="ban-actions">
         <button class="btn btn-ghost" type="button" (click)="closePermissions()">{{ 'Cancelar' | t }}</button>
         <button class="btn btn-primary" type="button" (click)="savePermissions()"
-                [disabled]="savingPermissions()">
+                [appBusy]="savingPermissions()">
           <app-icon name="check" [size]="13" />
           {{ savingPermissions() ? ('Guardando…' | t) : ('Guardar permisos' | t) }}
         </button>
@@ -407,8 +436,15 @@
 @if (activeTab() === 'security') {
   <section class="panel security-panel">
     <h2 class="panel-title"><app-icon name="shield" [size]="15" /> {{ 'Acceso y seguridad' | t }}</h2>
-    <p class="panel-hint">{{ 'Control de quién entra en el foro: modo de acceso, invitaciones y registro de seguridad.' | t }}</p>
+    <p class="panel-hint">{{ 'Control de quién entra en el foro: modo de acceso, invitaciones, segundo paso del equipo y registro de seguridad.' | t }}</p>
 
+    @if (failed().site) {
+      <app-load-error [title]="'No pudimos cargar la configuración del foro' | t"
+                      [hint]="'Sin los valores actuales no se puede cambiar el modo de acceso: guardar dejaría el foro en blanco.' | t"
+                      (retry)="loadSiteConfig()" />
+    } @else if (!siteConfig()) {
+      <div class="loading">{{ 'Cargando…' | t }}</div>
+    } @else {
     <div class="config-block">
       <h3>{{ 'Modo de acceso' | t }}</h3>
       <label class="switch-row">
@@ -420,183 +456,16 @@
         </span>
       </label>
       <div class="config-actions">
-        <button class="btn btn-primary" type="button" [disabled]="savingSite()"
-                (click)="saveSiteConfig()">
+        <button class="btn btn-primary" type="button" [appBusy]="savingSite()"
+                (click)="saveSiteConfig('access')">
           <app-icon name="check" [size]="13" />
           {{ savingSite() ? ('Guardando…' | t) : ('Aplicar modo de acceso' | t) }}
         </button>
       </div>
     </div>
+    }
 
-    <div class="config-block">
-      <h3>{{ 'Invitaciones' | t }}</h3>
-      <p class="panel-hint">{{ 'Códigos de un solo uso para autorizar cuentas concretas cuando el registro está cerrado o el foro es privado.' | t }}</p>
-      <div class="console-form-row">
-        <label class="field">
-          <span>{{ 'Nota (¿para quién es?)' | t }}</span>
-          <input type="text" maxlength="200" [attr.placeholder]="'Ej.: compañera del grupo de estudio' | t"
-                 [value]="inviteNote()" (input)="inviteNote.set($any($event.target).value)" />
-        </label>
-        <label class="field">
-          <span>{{ 'Caduca en' | t }}</span>
-          <select [value]="inviteDays()" (change)="inviteDays.set(+$any($event.target).value)">
-            <option value="7">{{ '7 días' | t }}</option>
-            <option value="30">{{ '30 días' | t }}</option>
-            <option value="90">{{ '90 días' | t }}</option>
-            <option value="0">{{ 'Sin caducidad' | t }}</option>
-          </select>
-        </label>
-        <button class="btn btn-primary" type="button" [disabled]="inviteMinting()" (click)="mintInvite()">
-          <app-icon name="plus" [size]="13" />
-          {{ inviteMinting() ? ('Creando…' | t) : ('Crear invitación' | t) }}
-        </button>
-      </div>
-      @if (lastMintedCode()) {
-        <div class="invite-minted">
-          <app-icon name="check" [size]="14" />
-          {{ 'Código creado:' | t }} <code>{{ lastMintedCode() }}</code> {{ '— cópialo ahora, es de un solo uso.' | t }}
-        </div>
-      }
-      @if (failed().invites) {
-        <div class="console-failed" role="alert">
-      <app-icon name="warn" [size]="22" aria-hidden="true" />
-      <div>
-        <strong>{{ 'No pudimos cargar las invitaciones' | t }}</strong>
-        <p>{{ 'Los códigos ya creados siguen valiendo; solo falló mostrarlos aquí.' | t }}</p>
-      </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="loadInvites()">{{ 'Reintentar' | t }}</button>
-    </div>
-      } @else if (invitesLoading()) {
-        <div class="loading">{{ 'Cargando invitaciones…' | t }}</div>
-      } @else if (invites().length === 0) {
-        <div class="empty-line muted">{{ 'Todavía no hay invitaciones creadas.' | t }}</div>
-      } @else {
-        <div class="table-wrap">
-          <table class="console-table">
-            <thead>
-              <tr>
-                <th>{{ 'Código' | t }}</th>
-                <th>{{ 'Estado' | t }}</th>
-                <th>{{ 'Nota' | t }}</th>
-                <th>{{ 'Creada' | t }}</th>
-                <th>{{ 'Caduca' | t }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (invite of invites(); track invite.id) {
-                <tr>
-                  <td><code>{{ invite.code }}</code></td>
-                  <td>{{ inviteState(invite) }}</td>
-                  <td>{{ invite.note || '—' }}</td>
-                  <td>{{ invite.createdAt | timeAgo }}</td>
-                  <td>@if (invite.expiresAt) { {{ invite.expiresAt | timeAgo }} } @else { — }</td>
-                  <td>
-                    @if (!invite.revoked && !invite.usedBy) {
-                      <button class="row-action danger" type="button" (click)="revokeInvite(invite.code)">
-                        <app-icon name="close" [size]="12" /> {{ 'Retirar' | t }}
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-
-    <div class="config-block">
-      <h3>{{ 'Registro de seguridad' | t }}</h3>
-      <p class="panel-hint">{{ 'Accesos rechazados, invitaciones usadas y cambios de configuración, lo más reciente primero.' | t }}</p>
-      <div class="toolbar audit-toolbar">
-        <select class="role-select" [value]="auditAction()" (change)="auditAction.set($any($event.target).value); applyAuditFilters()"
-                [attr.aria-label]="'Filtrar por tipo de evento' | t">
-          @for (option of auditActions(); track option.value) {
-            <option [value]="option.value">{{ option.label | t }}{{ option.count > 0 ? ' (' + option.count + ')' : '' }}</option>
-          }
-        </select>
-        <input type="text" [attr.placeholder]="'Filtrar por actor (usuario exacto)…' | t" maxlength="60"
-               [attr.aria-label]="'Filtrar el registro de seguridad por actor' | t"
-               [value]="auditActor()" (input)="auditActor.set($any($event.target).value)"
-               (keyup.enter)="applyAuditFilters()" />
-        <button class="btn btn-ghost btn-sm" type="button" (click)="applyAuditFilters()">
-          <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
-        </button>
-        @if (auditAction() || auditActor().trim()) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="clearAuditFilters()">
-            <app-icon name="close" [size]="13" /> {{ 'Quitar filtros' | t }}
-          </button>
-        }
-        <span class="spacer"></span>
-        @if (!auditLoading()) {
-          <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? ('evento' | t) : ('eventos' | t) }}</span>
-        }
-        <button class="btn btn-ghost btn-sm" type="button" (click)="exportAudit()"
-                [disabled]="auditExporting() || auditLoading() || auditTotal() === 0"
-                [attr.title]="'Descarga hasta 1000 eventos con los filtros actuales, uno por línea (NDJSON)' | t">
-          <app-icon name="download" [size]="13" /> {{ auditExporting() ? ('Exportando…' | t) : ('Exportar' | t) }}
-        </button>
-      </div>
-      @if (failed().audit) {
-        <div class="console-failed" role="alert">
-      <app-icon name="warn" [size]="22" aria-hidden="true" />
-      <div>
-        <strong>{{ 'No pudimos cargar el registro de seguridad' | t }}</strong>
-        <p>{{ 'El rastro sigue escribiéndose en el servidor; solo falló leerlo.' | t }}</p>
-      </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="loadAudit()">{{ 'Reintentar' | t }}</button>
-    </div>
-      } @else if (auditLoading()) {
-        <div class="skeleton-table" aria-hidden="true">
-          <div class="skeleton-block"></div>
-          <div class="skeleton-block"></div>
-        </div>
-      } @else if (auditEntries().length === 0) {
-        <div class="empty-line muted">
-          @if (auditAction() || auditActor().trim()) {
-            {{ 'Ningún evento coincide con los filtros.' | t }}
-          } @else {
-            {{ 'Sin eventos registrados todavía.' | t }}
-          }
-        </div>
-      } @else {
-        <div class="table-wrap">
-          <table class="console-table">
-            <thead>
-              <tr>
-                <th>{{ 'Fecha' | t }}</th>
-                <th>{{ 'Actor' | t }}</th>
-                <th>{{ 'Evento' | t }}</th>
-                <th>{{ 'Detalle' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of auditEntries(); track entry.id) {
-                <tr>
-                  <td>{{ entry.createdAt | timeAgo }}</td>
-                  <td [class.audit-anon]="isAnonymousActor(entry.actor)">
-                    @if (isAnonymousActor(entry.actor)) {
-                      {{ entry.actor }}
-                    } @else {
-                      <a routerLink="/miembros/{{ entry.actor }}">{{ entry.actor }}</a>
-                    }
-                  </td>
-                  <td>
-                    <span class="action-badge" [class.tone-danger]="isAuditAlert(entry.action)">{{ auditActionLabel(entry.action) | t }}</span>
-                  </td>
-                  <td class="audit-detail">{{ entry.detail || '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (auditTotalPages() > 1) {
-          <app-pagination [currentPage]="auditPage()" [totalPages]="auditTotalPages()"
-                          (pageSelected)="goToAuditPage($event)" />
-        }
-      }
-    </div>
+    <app-admin-security />
   </section>
 }
 
@@ -605,6 +474,13 @@
     <h2 class="panel-title"><app-icon name="gear" [size]="15" /> {{ 'Configuración del foro' | t }}</h2>
     <p class="panel-hint">{{ 'La configuración se aplica al instante: identidad del foro, registro y normas de la comunidad.' | t }}</p>
 
+    @if (failed().site) {
+      <app-load-error [title]="'No pudimos cargar la configuración del foro' | t"
+                      [hint]="'Sin los valores actuales no se puede editar: guardar dejaría el foro en blanco.' | t"
+                      (retry)="loadSiteConfig()" />
+    } @else if (!siteConfig()) {
+      <div class="loading">{{ 'Cargando…' | t }}</div>
+    } @else {
     <div class="config-block">
       <h3>{{ 'Identidad' | t }}</h3>
       <div class="config-grid">
@@ -648,12 +524,13 @@
     </div>
 
     <div class="config-actions">
-      <button class="btn btn-primary" type="button" [disabled]="savingSite()"
+      <button class="btn btn-primary" type="button" [appBusy]="savingSite()"
               (click)="saveSiteConfig()">
         <app-icon name="check" [size]="13" />
         {{ savingSite() ? ('Guardando…' | t) : ('Guardar configuración' | t) }}
       </button>
     </div>
+    }
 
     <app-digest-run />
     <app-search-reindex />

@@ -91,6 +91,19 @@ cambia entre temas es el **papel**:
   placas dentro de ella. Los prefijos de hilo con tono fijo escriben en blanco sobre fondos
   ≥ 4.5:1; el prefijo por defecto y «Guía» usan `--on-accent`. `--info`/`--info-soft` es el
   azul informativo (mensaje privado, silenciado), el único azul semántico fuera de las reacciones.
+  Desde 2.158.0 cada peldaño de la escalera (`core/member-titles.ts`, espejo de `MemberTitle.java`)
+  tiene glifo propio —hoja, mensaje, personas, medalla, estrella, corona— y la placa lleva bisel
+  (`inset` arriba claro, abajo oscuro), un destello que la recorre cada pocos segundos (más vivo en
+  equipo y administración, apagado con `prefers-reduced-motion`) y tooltip con el umbral y lo que
+  falta. La tarjeta de miembro, el bloque «Rango» del perfil y las filas de la lista de
+  miembros tiñen su fondo o su filete con el mismo tono: la terna RGB sale de
+  `styles/_rank-tints.scss` (mixin `tint-classes`, clases `tint-rank--*`, `tint-team`,
+  `tint-admin`), para que rango y color se asocien en todos los sitios sin repetir la paleta.
+  El directorio de miembros ofrece además una fila de **chips de rango** (`.rank-chip`, uno por
+  peldaño más «Equipo», con el icono de su placa y el mismo tinte) que acotan la lista vía
+  `?rango=`; el activo rellena el fondo con su color y repulsarlo quita el filtro. La escalera de
+  `/trofeos` usa los mismos chips como enlaces a ese directorio acotado, y la tarjeta de miembro
+  enlaza «Ver quién tiene este rango» junto a su barra de progreso.
 
 ## 4. Ilustración
 
@@ -183,11 +196,82 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   (U-54; `audit.mjs` lo vigila con `a11y-name` y `a11y-describe`, y `make a11y-check` corre
   `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55). Lo mismo vale
   para los botones sin texto (icono, pomo de un interruptor) y para todo `role="dialog"`: nombre por
-  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56).
+  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56). Toda **tabla** lleva nombre
+  (`aria-label` con el rótulo de su pestaña o sección, o `caption`): el lector las lista por él (U-71).
+- **Enlaces repetidos** (2.4.4): cuando el mismo texto de enlace apunta a destinos distintos en una
+  lista («Ver hilos», «Publicar» por cada foro), `aria-label` empieza por el texto visible y añade
+  el destino («Ver hilos de Ansiedad»). No hace falta si la frase que lo contiene ya da el contexto
+  («nube_tinta respondió en {hilo}» en Novedades) (U-71).
+- **Carga fallida ≠ no encontrado**: un 404/410 muestra el estado «no encontrado» de la página (con
+  su título); cualquier otro fallo de una carga esencial (red, 5xx) muestra `app-load-error` en el
+  sitio de lo que no llegó —título traducido («No pudimos cargar el hilo»), pista y «Reintentar» que
+  repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
+  (U-72). `make ui-outages` lo comprueba ruta a ruta. Un **formulario que edita valores existentes**
+  (configuración del foro) no se muestra hasta tenerlos: guardarlo a ciegas los borraría (U-73).
+  Cuando el reintento funciona, el bloque se va con el botón enfocado: `app-load-error` **entrega el
+  foco al título de lo que llegó** (o a su primer control), esperando a que se pinte y sin tocar nada
+  si alguien movió el foco entre tanto; nunca `<body>` (U-77).
+- **Las pestañas de consola son hijos**: cada panel con estado propio (filtros, carga, fallo) vive
+  en su componente (`app-moderation-log`, `app-admin-security`, `app-admin-records`…) que carga al
+  mostrarse; el padre solo guarda la pestaña activa y lo que comparte con otras pestañas (el modo
+  de acceso pertenece a la configuración del foro, no a la seguridad). Un formulario que guarda
+  valores existentes no se pinta hasta tenerlos, **en todas las pestañas que lo editen** (S-47,
+  S-49): sin configuración cargada, `app-load-error` con «Reintentar» y el guardado se rehúsa.
+- **Ocupado, no deshabilitado**: el botón que envía lleva `[appBusy]="sending()"` (giro, `aria-busy`,
+  clic tragado) y nunca `[disabled]` por el envío: un botón deshabilitado suelta el foco al `<body>` y,
+  si la petición falla, quien usa teclado o lector pierde el sitio. `[disabled]` queda para la
+  validación («nada que enviar»). Los botones secundarios que comparten la bandera (Cancelar, Cerrar)
+  sí se deshabilitan: dos giros a la vez confunden. Los atajos (Ctrl+Enter) comprueban `sending()`
+  antes de repetir (U-74). Cuando dos acciones comparten la bandera, gira solo la pulsada y la otra
+  espera deshabilitada (`bulkBusy() === 'RESOLVE'`, `restoringId() === revision.id`). Un diálogo
+  que delega el envío en su padre recibe `[busy]` del padre: sin ese enlace, el botón no espera y
+  un doble Enter duplica la petición (U-75). El giro usa la tinta del botón (`--busy-ink`); los
+  botones sin sitio para el giro (`row-action`, `icon-button`, `btn-link`) se atenúan.
+- **Un filtro sin coincidencias no esconde los filtros**: el estado vacío dice que son los filtros
+  («Ninguna acción coincide con los filtros.») y «Quitar filtros» sigue a mano (U-74). En un `<select>`
+  el valor se fija con `[selected]` en cada `<option>`, no con `[value]` en el `select` (U-74).
+- **Precarga medida, no por defecto**: solo las rutas del camino de lectura (`data.preload`: portada,
+  foro, hilo, perfil) se descargan en un rato libre del navegador, y nunca con ahorro de datos, 2G o
+  `prefers-reduced-data`; lo que solo ve una parte de la gente (puerta de sanción) va en `@defer`.
+  Antes de partir un trozo, medir en producción con gzip: en desarrollo los tamaños engañan (U-73).
 - **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va
   en una pastilla con fondo propio, nunca con sombra sola (U-57).
+- **Paneles que sustituyen a su botón** (2.4.3): un formulario en línea que reemplaza al botón que lo
+  abrió («Configurar ahora», «Editar», «Renombrar», «Añadir sinónimo») recibe el foco al aparecer
+  (`appFocusOnShow`; `focusSelf` si hay que leer una explicación antes del campo), se cierra con
+  Escape y lleva `[appReturnFocus]="'#boton-que-vuelve'"` para que el foco regrese a ese botón —o
+  al bloque— en vez de caer a `<body>` (U-59). Vale también cuando el botón sigue a la vista
+  («Editar perfil», «Más acciones» de un mensaje): el botón lleva un id estable y, si procede,
+  `aria-expanded`. Escape solo cancela paneles sin texto libre: un editor con borrador escrito se
+  cierra con su «Cancelar» (U-60). `appFocusOnShow` enfoca el primer campo aunque un botón (barra del
+  editor, cierre de cabecera) vaya antes en el DOM; solo cae en un botón si no hay campo. Un
+  diálogo no modal de la cabecera (campana, cuenta) lleva `focusSelf`: el foco va al propio
+  diálogo y Tab sigue por su primer enlace; nunca al primer botón, que puede ser «Cerrar sesión»
+  (U-62).
+- **Barras de herramientas y botones de envío** (2.1.1, 2.4.3): un grupo de botones de formato
+  (`role="toolbar"`) es una sola parada de Tab con *roving tabindex* (←/→, Inicio/Fin), no una por
+  botón. El botón que envía un formulario no se desactiva por casillas o campos sin rellenar —un
+  botón `disabled` desaparece del recorrido de Tab y del lector—: se pulsa, explica qué falta con una
+  alerta, marca los campos con `aria-invalid` y lleva el foco al primero. Solo se desactiva mientras
+  se envía (U-63). Vale desactivarlo cuando el único requisito es el campo inmediatamente anterior
+  (responder, publicar en el muro), porque al llegar a él ya está activo.
+- **Después de publicar** (2.4.3, 4.1.3): cuando el envío vacía el campo y vuelve a desactivar el
+  botón, el foco no puede quedarse en `<body>`: se anuncia el resultado por `FeedbackService`
+  («Respuesta publicada.») y el foco va al bloque recién creado con `revealAndFocus(id)`
+  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. Un botón
+  no contiene bloques (`<dl>`, `<div>`): si su contenido visual es una tabla de cifras, lleva un
+  `aria-label` legible y el contenido `aria-hidden` (U-64).
+- **Después de actuar sobre una fila** (2.4.3, 4.1.3): cuando una acción confirmada quita una fila
+  de una lista (resolver, descartar, levantar, retirar) o la vuelve a pintar, el botón que tenía el
+  foco desaparece y el diálogo no tiene a dónde devolverlo. Se anuncia el resultado por
+  `FeedbackService` y el foco va a la misma fila si sigue, a la siguiente o a la anterior
+  (`rowNeighbours` + `revealAndFocus(id, { scroll: false })`), y a la pestaña o cabecera de la
+  sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…). La
+  pieza reutilizable es `RowFocus` (`shared/focus-on-show/row-focus.ts`): `remember()` antes de
+  tocar la lista, `settle()` cuando está pintada; la usan la consola de moderación, la
+  administración, el calendario y el muro del perfil (U-65, U-66).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
@@ -209,6 +293,22 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   escritorio no cambia. `make ui-states` lo mide (`target-size`).
 - Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
   68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
+- **Cambiar de página** (2.4.3, 4.1.3): `RouteFocusService` enfoca `<main>` sin desplazar y lee el
+  título en `#route-announcer` en cada navegación que cambia de ruta; cambiar solo la consulta o el
+  ancla no lo hace. Un componente que enfoca algo concreto al cargar lo hace después y gana (U-68).
+- **Título de la página**: `app.routes.ts` declara el nombre en castellano (`title: tk('Miembros')`) y
+  `PageTitleStrategy` lo traduce y añade « — Serenity». Una página con secciones (pestaña de consola,
+  etiqueta) llama a `pageTitle.setSection({ label })` y queda «Sanciones · Moderación — Serenity»; la
+  sección muere con la siguiente navegación. Las páginas con título propio (hilo, perfil, foro) usan
+  `Title.setTitle`. **Nunca navegar desde el constructor o `ngOnInit`** hacia la misma dirección: la
+  navegación que está activando la página se cancela y la nueva se omite, así que no hay
+  `NavigationEnd` (ni título, ni foco, ni meta). Abrir una pestaña desde `?pestana=` fija la señal
+  directamente (U-69).
+- **Esquema de títulos** (1.3.1, 2.4.6): un `h1` por página, el primero del DOM, y sin saltos hacia
+  abajo. Los rótulos del pie son `h2`; el lateral del perfil va después de la portada en el DOM y a la
+  izquierda por `order`; un estado vacío es `h1` si es toda la página y `h2` bajo el título;
+  los formularios de una consola («Crear subforo», «Nuevo aislamiento») son `h2`. `make ui-states`
+  lo mide (`outline`) (U-70).
 
 ## Licencias
 

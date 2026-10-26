@@ -48,6 +48,9 @@ services:
       # Coste BCrypt de las contraseñas (log2 de rondas). 12 ≈ 250 ms por
       # verificación; los hashes antiguos se recalculan al entrar su dueño.
       SERENITY_SECURITY_PASSWORDCOST: ${SERENITY_PASSWORD_COST:-12}
+      # Llaves de acceso (ADR 0043): vacías, heredan dominio y origen de la base pública.
+      SERENITY_WEBAUTHN_RP_ID: ${SERENITY_WEBAUTHN_RP_ID:-}
+      SERENITY_WEBAUTHN_ORIGINS: ${SERENITY_WEBAUTHN_ORIGINS:-}
       # Zona horaria de los cumpleaños y de los sellos legibles.
       TZ: ${TZ:-Europe/Madrid}
       # Web Push es opt-in; sin par VAPID la SPA conserva solo SSE.

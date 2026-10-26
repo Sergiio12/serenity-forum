@@ -1,5 +1,6 @@
 package com.serenity.forum.export;
 
+import com.serenity.forum.security.StepUp;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -31,6 +32,7 @@ public class MemberExportController {
      * browser saves. The cache headers make sure no proxy keeps a copy.
      */
     @GetMapping("/export")
+    @StepUp
     public ResponseEntity<MemberExportDto> export(@AuthenticationPrincipal UserDetails principal) {
         MemberExportDto export = exports.export(principal.getUsername());
         String filename = "serenity-" + principal.getUsername() + "-" + LocalDate.now(ZoneOffset.UTC) + ".json";

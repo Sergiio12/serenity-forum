@@ -4,6 +4,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../icon/icon.component';
 import { tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../busy/busy.directive';
 
 /** What the staff member sends: the reason and the points the warning weighs. */
 export interface WarnSubmission {
@@ -29,7 +30,7 @@ export const WARN_DEFAULT_POINTS = 2;
 @Component({
   selector: 'app-warn-dialog',
   standalone: true,
-  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
+  imports: [BusyDirective, TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './warn-dialog.component.html',
   styleUrl: './warn-dialog.component.scss',

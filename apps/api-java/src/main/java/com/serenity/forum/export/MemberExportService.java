@@ -1,6 +1,5 @@
 package com.serenity.forum.export;
 
-import com.serenity.forum.access.AuditService;
 import com.serenity.forum.bookmark.Bookmark;
 import com.serenity.forum.bookmark.BookmarkRepository;
 import com.serenity.forum.common.NotFoundException;
@@ -63,14 +62,14 @@ public class MemberExportService {
     private final BookmarkRepository bookmarks;
     private final UserFollowRepository follows;
     private final RateLimiter limiter;
-    private final AuditService audit;
+    private final ExportNotice notice;
     private final MemberActivityExporter activity;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public MemberExportService(UserRepository users, SettingsService settings, ForumThreadRepository threads,
             PostRepository posts, WallStores wall, ConversationMessageRepository messages,
             MoodEntryRepository moods, BookmarkRepository bookmarks, UserFollowRepository follows,
-            RateLimiter limiter, AuditService audit, MemberActivityExporter activity) {
+            RateLimiter limiter, ExportNotice notice, MemberActivityExporter activity) {
         this.users = users;
         this.settings = settings;
         this.threads = threads;
@@ -81,7 +80,7 @@ public class MemberExportService {
         this.bookmarks = bookmarks;
         this.follows = follows;
         this.limiter = limiter;
-        this.audit = audit;
+        this.notice = notice;
         this.activity = activity;
     }
 
@@ -89,8 +88,13 @@ public class MemberExportService {
      * The export of the signed-in member. Rate limited per account and
      * written to the security trail: a download of everything somebody wrote
      * is exactly the kind of event an account owner wants to be able to see.
+     *
+     * <p>Not a read-only transaction: the notice at the end inserts a
+     * notification in this same transaction, and PostgreSQL —unlike H2—
+     * refuses any write inside one marked read-only (S-67: every export
+     * answered 500 on the production engine).</p>
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public MemberExportDto export(String username) {
         String key = "export|" + username;
         if (!limiter.tryAcquire(key, EXPORTS_PER_DAY, DAY)) {
@@ -114,7 +118,7 @@ public class MemberExportService {
                 section(follows.findByFollowerIdOrderByCreatedAtDesc(id), (UserFollow follow) -> follow
                         .getFollowed().getUsername()),
                 activity.of(member, cap));
-        audit.record(username, "data_exported", "Exportación de datos propios descargada");
+        notice.tell(member);
         return export;
     }
 

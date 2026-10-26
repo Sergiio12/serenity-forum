@@ -73,6 +73,29 @@ class UnexpectedErrorHandlingTest {
     }
 
     @Test
+    @DisplayName("a unique constraint tripped by a simultaneous duplicate is a 409, not a fault (S-72)")
+    void duplicateWriteIsAConflict() throws Exception {
+        MvcResult result = mvc.perform(get("/twice")).andReturn();
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(409);
+        assertThat(result.getResponse().getContentAsString())
+                .contains("Esa operación ya se había realizado o choca con un dato existente.");
+        assertThat(incidents.captured).as("the constraint doing its job is not an incident").isEmpty();
+    }
+
+    @Test
+    @DisplayName("a transaction the engine aborted on a lock is a retryable 409 (ADR 0045)")
+    void lockFailureIsARetryableConflict() throws Exception {
+        MvcResult result = mvc.perform(get("/locked")).andReturn();
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(409);
+        assertThat(result.getResponse().getHeader("Retry-After")).isEqualTo("1");
+        assertThat(result.getResponse().getContentAsString())
+                .contains("Otra operación estaba escribiendo lo mismo. Inténtalo de nuevo.");
+        assertThat(incidents.captured).isEmpty();
+    }
+
+    @Test
     @DisplayName("a stream abandoned by the client is answered without a body and without an incident")
     void abandonedStreamIsNeitherRenderedNorRecorded() throws Exception {
         MvcResult result = mvc.perform(get("/gone").accept(MediaType.TEXT_EVENT_STREAM)).andReturn();
@@ -129,6 +152,17 @@ class UnexpectedErrorHandlingTest {
         @GetMapping("/boom")
         String boom() {
             throw new IllegalStateException("simulated fault");
+        }
+
+        @GetMapping("/twice")
+        String twice() {
+            throw new org.springframework.dao.DataIntegrityViolationException("could not execute statement",
+                    new java.sql.SQLException("duplicate key value violates unique constraint \"uq_follows_pair\""));
+        }
+
+        @GetMapping("/locked")
+        String locked() {
+            throw new org.springframework.dao.CannotAcquireLockException("deadlock detected");
         }
 
         @GetMapping(value = "/gone", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

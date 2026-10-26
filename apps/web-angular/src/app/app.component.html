@@ -67,7 +67,7 @@
             }
           </button>
           @if (bellOpen()) {
-            <div class="dropdown bell-dropdown" role="dialog" [attr.aria-label]="'Notificaciones recientes' | t">
+            <div class="dropdown bell-dropdown" role="dialog" appFocusOnShow focusSelf [attr.aria-label]="'Notificaciones recientes' | t">
               <div class="bell-head">
                 <strong>{{ 'Notificaciones' | t }}</strong>
                 <span class="bell-head-actions">
@@ -129,7 +129,7 @@
             <app-icon name="chevron-down" [size]="12" />
           </button>
           @if (menuOpen()) {
-            <div class="dropdown account-menu" role="dialog" [attr.aria-label]="'Cuenta' | t">
+            <div class="dropdown account-menu" role="dialog" appFocusOnShow focusSelf [attr.aria-label]="'Cuenta' | t">
               <div class="account-head">
                 <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="46" />
                 <div class="account-identity">
@@ -285,6 +285,7 @@
   </aside>
 }
 
+<div class="route-announcer" id="route-announcer" role="status" aria-live="polite" aria-atomic="true">{{ routeFocus.announcement() }}</div>
 <main class="site-main" id="main-content" tabindex="-1">
   @if (outletAllowed()) {
     <router-outlet />
@@ -306,11 +307,11 @@
   <div class="footer-cols">
     <div>
       <p class="footer-brand"><span class="brand-dot" aria-hidden="true"></span><strong>{{ site()?.siteName || 'Serenity' }}</strong></p>
-      <p>{{ site()?.tagline || ('Comunidad de apoyo entre iguales' | t) }}.
+      <p>{{ taglineKey() | t }}.
         {{ 'Comparte, escucha y cuida tu bienestar. No sustituye la atención profesional.' | t }}</p>
     </div>
     <div>
-      <h4>{{ 'Comunidad' | t }}</h4>
+      <h2>{{ 'Comunidad' | t }}</h2>
       <ul>
         <li><a routerLink="/">{{ 'Foros' | t }}</a></li>
         <li><a routerLink="/miembros">{{ 'Miembros' | t }}</a></li>
@@ -320,7 +321,7 @@
       </ul>
     </div>
     <div>
-      <h4>{{ 'Ayuda' | t }}</h4>
+      <h2>{{ 'Ayuda' | t }}</h2>
       <ul>
         <li><a routerLink="/ayuda">{{ 'Recursos y líneas de ayuda' | t }}</a></li>
         <li><a routerLink="/novedades">{{ 'Novedades' | t }}</a></li>
@@ -328,7 +329,7 @@
       </ul>
     </div>
     <div>
-      <h4>{{ 'Tu cuenta' | t }}</h4>
+      <h2>{{ 'Tu cuenta' | t }}</h2>
       <ul>
         @if (auth.isAuthenticated()) {
           <li><a [routerLink]="['/miembros', auth.user()?.username]">{{ 'Tu perfil' | t }}</a></li>
@@ -357,11 +358,15 @@
 </footer>
 
 @if (sanction(); as activeSanction) {
-  <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+  <!-- Only sanctioned accounts see the gate: its code is fetched the first time one does (U-73). -->
+  @defer (when activeSanction) {
+    <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+  }
 }
 
 <app-feedback-outlet />
 <app-confirm-outlet />
+<app-step-up-outlet />
 <app-support-card />
 <app-member-hover-outlet />
 <app-reading-nudge />

@@ -23,6 +23,7 @@ import { boardIcon } from '../../core/board-icons';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Forum index with the XenForo structure: slim welcome notice, header panel
@@ -33,7 +34,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

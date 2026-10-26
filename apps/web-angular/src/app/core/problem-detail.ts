@@ -22,6 +22,8 @@ export interface ProblemDocument {
 export const PROBLEM_TYPES = {
   /** Right password, address never confirmed; the API already re-sent the link. */
   emailUnverified: 'urn:serenity:problem:email-unverified',
+  /** Valid session, but the credentials were proven too long ago for this action (S-56). */
+  stepUpRequired: 'urn:serenity:problem:step-up-required',
 } as const;
 
 /** Whether the error is a problem document of the given named type. */

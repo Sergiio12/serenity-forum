@@ -109,7 +109,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
         },
         {
           provide: FeedbackService,
-          useValue: { error: (message: string) => toasts.push('error: ' + message) },
+          useValue: { error: (message: string) => toasts.push('error: ' + message), info: (message: string) => toasts.push('info: ' + message) },
         },
         { provide: NotificationStreamService, useValue: { events: liveEvents } },
         { provide: NotificationStore, useValue: { refreshConversations: () => { badgeRefreshes += 1; } } },
@@ -269,6 +269,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     expect(leaveCalls).toEqual([7]);
     expect(conversationCalls).toBe(2);
     expect(component.hasLeft).toBe(true);
+    expect(toasts).toEqual(['info: Has abandonado la conversación: ya no recibirás sus mensajes.']);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.composer')).toBeNull();
   });

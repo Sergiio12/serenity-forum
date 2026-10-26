@@ -44,30 +44,56 @@
                 <span>{{ 'Repite la nueva contraseña' | t }}</span>
                 <input type="password" autocomplete="new-password" [(ngModel)]="repeatedPassword" />
               </label>
-              <button class="btn btn-primary" type="button" [disabled]="savingPassword() || !currentPassword() || !newPassword()"
+              <button class="btn btn-primary" type="button" [appBusy]="savingPassword()" [disabled]="!currentPassword() || !newPassword()"
                       (click)="savePassword()">{{ 'Actualizar contraseña' | t }}</button>
+            </div>
+
+            <div class="settings-block" id="email-block">
+              <h3><app-icon name="mail" [size]="13" /> {{ 'Cambiar dirección de correo' | t }}</h3>
+              <p class="muted">{{ 'Es la dirección a la que van los avisos de seguridad y el enlace para recuperar la contraseña. Te pedimos la contraseña, enviamos un enlace a la nueva dirección y avisamos a la actual; hasta que el enlace se abra no cambia nada.' | t }}</p>
+              @if (pendingEmail()) {
+                <p class="muted small" role="status">{{ 'Enlace enviado a' | t }} <strong>{{ pendingEmail() }}</strong>. {{ 'Caduca en 24 horas; si no llega, revisa la carpeta de correo no deseado o vuelve a pedirlo.' | t }}</p>
+              }
+              <label class="field">
+                <span>{{ 'Nueva dirección de correo' | t }}</span>
+                <input type="email" autocomplete="email" inputmode="email" [(ngModel)]="newEmail" />
+              </label>
+              <label class="field">
+                <span>{{ 'Tu contraseña, para confirmar que eres tú' | t }}</span>
+                <input type="password" autocomplete="current-password" [(ngModel)]="emailPassword" />
+              </label>
+              <button class="btn btn-primary" type="button" [appBusy]="savingEmail()" [disabled]="!emailPassword() || !newEmail()"
+                      (click)="saveEmail()">{{ 'Enviar enlace de confirmación' | t }}</button>
             </div>
 
             <div class="settings-block">
               <h3><app-icon name="shield" [size]="13" /> {{ 'Sesiones en otros dispositivos' | t }}</h3>
-              <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.' | t }}</p>
-              <button class="btn btn-danger" type="button" [disabled]="closingSessions()" [class.busy]="closingSessions()"
-                      (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
+              <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.' | t }}</p>
+              <div class="actions-row">
+                <button class="btn btn-primary" type="button" [appBusy]="closingOthers()"
+                        (click)="closeOtherSessions()">{{ 'Cerrar las demás sesiones' | t }}</button>
+                <button class="btn btn-danger" type="button" [appBusy]="closingSessions()"
+                        (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
+              </div>
             </div>
 
-            <div class="settings-block">
+            <div class="settings-block" id="totp-block" tabindex="-1">
               <h3><app-icon name="shield" [size]="13" /> {{ 'Verificación en dos pasos' | t }}</h3>
               @if (auth.user()?.totpEnabled) {
                 <p class="muted">{{ 'Tu cuenta está protegida con un código TOTP de 6 dígitos en cada inicio de sesión.' | t }}</p>
+                @if ((auth.user()?.passkeyCount ?? 0) > 0) {
+                  <p class="muted small" role="note">{{ 'Tienes llaves de acceso registradas: si desactivas el código, la llave seguirá pidiéndose como segundo paso y una página falsa no podrá retransmitirla.' | t }}</p>
+                }
                 <label class="field">
                   <span>{{ 'Código actual para desactivarla' | t }}</span>
                   <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"
                          [(ngModel)]="totpDisableCode" name="totpDisable" />
                 </label>
-                <button class="btn btn-danger" type="button" [disabled]="savingTotp()"
+                <button class="btn btn-danger" type="button" [appBusy]="savingTotp()"
                         (click)="disableTotp()">{{ 'Desactivar verificación' | t }}</button>
                 <p class="muted small">{{ 'Si pierdes la app de autenticación, escribe al equipo desde la página de ayuda: comprobarán que eres tú y la restablecerán; entonces podrás entrar con tu contraseña.' | t }}</p>
               } @else if (totpSetup()) {
+                <div class="totp-setup" appFocusOnShow focusSelf appReturnFocus="#totp-start, #totp-block">
                 <p class="muted">{{ 'Guarda esta clave secreta en tu app de autenticación (Aegis, Google Authenticator, 1Password…) y confirma con el código de 6 dígitos.' | t }}</p>
                 <code class="totp-secret">{{ totpSetup()?.secret }}</code>
                 <div class="btn-row">
@@ -87,15 +113,18 @@
                          [(ngModel)]="totpEnableCode" name="totpEnable" />
                 </label>
                 <div class="btn-row">
-                  <button class="btn btn-primary" type="button" [disabled]="savingTotp()"
+                  <button class="btn btn-primary" type="button" [appBusy]="savingTotp()"
                           (click)="confirmTotp()">{{ 'Activar' | t }}</button>
                   <button class="btn btn-ghost" type="button" (click)="totpSetup.set(null)">{{ 'Cancelar' | t }}</button>
                 </div>
+                </div>
               } @else {
                 <p class="muted">{{ 'Añade una segunda barrera: además de tu contraseña se pedirá un código que cambia cada 30 segundos. Funciona sin cámara ni QR: solo necesitas la clave.' | t }}</p>
-                <button class="btn btn-primary" type="button" (click)="startTotpSetup()">{{ 'Configurar ahora' | t }}</button>
+                <button class="btn btn-primary" id="totp-start" type="button" (click)="startTotpSetup()">{{ 'Configurar ahora' | t }}</button>
               }
             </div>
+
+            <app-passkeys />
           }
 
           @case ('perfil') {
@@ -112,12 +141,12 @@
                     <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif" tabindex="-1"
                            [attr.aria-label]="'Elegir imagen' | t"
                            (change)="selectAvatar($event)" />
-                    <button class="btn btn-primary" type="button" [disabled]="avatarSaving()"
+                    <button class="btn btn-primary" type="button" [appBusy]="avatarSaving() && !avatarDeleting()"
                             (click)="avatarFile.click()">
                       {{ avatarSaving() ? ('Guardando…' | t) : ('Elegir imagen' | t) }}
                     </button>
                     @if (auth.user()?.avatarUrl) {
-                      <button class="btn btn-ghost" type="button" [disabled]="avatarSaving()"
+                      <button class="btn btn-ghost" type="button" [appBusy]="avatarDeleting()"
                               (click)="deleteAvatar()">{{ 'Eliminar' | t }}</button>
                     }
                   </div>
@@ -178,7 +207,7 @@
               </div>
             </div>
             <button class="btn btn-primary" type="button" (click)="saveProfile()"
-                    [disabled]="savingProfile()" [class.busy]="savingProfile()">{{ 'Guardar perfil' | t }}</button>
+                    [appBusy]="savingProfile()">{{ 'Guardar perfil' | t }}</button>
           }
 
           @case ('notificaciones') {
@@ -206,7 +235,7 @@
                 <p class="muted">
                   {{ 'Estás en pausa hasta el' | t }} <strong>{{ pauseUntilLabel() }}</strong>{{ '. Las respuestas, menciones, reacciones y mensajes se guardan sin avisarte y el foro esconde los contadores; los avisos del equipo siguen llegando. Puedes terminarla cuando quieras: no se pierde nada.' | t }}
                 </p>
-                <button class="btn btn-ghost" type="button" [disabled]="pauseSaving()" (click)="endPause()">
+                <button class="btn btn-ghost" type="button" [appBusy]="pauseSaving()" (click)="endPause()">
                   {{ pauseSaving() ? ('Un momento…' | t) : ('Terminar la pausa ahora' | t) }}
                 </button>
               } @else {
@@ -222,7 +251,7 @@
                       </button>
                     }
                   </div>
-                  <button class="btn btn-primary" type="button" [disabled]="pauseSaving()" (click)="startPause()">
+                  <button class="btn btn-primary" type="button" [appBusy]="pauseSaving()" (click)="startPause()">
                     {{ pauseSaving() ? ('Activando…' | t) : ('Empezar la pausa' | t) }}
                   </button>
                 </div>
@@ -242,11 +271,11 @@
                     {{ push.subscribed() ? ('Activo en este dispositivo' | t) : ('Desactivado en este dispositivo' | t) }}
                   </span>
                   @if (push.subscribed()) {
-                    <button class="btn btn-ghost" type="button" [disabled]="push.loading()" (click)="disablePush()">
+                    <button class="btn btn-ghost" type="button" [appBusy]="push.loading()" (click)="disablePush()">
                       {{ push.loading() ? ('Desactivando…' | t) : ('Desactivar' | t) }}
                     </button>
                   } @else {
-                    <button class="btn btn-primary" type="button" [disabled]="push.loading()" (click)="enablePush()">
+                    <button class="btn btn-primary" type="button" [appBusy]="push.loading()" (click)="enablePush()">
                       {{ push.loading() ? ('Activando…' | t) : ('Activar notificaciones' | t) }}
                     </button>
                   }
@@ -306,7 +335,10 @@
               <p class="muted">
                 {{ 'Descarga en un archivo JSON todo lo que has escrito y guardado aquí: perfil, ajustes, hilos, mensajes, muro, tus mensajes privados, diario de ánimo, marcadores y a quién sigues. Lo que escribieron otras personas no va incluido.' | t }}
               </p>
-              <button class="btn btn-ghost btn-sm" type="button" [disabled]="exporting()" (click)="exportData()">
+              <p class="muted">
+                {{ 'Si tu sesión lleva un rato abierta te pediremos la contraseña o la llave antes, y cada descarga te la avisamos en la campana y por correo.' | t }}
+              </p>
+              <button class="btn btn-ghost btn-sm" type="button" [appBusy]="exporting()" (click)="exportData()">
                 <app-icon name="download" [size]="13" />
                 {{ exporting() ? ('Preparando…' | t) : ('Descargar mis datos' | t) }}
               </button>
@@ -394,5 +426,7 @@
         }
       </section>
     </div>
+  } @else if (auth.isAuthenticated()) {
+    <app-load-error [title]="'No pudimos cargar tus ajustes' | t" (retry)="loadSettings()" />
   }
 }

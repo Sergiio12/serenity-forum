@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
-import { AppComponent } from './app.component';
+import { AppComponent, KNOWN_TAGLINES } from './app.component';
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
 import { ThemeService } from './core/theme.service';
@@ -173,6 +176,23 @@ describe('AppComponent — cascarón del foro', () => {
     expect(component.searchOpen()).toBe(false);
     expect(component.quick()).toBeNull();
     expect(component.quickActive()).toBe(-1);
+  });
+
+  it('al abrir la campana o la cuenta el foco entra en el desplegable (diálogo no modal)', async () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleBell();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // El propio diálogo recibe el foco (no «Cerrar sesión» ni el primer aviso): Tab sigue por su primer enlace.
+    expect(document.activeElement).toBe(el.querySelector('.bell-dropdown'));
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(el.querySelector('.account-menu'));
   });
 
   it('Escape devuelve el foco al botón que abrió la capa (campana, cuenta o hamburguesa)', () => {
@@ -407,6 +427,30 @@ describe('AppComponent — cascarón del foro', () => {
     fixture.detectChanges();
     expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
     expect(document.documentElement.getAttribute('lang')).toBe('es');
+  });
+
+  it('el lema del pie se traduce cuando es uno de los predeterminados y se respeta cuando lo escribió el equipo', () => {
+    const dictionary = JSON.parse(readFileSync(join(__dirname, '../assets/i18n/en.json'), 'utf8')) as Record<string, string>;
+    for (const key of KNOWN_TAGLINES) {
+      expect(dictionary[key]).toBeTruthy();
+    }
+
+    siteConfig = { ...PUBLIC_CONFIG, tagline: 'Foro comunitario de salud mental' } as typeof PUBLIC_CONFIG;
+    const component = boot();
+    const host: HTMLElement = fixture.nativeElement;
+    const footerLead = () => host.querySelector('.site-footer .footer-cols > div > p:nth-of-type(2)')!.textContent!;
+    expect(footerLead()).toContain('Foro comunitario de salud mental.');
+
+    Array.from(host.querySelectorAll<HTMLButtonElement>('.lang-switch .lang-btn'))[1].click();
+    fixture.detectChanges();
+    expect(footerLead()).toContain('Community mental-health forum.');
+    expect(footerLead()).toContain('Share, listen');
+
+    component.site.set({ ...component.site()!, tagline: 'Un lema propio del equipo' });
+    fixture.detectChanges();
+    expect(footerLead()).toContain('Un lema propio del equipo.');
+    Array.from(host.querySelectorAll<HTMLButtonElement>('.lang-switch .lang-btn'))[0].click();
+    fixture.detectChanges();
   });
 
   it('un clic en una @mención dentro de un mensaje navega por el router, sin recargar la página', () => {

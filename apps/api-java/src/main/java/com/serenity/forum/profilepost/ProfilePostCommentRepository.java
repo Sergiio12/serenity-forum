@@ -14,6 +14,11 @@ import org.springframework.data.repository.query.Param;
  */
 public interface ProfilePostCommentRepository extends JpaRepository<ProfilePostComment, Long> {
 
+    /** The row locked until the transaction ends, for the like toggles that move {@code like_count} (S-71). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from ProfilePostComment e where e.id = :id")
+    Optional<ProfilePostComment> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
     /** Lookup by the public identifier shown in URLs. */
     Optional<ProfilePostComment> findByPublicKey(String publicKey);
 

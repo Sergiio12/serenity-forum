@@ -1,6 +1,7 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.security.PostingRateGuard;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -29,15 +30,19 @@ public class AvatarController {
 
     private final UserRepository users;
     private final AvatarStorageService avatars;
+    private final PostingRateGuard rateGuard;
 
-    public AvatarController(UserRepository users, AvatarStorageService avatars) {
+    public AvatarController(UserRepository users, AvatarStorageService avatars, PostingRateGuard rateGuard) {
         this.users = users;
         this.avatars = avatars;
+        this.rateGuard = rateGuard;
     }
 
     @PutMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public AvatarResponse replace(@AuthenticationPrincipal UserDetails principal,
             @RequestPart(value = "file", required = false) MultipartFile file) {
+        // Counted before the image is touched: the budget is for the decoding.
+        rateGuard.checkAvatar(principal.getUsername());
         return new AvatarResponse(avatars.replace(principal.getUsername(), file));
     }
 

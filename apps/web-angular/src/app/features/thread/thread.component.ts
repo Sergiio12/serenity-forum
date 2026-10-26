@@ -39,11 +39,14 @@ import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.com
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
+import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
 import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
-import { problemMessage } from '../../core/problem-detail';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
 import { ReactorsDialogComponent } from './reactors-dialog.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
@@ -59,6 +62,7 @@ import {
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -75,10 +79,10 @@ const REPLY_MAX_LENGTH = 20000;
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+  imports: [BusyDirective, TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
-    KeepOnScreenDirective,
+    KeepOnScreenDirective, ReturnFocusDirective, LoadErrorComponent,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -115,6 +119,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly newReplies = signal(false);
   /** Author being warned from the overflow menu (staff only). */
   readonly warningPost = signal<Post | null>(null);
+  /** A warning is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly warnSending = signal(false);
 
   /** The «prefijo y etiquetas» editor is open. */
   readonly decorateOpen = signal(false);
@@ -125,6 +131,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  /** The last load failed for a reason other than «no such thread»: offer a retry. */
+  readonly failed = signal(false);
+  private lastRef: number | string | null = null;
   readonly replyBox = signal('');
 
   /** New reply marked as sensitive (collapsed behind a warning). */
@@ -140,6 +149,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly editReasonBox = signal('');
   readonly sending = signal(false);
   readonly reportingPostId = signal<number | null>(null);
+  /** A report is on its way: the dialog button waits and a second Enter does nothing. */
+  readonly reportSending = signal(false);
   protected readonly renderRichText = renderRichText;
   protected readonly medalsOf = medalsOf;
   protected readonly countOf = reactionCountOf;
@@ -328,12 +339,20 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!post) {
       return;
     }
+    if (this.warnSending()) {
+      return;
+    }
+    this.warnSending.set(true);
     this.moderationApi.warnUser(post.author.username, warning.reason, warning.points).subscribe({
       next: () => {
+        this.warnSending.set(false);
         this.warningPost.set(null);
-        this.toast.info(`Aviso enviado a ${post.author.username}.`);
+        this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: post.author.username }));
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.'))),
+      error: (error) => {
+        this.warnSending.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.')));
+      },
     });
   }
 
@@ -529,8 +548,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   sendReply(): void {
     const content = this.replyBox().trim();
     const current = this.thread();
-    if (!content || !current || this.replyTooLong()) {
-      return;
+    if (!content || !current || this.replyTooLong() || this.sending()) {
+      return; // Ctrl+Enter while a send is in flight must not send twice
     }
     this.sending.set(true);
     const sensitive = this.replySensitive();
@@ -606,12 +625,20 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (postId === null) {
       return;
     }
+    if (this.reportSending()) {
+      return;
+    }
+    this.reportSending.set(true);
     this.api.createReport(postId, report.reason, report.category).subscribe({
       next: () => {
+        this.reportSending.set(false);
         this.reportingPostId.set(null);
         this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.'))),
+      error: (error) => {
+        this.reportSending.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.')));
+      },
     });
   }
 
@@ -768,10 +795,15 @@ export class ThreadComponent implements OnDestroy, OnInit {
     void this.router.navigate(['/c', current?.categorySlug ?? '']);
   }
 
-  /** Fetches the current page again (the staff tools moved, hid or restored the thread). */
-  reload(): void {
+  /**
+   * Fetches the current page again (the staff tools moved, hid or restored the
+   * thread). `focusId` names the control to focus once the page is back: the
+   * strip is re-rendered with the page and the button pressed no longer exists.
+   */
+  reload(focusId: string | null = null): void {
     const current = this.thread();
     if (current) {
+      this.pendingFocus = focusId ? { id: focusId, scroll: false } : null;
       this.load(current.id, this.currentPage());
     }
   }
@@ -809,18 +841,26 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     const onLastPage = this.currentPage() >= lastPageOf(current);
+    this.toast.success(this.i18n.t('Respuesta publicada.'));
+    const anchor = 'post-' + (created.publicKey || created.id);
     if (!onLastPage) {
       this.rememberPage(lastPageOf(current));
+      this.pendingFocus = { id: anchor, scroll: true };
       this.load(current.id, lastPageOf(current));
       return;
     }
     this.thread.set(withReplyAppended(current, created));
     this.newReplies.set(false);
-    setTimeout(() => {
-      document.getElementById('post-' + (created.publicKey || created.id))
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 60);
+    // The focus lands on the new message: the send button is disabled again and would drop it to <body>.
+    setTimeout(() => revealAndFocus(anchor), 60);
   }
+
+  /**
+   * What to focus once the next page load has rendered: the message a reply
+   * published from an earlier page (scrolled into view) or the strip button
+   * that replaced the one pressed (deleted ↔ restored; already in view).
+   */
+  private pendingFocus: { id: string; scroll: boolean } | null = null;
 
   /** Takes a deleted message out of the loaded page and of the counters that showed it. */
   private dropPost(removed: Post): void {
@@ -843,8 +883,17 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.thread.set(withPostReplaced(current, updated));
   }
 
+  /** Repeats the load that failed (network, server), same thread and page. */
+  retry(): void {
+    if (this.lastRef !== null) {
+      this.load(this.lastRef, this.currentPage());
+    }
+  }
+
   private load(ref: number | string, page: number): void {
     this.loading.set(true);
+    this.failed.set(false);
+    this.lastRef = ref;
     this.currentPage.set(page);
     this.api.thread(ref, page).subscribe({
       next: (thread) => {
@@ -860,11 +909,24 @@ export class ThreadComponent implements OnDestroy, OnInit {
           this.replyBox.set(draft);
           this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
         }
+        if (this.pendingFocus) {
+          const pending = this.pendingFocus;
+          this.pendingFocus = null;
+          setTimeout(() => revealAndFocus(pending.id, { scroll: pending.scroll }), 120);
+          return;
+        }
         this.scrollToHash();
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('Hilo no encontrado.'));
+        const status = problemStatus(error);
+        if (status === 404 || status === 410) {
+          // The page itself says «Hilo no encontrado»; no toast on top.
+          this.title.setTitle(this.i18n.t('Hilo no encontrado') + ' — Serenity');
+          return;
+        }
+        this.failed.set(true);
+        this.toast.error(problemMessage(error, this.i18n.t('No pudimos cargar el hilo.')));
       },
     });
   }
@@ -905,9 +967,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     setTimeout(() => {
-      const target = document.getElementById(hash.slice(1));
+      // Focus as well as scroll: a deep link or a jump from the map leaves the reader on the message.
+      const target = revealAndFocus(hash.slice(1));
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.add('post-highlight');
         setTimeout(() => target.classList.remove('post-highlight'), 2400);
       }

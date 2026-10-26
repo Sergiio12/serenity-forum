@@ -1,7 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 
+import { AuthStore } from './auth-store';
+import { FeedbackService } from './feedback.service';
 import { ForumApi } from './forum-api.service';
+import { I18nService } from './i18n/i18n.service';
 import { MemberCard, MemberProfile } from './models/api.models';
+import { problemMessage } from './problem-detail';
 
 /**
  * Snapshot rendered by the member hover-card outlet: who is shown, the data
@@ -40,11 +44,23 @@ const CACHE_TTL_MS = 3 * 60 * 1000;
 @Injectable({ providedIn: 'root' })
 export class MemberCardService {
   private readonly api = inject(ForumApi);
-  private readonly cache = new Map<string, { profile: MemberProfile; at: number }>();
+  private readonly auth = inject(AuthStore);
+  private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
+  /**
+   * Profiles by username, stamped with the session they were read in: a profile
+   * is relative to its viewer («Te sigue», the follow button, the sanction chips
+   * the staff sees), so an entry read under another session —or none— is never
+   * served again after a login or logout on the same tab (S-87).
+   */
+  private readonly cache = new Map<string, { profile: MemberProfile; at: number; epoch: number }>();
   private showTimer: ReturnType<typeof setTimeout> | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly popup = signal<MemberCardPopup | null>(null);
+
+  /** Bumped when a pinned card was opened from the keyboard: the outlet moves the focus into it. */
+  readonly focusRequest = signal(0);
 
   /**
    * Schedules the popup for the hovered member. Accepts the compact card when
@@ -66,25 +82,28 @@ export class MemberCardService {
    * Opens the card pinned to the screen (click on a username): it stays
    * until the member closes it, presses Escape or clicks somewhere else.
    */
-  openPinned(member: MemberCard | string, anchor: HTMLElement): void {
+  openPinned(member: MemberCard | string, anchor: HTMLElement, focusCard = false): void {
     this.cancelShow();
     this.cancelHide();
     const username = typeof member === 'string' ? member : member.username;
     this.show(username, member, anchor, true);
+    if (focusCard) {
+      this.focusRequest.update((n) => n + 1);
+    }
   }
 
   /**
    * Opens the pinned card for the member, or closes it when the same
    * member's card is already pinned (second click on the same name).
    */
-  togglePinned(member: MemberCard | string, anchor: HTMLElement): void {
+  togglePinned(member: MemberCard | string, anchor: HTMLElement, focusCard = false): void {
     const username = typeof member === 'string' ? member : member.username;
     const current = this.popup();
     if (current?.pinned && current.username === username) {
       this.hideNow();
       return;
     }
-    this.openPinned(member, anchor);
+    this.openPinned(member, anchor, focusCard);
   }
 
   /**
@@ -122,12 +141,15 @@ export class MemberCardService {
           viewerFollows: !profile.viewerFollows,
           followersCount: profile.followersCount + (profile.viewerFollows ? -1 : 1),
         };
-        this.cache.set(state.username.toLowerCase(), { profile: updated, at: Date.now() });
+        this.remember(state.username, updated);
         const current = this.popup();
         if (current?.username === state.username) {
           this.popup.set({ ...current, profile: updated });
         }
       },
+      // A refusal used to vanish into the console: the button did not move and
+      // nobody said why. The API's own reason shows, or the generic one.
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo actualizar el seguimiento.'))),
     });
   }
 
@@ -184,12 +206,28 @@ export class MemberCardService {
     target?.focus({ preventScroll: true });
   }
 
+  private remember(username: string, profile: MemberProfile): void {
+    this.cache.set(username.toLowerCase(), { profile, at: Date.now(), epoch: this.auth.sessionEpoch() });
+  }
+
+  /** The cached profile, if it is recent and was read in the current session; otherwise null. */
+  private fresh(username: string): MemberProfile | null {
+    const cached = this.cache.get(username.toLowerCase());
+    if (cached === undefined) {
+      return null;
+    }
+    if (cached.epoch !== this.auth.sessionEpoch()) {
+      this.cache.clear();
+      return null;
+    }
+    return Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
+  }
+
   private anchor: HTMLElement | null = null;
 
   private show(username: string, member: MemberCard | string, anchor: HTMLElement, pinned = false): void {
     this.anchor = anchor;
-    const cached = this.cache.get(username.toLowerCase());
-    const cachedProfile = cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
+    const cachedProfile = this.fresh(username);
     this.popup.set({
       username,
       card: typeof member === 'string' ? null : member,
@@ -203,7 +241,7 @@ export class MemberCardService {
     }
     this.api.member(username).subscribe({
       next: (profile) => {
-        this.cache.set(username.toLowerCase(), { profile, at: Date.now() });
+        this.remember(username, profile);
         const current = this.popup();
         if (current?.username === username) {
           this.popup.set({ ...current, profile, loading: false });

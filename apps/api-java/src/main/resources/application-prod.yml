@@ -45,6 +45,10 @@ serenity:
   # que apunta a localhost:4200 no le sirve a nadie.
   public-base-url: ${SERENITY_PUBLIC_BASE_URL}
 
+  # Las llaves de acceso (ADR 0043) toman su dominio y sus orígenes de la misma
+  # base pública; SERENITY_WEBAUTHN_RP_ID / SERENITY_WEBAUTHN_ORIGINS solo hacen
+  # falta con varios subdominios. No hay valor de desarrollo que heredar aquí.
+
   cors:
     # Vacío a propósito. El valor de desarrollo incluye https://*.e2b.app, un
     # comodín de un dominio ajeno que solo tiene sentido para la previsualización

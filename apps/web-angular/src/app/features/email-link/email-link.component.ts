@@ -11,12 +11,13 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Which of the mail links this page serves: the two of the digest, or the account activation. */
-export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify';
+export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify' | 'change';
 
 /**
  * The landing page of the links inside the mails: the digest ones (ADR 0024,
  * `/correo/confirmar?token=` and `/correo/baja?token=`) and the account
- * activation (ADR 0035, `/correo/verificar?token=`). No session is needed
+ * activation (ADR 0035, `/correo/verificar?token=`) and the move to another
+ * address (ADR 0046, `/correo/cambiar?token=`). No session is needed
  * —the token is the proof— and the page does one thing, says how it went and
  * offers the way back. Nothing is behind a button: the link itself is the one
  * click the mail promised. Activating also opens the first session.
@@ -34,6 +35,7 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify';
           @switch (action()) {
             @case ('confirm') { <p>{{ 'Confirmando tu dirección de correo.' | t }}</p> }
             @case ('verify') { <p>{{ 'Activando tu cuenta.' | t }}</p> }
+            @case ('change') { <p>{{ 'Confirmando tu nueva dirección de correo.' | t }}</p> }
             @default { <p>{{ 'Dándote de baja del resumen semanal.' | t }}</p> }
           }
         }
@@ -43,6 +45,10 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify';
             <h1>{{ 'Cuenta activada' | t }}</h1>
             <p>{{ 'Tu dirección queda confirmada y ya has entrado. Bienvenida, bienvenido: cuando quieras, preséntate.' | t }}</p>
             <p><a class="btn btn-brand" routerLink="/c/presentaciones">{{ 'Ir a presentaciones' | t }}</a></p>
+          } @else if (action() === 'change') {
+            <h1>{{ 'Dirección de correo actualizada' | t }}</h1>
+            <p>{{ 'A partir de ahora los avisos de seguridad y la recuperación de la contraseña van a esta dirección. Si recibías el resumen semanal, vuelve a activarlo desde Ajustes: el permiso era de la dirección anterior.' | t }}</p>
+            <p><a class="btn btn-brand" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }">{{ 'Ir a Ajustes' | t }}</a></p>
           } @else if (action() === 'confirm') {
             <h1>{{ 'Dirección confirmada' | t }}</h1>
             <p>{{ 'A partir de ahora recibirás el resumen semanal los lunes. Si una semana no hay nada nuevo, no se envía; y cada correo lleva un enlace para dejar de recibirlo.' | t }}</p>
@@ -56,12 +62,16 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify';
           @switch (action()) {
             @case ('confirm') { <h1>{{ 'No hemos podido confirmar la dirección' | t }}</h1> }
             @case ('verify') { <h1>{{ 'No hemos podido activar la cuenta' | t }}</h1> }
+            @case ('change') { <h1>{{ 'No hemos podido cambiar la dirección' | t }}</h1> }
             @default { <h1>{{ 'No hemos podido darte de baja' | t }}</h1> }
           }
           <p>{{ error() }}</p>
           @if (action() === 'verify') {
             <p>{{ 'Si el enlace ha caducado, inicia sesión con tu usuario y contraseña: te enviaremos uno nuevo. Si la cuenta ya no existe, puedes' | t }}
               <a routerLink="/register">{{ 'registrarte de nuevo' | t }}</a>.</p>
+          } @else if (action() === 'change') {
+            <p>{{ 'Tu cuenta sigue con su dirección anterior. Si el enlace ha caducado o cambiaste la contraseña después de pedirlo, vuelve a pedir el cambio desde' | t }}
+              <a routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }">{{ 'Ajustes › Cuenta' | t }}</a>.</p>
           } @else {
             <p>{{ 'Puedes gestionar el resumen desde' | t }}
               <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">{{ 'Ajustes › Notificaciones' | t }}</a>
@@ -107,6 +117,7 @@ export class EmailLinkComponent implements OnInit {
       return;
     }
     const call: Observable<unknown> = this.action() === 'verify' ? this.auth.verifyEmail(token)
+      : this.action() === 'change' ? this.api.confirmEmailChange(token)
       : this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
     // The token has done its work: take it out of the address bar and the
     // history so a shared screen or a synced browser does not keep it (S-19).

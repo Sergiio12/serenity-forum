@@ -35,19 +35,19 @@
         <article class="managed-tag-card">
           <div class="managed-tag-main">
             @if (renameTarget() === tag.slug) {
-              <div class="managed-tag-rename-form">
+              <div class="managed-tag-rename-form" [appReturnFocus]="'#rename-' + tag.slug">
                 <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }"
                        [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
                        (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
                 <button class="btn btn-primary btn-sm" type="button"
-                        [disabled]="!!operation() || renameDraft().trim().length < titleMin" (click)="rename()">{{ 'Guardar' | t }}</button>
+                        [appBusy]="renaming()" [disabled]="renameDraft().trim().length < titleMin" (click)="rename()">{{ 'Guardar' | t }}</button>
                 <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">{{ 'Cancelar' | t }}</button>
               </div>
             } @else {
               <div>
                 <strong>{{ tag.title }}</strong>
                 <code>{{ tag.slug }}</code>
-                <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title"
+                <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title" [id]="'rename-' + tag.slug"
                         [disabled]="!!operation()" (click)="startRename(tag)">
                   <app-icon name="edit" [size]="12" /> {{ 'Renombrar' | t }}
                 </button>
@@ -63,24 +63,24 @@
               @for (alias of tag.aliases; track alias) {
                 <span class="alias-chip">
                   {{ alias }}
-                  <button type="button" [attr.aria-label]="'Retirar sinónimo {alias}' | t: { alias }" [disabled]="!!operation()"
+                  <button type="button" [attr.aria-label]="'Retirar sinónimo {alias}' | t: { alias }" [appBusy]="removingAlias(alias)" [disabled]="!!operation() && !removingAlias(alias)"
                           (click)="removeAlias(tag, alias)">×</button>
                 </span>
               }
             }
           </div>
           @if (aliasTarget() === tag.slug) {
-            <div class="managed-tag-alias-form">
+            <div class="managed-tag-alias-form" [appReturnFocus]="'#alias-' + tag.slug">
               <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t" [attr.aria-label]="'Nuevo sinónimo' | t"
                      [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
-                     (keyup.enter)="addAlias()" />
-              <button class="btn btn-primary btn-sm" type="button" [disabled]="!!operation()" (click)="addAlias()">
+                     (keyup.enter)="addAlias()" (keyup.escape)="aliasTarget.set(''); newAlias.set('')" appFocusOnShow />
+              <button class="btn btn-primary btn-sm" type="button" [appBusy]="addingAlias()" [disabled]="!!operation() && !addingAlias()" (click)="addAlias()">
                 <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
               </button>
               <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">{{ 'Cancelar' | t }}</button>
             </div>
           } @else {
-            <button class="row-action" type="button" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
+            <button class="row-action" type="button" [id]="'alias-' + tag.slug" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
               <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
             </button>
           }
@@ -110,7 +110,7 @@
             }
           </select>
         </label>
-        <button class="btn btn-danger" type="button" [disabled]="!!operation() || !mergeSource() || !mergeTarget() || mergeSource() === mergeTarget()"
+        <button class="btn btn-danger" type="button" [appBusy]="merging()" [disabled]="(!!operation() && !merging()) || !mergeSource() || !mergeTarget() || mergeSource() === mergeTarget()"
                 (click)="merge()">
           <app-icon name="restore" [size]="13" /> {{ 'Fusionar' | t }}
         </button>

@@ -17,11 +17,11 @@
 > `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 >
-> **Estado a 2026-10-21 (v2.141.20)**, para quien llegue aquí buscando cifras: 56
-> migraciones (H2 y dialecto PostgreSQL), 575 pruebas Java, 809 pruebas Jest en 123
-> suites, 2050 claves i18n en 68/68 plantillas, `make check` como puerta única (Actions en
+> **Estado a 2026-10-26 (v2.186.1)**, para quien llegue aquí buscando cifras: 57
+> migraciones (H2 y dialecto PostgreSQL), 678 pruebas Java, 948 pruebas Jest en 144
+> suites, 2216 claves i18n en 75/75 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
-> `docs/security/AUDITORIA-2026-10.md` (S-01…S-44); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
+> `docs/security/AUDITORIA-2026-10.md` (S-01…S-89); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
 > la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.
 
 ---
@@ -912,9 +912,10 @@ Jest 30, jest-preset-angular 15, jsdom 26, ESLint 9, angular-eslint 19, typescri
 TypeScript 5.7, Puppeteer 25. Todo fijado por `package-lock.json` e instalado con `npm ci`.
 
 La política sobre los avisos de `npm audit` está en `.deps-audit.json`: umbral `high`,
-revisión global antes de `2027-06-30`, y 45 pares aviso×paquete aceptados con motivo y
-fecha propia. El grupo de Angular 19 (8 avisos de runtime) tiene `review-by: 2026-12-31`
-porque la corrección llega en Angular 20, un salto mayor planificado.
+revisión global antes de `2027-06-30` y, desde la 2.182.0, **ninguna excepción npm**: los
+avisos de la cadena de compilación se corrigen con `npm audit fix` y, cuando el CLI de Angular
+fija una versión vulnerable (vite 8.3.0 en `@angular/build` 22.2.4), con un `overrides` en
+`package.json`. Las excepciones que quedan son las dos de Spring MVC 6.2 (no aplican; ADR 0022).
 
 Estado del informe en el momento de la auditoría: **45 avisos (1 crítico, 23 altos, 19
 moderados, 2 bajos), los 45 aceptados**.
@@ -1063,12 +1064,10 @@ Ambos en `application.yml`, ambos sobrescribibles, ninguno sobrescrito por defec
    `Serenidad2026` (incluidas `admin` y `EquipoSerenidad`).
 
 Ninguno es un bug: son valores correctos para desarrollo local, que es lo que el proyecto
-declara ser. Pero no hay perfil `prod` que los cambie, y `tools/doctor` comprueba la
-*longitud* del secreto (`✔ jwt.secret: secreto de sesión de longitud firmada`), no si es el
-de desarrollo.
-
-**Antes de desplegar:** documentar un perfil de producción o añadir la comprobación al
-`doctor`.
+declara ser. Desde entonces: `application-prod.yml` elimina ambos; `SigningKeyGuard` (S-66,
+v2.164.0) aborta el arranque con `prod` o `postgres` si la clave es la de desarrollo;
+`application-postgres.yml` apaga la semilla salvo `SERENITY_SEED_DEMO_DATA=true` y
+`DemoSeedPolicy` (S-68, v2.165.0) la ignora siempre con `prod` activo.
 
 ### 9.5 `https://*.e2b.app` en los orígenes CORS por defecto
 

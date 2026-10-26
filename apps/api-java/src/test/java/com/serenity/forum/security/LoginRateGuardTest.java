@@ -21,7 +21,7 @@ class LoginRateGuardTest {
                 new AppProperties.Cors(List.of()), true,
                 new AppProperties.Security(loginAttempts, 15, registerPerHour, 3, 0, 0),
                 new AppProperties.Moderation(3),
-                new AppProperties.Posting(10, 60, 30, 120, 10));
+                new AppProperties.Posting(10, 60, 30, 120, 10, 120));
         return new LoginRateGuard(new RateLimiter(), properties);
     }
 

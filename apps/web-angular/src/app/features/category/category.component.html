@@ -66,7 +66,7 @@
     </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
-      <h3>{{ 'Aún no hay hilos aquí' | t }}</h3>
+      <h2>{{ 'Aún no hay hilos aquí' | t }}</h2>
       <p>{{ 'Sé la primera persona en abrir la conversación.' | t }}</p>
     </div>
   } @else {
@@ -99,7 +99,7 @@
             @if (thread.solved) {
               <span class="solved-chip"><app-icon name="check" [size]="11" /> {{ 'Resuelto' | t }}</span>
             }
-            <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" [compact]="true" />
+            <app-rank-badge [title]="thread.author.title" [points]="thread.author.trophyPoints" [isStaff]="thread.author.staff" [compact]="true" />
             <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
             <span class="dot">·</span>
             <span>{{ thread.createdAt | timeAgo }}</span>

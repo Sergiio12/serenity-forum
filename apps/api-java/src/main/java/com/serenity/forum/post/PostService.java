@@ -8,7 +8,9 @@ import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.RowLocks;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.safety.SafetySignalService;
@@ -45,14 +47,16 @@ public class PostService {
     private final AuditService audit;
     private final SafetySignalService safety;
     private final ContentAuthority authority;
+    private final RowLocks rowLocks;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public PostService(PostRepository postRepository, UserRepository userRepository,
             EditHistoryService editHistory, PostDtoAssembler assembler,
             WordFilterService wordFilters, AuditService audit,
             com.serenity.forum.config.AppProperties properties, SafetySignalService safety,
-            ContentAuthority authority) {
+            ContentAuthority authority, RowLocks rowLocks) {
         this.postRepository = postRepository;
+        this.rowLocks = rowLocks;
         this.authority = authority;
         this.userRepository = userRepository;
         this.editHistory = editHistory;
@@ -153,9 +157,16 @@ public class PostService {
         // staff branch and so saw every held message —content included— while a
         // signed-in member did not; the anti-spam hold was invisible to exactly
         // the readers it exists for: visitors and crawlers.
-        Page<Post> posts = seesEverything(viewer)
-                ? postRepository.findPageByThreadId(thread.getId(), pageable)
-                : postRepository.findVisiblePageByThreadId(thread.getId(), viewerIdOrNobody(viewer), pageable);
+        Page<Post> posts;
+        if (thread.isDeleted() && thread.getDeletedAt() != null) {
+            // Only the staff reaches a deleted thread: its messages left with it
+            // and the filter hides them, so they are read by the deletion instant.
+            posts = postRepository.findDeletedPageWithThreadAt(thread.getId(), thread.getDeletedAt(), pageable);
+        } else if (seesEverything(viewer)) {
+            posts = postRepository.findPageByThreadId(thread.getId(), pageable);
+        } else {
+            posts = postRepository.findVisiblePageByThreadId(thread.getId(), viewerIdOrNobody(viewer), pageable);
+        }
         return assembler.toPage(posts, viewer);
     }
 
@@ -247,6 +258,11 @@ public class PostService {
         requireAuthorOrStaff(post, editor);
         WriteAccess.requireWritable(editor);
         Optional<WordFilterDecision> verdict = wordFilters.screen(request.content(), editor);
+        if (request.reason() != null && !request.reason().isBlank()) {
+            // The reason is printed under the message and cannot be held
+            // apart from it: a match refuses the edit outright (S-84).
+            wordFilters.refuseIfMatched(request.reason(), editor, MessageKey.of("el motivo de la edición"));
+        }
         boolean hold = false;
         if (verdict.isPresent()) {
             if (verdict.get().action() == WordFilterAction.BLOCK) {
@@ -320,6 +336,9 @@ public class PostService {
     @Transactional
     public void remove(Post post) {
         ForumThread thread = post.getThread();
+        // The counters given back below are read-modify-write: message, thread
+        // and author rows are locked (and re-read) before touching them (S-71).
+        rowLocks.lock(post, thread, post.getAuthor());
         Long actor = AuditActors.currentOrNull();
         // The filter counts visible messages only, so a thread whose other
         // messages were already deleted goes with the last one left: no empty

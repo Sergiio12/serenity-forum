@@ -18,6 +18,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ValueConstants;
@@ -45,6 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * nobody noticed, because this class only runs when asked.
  */
 @ActiveProfiles("postgres")
+// The demo accounts the stories sign in with: `postgres` no longer seeds them by default (S-68).
+@TestPropertySource(properties = "serenity.seed-demo-data=true")
 @EnabledIfEnvironmentVariable(named = "SERENITY_RUN_POSTGRES_TESTS", matches = "true")
 class PostgresSmokeTest extends BaseIntegrationTest {
 

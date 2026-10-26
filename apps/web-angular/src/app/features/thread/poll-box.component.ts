@@ -7,6 +7,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { problemMessage } from '../../core/problem-detail';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Thread poll card: question, votable options with result bars, vote changes
@@ -15,7 +16,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-poll-box',
   standalone: true,
-  imports: [TPipe, AppIconComponent],
+  imports: [BusyDirective, TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-box.component.html',
   styleUrl: './poll-box.component.scss',
@@ -82,8 +83,9 @@ export class PollBoxComponent {
     this.api.closePoll(this.threadId()).subscribe({
       next: (poll) => {
         this.override.set(poll);
+        this.toast.success(this.i18n.t('Encuesta cerrada: se muestran los resultados finales.'));
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo cerrar la encuesta.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cerrar la encuesta.'))),
     });
   }
 }
