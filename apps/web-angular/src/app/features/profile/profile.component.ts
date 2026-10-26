@@ -225,6 +225,31 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  /** Whether the timeline can still grow (threads or messages beyond what is on screen). */
+  activityHasMore(): boolean {
+    const current = this.profile();
+    return !!current && (this.threadHistory.hasMore(current.recentThreads, current.threadCount)
+      || this.postHistory.hasMore(current.recentPosts, current.member.postCount));
+  }
+
+  activityLoading(): boolean {
+    return this.threadHistory.loading() || this.postHistory.loading();
+  }
+
+  /** The timeline mixes both histories, so it pages both at once. */
+  loadMoreActivity(): void {
+    const current = this.profile();
+    if (!current) {
+      return;
+    }
+    if (this.threadHistory.hasMore(current.recentThreads, current.threadCount)) {
+      this.loadMoreHistory('hilos');
+    }
+    if (this.postHistory.hasMore(current.recentPosts, current.member.postCount)) {
+      this.loadMoreHistory('mensajes');
+    }
+  }
+
   /** Next page of threads or messages of the member on screen. */
   loadMoreHistory(kind: 'hilos' | 'mensajes'): void {
     const username = this.profile()?.member.username;
@@ -776,8 +801,9 @@ export class ProfileComponent implements OnInit {
     if (!current) {
       return [];
     }
+    // Grows with the pages loaded in «Publicaciones»: both tabs walk the same history (B-111).
     const feed = [
-      ...current.recentThreads.map((thread) => ({
+      ...this.threadHistory.shown(current.recentThreads).map((thread) => ({
         kind: 'thread' as const,
         id: thread.id,
         publicKey: thread.publicKey,
@@ -785,7 +811,7 @@ export class ProfileComponent implements OnInit {
         detail: thread.categoryName,
         when: thread.createdAt,
       })),
-      ...current.recentPosts.map((post) => ({
+      ...this.postHistory.shown(current.recentPosts).map((post) => ({
         kind: 'post' as const,
         id: post.threadId,
         publicKey: post.threadKey ?? undefined,

@@ -329,6 +329,18 @@
                 }
               </ol>
             }
+            @if (activityHasMore()) {
+              <div class="card-body history-footer">
+                <button class="btn btn-secondary btn-sm history-more" type="button" [disabled]="activityLoading()"
+                        (click)="loadMoreActivity()">
+                  @if (activityLoading()) {
+                    {{ 'Cargando…' | t }}
+                  } @else {
+                    {{ 'Cargar más' | t }}
+                  }
+                </button>
+              </div>
+            }
           </section>
         }
         @case ('mensajes') {

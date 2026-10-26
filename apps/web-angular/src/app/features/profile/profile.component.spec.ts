@@ -367,6 +367,35 @@ describe('ProfileComponent', () => {
     expect(root.querySelector('.history-footer .btn-ghost')!.textContent).toContain('Ver todo su contenido');
   });
 
+  it('«Actividad reciente» crece con las mismas páginas: un «Cargar más» pide hilos y mensajes a la vez (B-111)', () => {
+    const component = create(profile({
+      recentThreads: [{ id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno',
+        categoryName: 'Sueño', replyCount: 2, createdAt: '2026-10-20T10:00:00Z' }],
+      recentPosts: [{ id: 11, threadId: 9, threadKey: 'k9', threadTitle: 'Primer día sin café',
+        excerpt: 'Yo también lo intenté…', createdAt: '2026-10-21T10:00:00Z' }],
+      threadCount: 2, member: { ...profile().member, postCount: 1 },
+    }));
+    component.openTab('actividad');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.timeline-item')).toHaveLength(2);
+
+    // Only the threads have more: one request, not two.
+    root.querySelector<HTMLButtonElement>('.history-more')!.click();
+    http.expectOne('/api/members/nube_tinta/threads?page=0&size=20').flush({
+      items: [
+        { id: 7, publicKey: 'k7', title: 'Respirar antes de dormir', categorySlug: 'sueno', categoryName: 'Sueño', replyCount: 2, createdAt: '2026-10-20T10:00:00Z' },
+        { id: 3, publicKey: 'k3', title: 'Mi primer hilo', categorySlug: 'sueno', categoryName: 'Sueño', replyCount: 0, createdAt: '2026-09-01T10:00:00Z' },
+      ], page: 0, size: 20, totalElements: 2, totalPages: 1,
+    });
+    http.expectNone('/api/members/nube_tinta/posts?page=0&size=20');
+    fixture.detectChanges();
+    const items = root.querySelectorAll('.timeline-item');
+    expect(items).toHaveLength(3);
+    expect(items[2].querySelector('.timeline-title')!.textContent).toContain('Mi primer hilo');
+    expect(root.querySelector('.history-more')).toBeNull();
+  });
+
   it('los trofeos del miembro se ven en la barra lateral', () => {
     create(profile({ trophies: [
       { code: 'FIRST_POST', title: 'Primer mensaje', points: 1, awardedAt: '2026-01-02T00:00:00Z' },

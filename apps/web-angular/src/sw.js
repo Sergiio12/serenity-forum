@@ -7,7 +7,7 @@
  * keep and are enough to make forums already visited readable on a train or
  * during a short network outage.
  */
-const VERSION = "2.175.0";
+const VERSION = "2.176.0";
 const SHELL_CACHE = `serenity-shell-${VERSION}`;
 const API_CACHE = `serenity-public-api-${VERSION}`;
 const OFFLINE_URL = '/index.html';

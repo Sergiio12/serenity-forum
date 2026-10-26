@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.176.0] — 2026-10-26
+
+### Seguridad
+
+- **La campana olvida** (S-80, BAJO). No existía retención de notificaciones: cada reacción,
+  respuesta o seguimiento dejaba para siempre una fila con nombre de usuario, título y extracto,
+  más su revisión. `NotificationMaintenance` purga cada noche los avisos leídos hace más de 90
+  días, los descartados hace más de 30 y cualquiera de más de un año, junto con su historial.
+  Revisado sin hallazgo el rastro que deja una baja en las bandejas ajenas (ADR 0018).
+
+### Perfil
+
+- **«Actividad reciente» crece con el mismo historial que «Publicaciones»**: la línea de tiempo
+  se alimenta de las páginas cargadas y ofrece su propio «Cargar más», que pide hilos y mensajes
+  a la vez (solo lo que falte de cada uno).
+
 ## [2.175.0] — 2026-10-26
 
 ### Seguridad

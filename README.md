@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.175.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.176.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -282,7 +282,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   solución) lo recuerda (`postId`/`postKey`, V36) y abre el hilo **en la página de ese mensaje**;
   si el mensaje ya no existe, el aviso sigue ahí y abre el hilo desde el principio. La página
   agrupa por día («Hoy», «Ayer», día de la semana, fecha), filtra **«Sin leer»**
-  (`?unread=true`) y, si falla la carga, ofrece reintentar en lugar de quedarse en blanco.
+  (`?unread=true`) y, si falla la carga, ofrece reintentar en lugar de quedarse en blanco. La
+  campana olvida: los avisos leídos se purgan a los 90 días, los borrados a los 30 y cualquiera
+  al año (`NotificationMaintenance`, S-80).
 - **Avisos del staff**: mensajes oficiales destacados para todo el foro.
 - **Avisos en vivo (SSE)**: la campana se actualiza al instante por un canal de eventos del
   servidor (`/api/notifications/stream`) que se abre con la sesión y se cierra al salir; los

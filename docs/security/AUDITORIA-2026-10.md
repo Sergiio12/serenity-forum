@@ -1432,6 +1432,19 @@ alternadores sin presupuesto ni memoria.
 |---|---|---|---|
 | S-79 | MEDIO | **Gracias y «me gusta» de muro como timbre.** `POST /posts/{id}/thank`, `POST /profile-posts/{id}/like` y `POST /profile-posts/comments/{id}/like` alternaban sin presupuesto y cada alta avisaba de nuevo (campana, SSE y Web Push), igual que las reacciones antes de S-78. Los «me gusta» de muro guardan el aviso sin identificador del objeto, así que no cabía la memoria exacta por mensaje. | corregido: los tres pasan por el presupuesto social (`checkSocial`); las gracias usan `notifyOnce` (una por mensaje y autor); los «me gusta» de muro, `notifyOncePer` con ventana de 24 h por actor, destinatario y tipo (varios «me gusta» en un mismo perfil el mismo día se leen como un solo aviso, que es lo que son). `SocialFloodTest` cubre los cuatro gestos |
 
+## Octogésima séptima pasada (2026-10-26, v2.176.0): qué queda de una cuenta en las campanas ajenas y cuánto crece la propia
+
+Dos preguntas que dejaba la pasada anterior. Primera: cuando una cuenta se da de baja, ¿qué
+rastro dejan sus gestos en los avisos de los demás? La baja (ADR 0018) borra los avisos
+**recibidos** por la cuenta con su historial (`PersonalDataEraser`), y los avisos que emitió
+quedan en la bandeja ajena bajo el nombre reservado de la lápida, igual que sus mensajes:
+coherente con la decisión documentada, sin hallazgo. Segunda: ¿cuánto crece `notifications` por
+cuenta? No había retención alguna.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-80 | BAJO | **La campana no olvidaba nunca.** Cada reacción, respuesta, mención y seguimiento dejaba una fila (y una revisión en `notifications_aud`) con nombre de usuario, título de hilo y extracto, para siempre: el crecimiento era lineal con la actividad de la cuenta y los datos sobrevivían a su utilidad (minimización). Las direcciones de acceso ya caducaban a los 90 días (`LoginIpMaintenance`) y las señales de bienestar revisadas a los 180. | corregido: `NotificationMaintenance` (04:20 diario) borra leídos > 90 días, descartados > 30 y cualquiera > 365, con sus revisiones, en SQL nativo como el borrado personal. `NotificationMaintenanceTest` (tres caducan, el leído de ayer queda, segundo paso en vacío) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
