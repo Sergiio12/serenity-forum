@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 
+import { AuthStore } from './auth-store';
 import { ForumApi } from './forum-api.service';
 import { MemberCard, MemberProfile } from './models/api.models';
 
@@ -40,7 +41,14 @@ const CACHE_TTL_MS = 3 * 60 * 1000;
 @Injectable({ providedIn: 'root' })
 export class MemberCardService {
   private readonly api = inject(ForumApi);
-  private readonly cache = new Map<string, { profile: MemberProfile; at: number }>();
+  private readonly auth = inject(AuthStore);
+  /**
+   * Profiles by username, stamped with the session they were read in: a profile
+   * is relative to its viewer («Te sigue», the follow button, the sanction chips
+   * the staff sees), so an entry read under another session —or none— is never
+   * served again after a login or logout on the same tab (S-87).
+   */
+  private readonly cache = new Map<string, { profile: MemberProfile; at: number; epoch: number }>();
   private showTimer: ReturnType<typeof setTimeout> | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -128,7 +136,7 @@ export class MemberCardService {
           viewerFollows: !profile.viewerFollows,
           followersCount: profile.followersCount + (profile.viewerFollows ? -1 : 1),
         };
-        this.cache.set(state.username.toLowerCase(), { profile: updated, at: Date.now() });
+        this.remember(state.username, updated);
         const current = this.popup();
         if (current?.username === state.username) {
           this.popup.set({ ...current, profile: updated });
@@ -190,12 +198,28 @@ export class MemberCardService {
     target?.focus({ preventScroll: true });
   }
 
+  private remember(username: string, profile: MemberProfile): void {
+    this.cache.set(username.toLowerCase(), { profile, at: Date.now(), epoch: this.auth.sessionEpoch() });
+  }
+
+  /** The cached profile, if it is recent and was read in the current session; otherwise null. */
+  private fresh(username: string): MemberProfile | null {
+    const cached = this.cache.get(username.toLowerCase());
+    if (cached === undefined) {
+      return null;
+    }
+    if (cached.epoch !== this.auth.sessionEpoch()) {
+      this.cache.clear();
+      return null;
+    }
+    return Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
+  }
+
   private anchor: HTMLElement | null = null;
 
   private show(username: string, member: MemberCard | string, anchor: HTMLElement, pinned = false): void {
     this.anchor = anchor;
-    const cached = this.cache.get(username.toLowerCase());
-    const cachedProfile = cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
+    const cachedProfile = this.fresh(username);
     this.popup.set({
       username,
       card: typeof member === 'string' ? null : member,
@@ -209,7 +233,7 @@ export class MemberCardService {
     }
     this.api.member(username).subscribe({
       next: (profile) => {
-        this.cache.set(username.toLowerCase(), { profile, at: Date.now() });
+        this.remember(username, profile);
         const current = this.popup();
         if (current?.username === username) {
           this.popup.set({ ...current, profile, loading: false });

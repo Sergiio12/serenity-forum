@@ -39,6 +39,11 @@
 }
 
 .pop-head {
+  /* Se monta sobre la portada con el margen negativo; como la portada es
+     `position: relative` (por el botón de cerrar), sin posicionar también la
+     cabecera el nombre quedaba pintado DEBAJO de ella: solo se veía el avatar,
+     que sí está posicionado (U-80). */
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 12px;

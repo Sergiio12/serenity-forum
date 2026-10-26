@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
@@ -104,6 +107,19 @@ describe('MemberHoverCardComponent', () => {
     host.state.set(popup({ profile: { member: CARD, recentThreads: [], recentPosts: [] } as unknown as MemberProfile }));
     render();
     expect(root.querySelector('.pop-latest')).toBeNull();
+  });
+
+  it('the header that overlaps the cover is positioned, otherwise the cover paints over the username (U-80)', () => {
+    // jsdom does not paint: the stacking rule is checked on the stylesheet itself. A positioned
+    // cover (`.pop-cover`, for the close button) paints above every static sibling that overlaps
+    // it, so `.pop-head` must be positioned too or the name disappears behind the tint.
+    const sheet = readFileSync(join(__dirname, 'member-hover-card.component.scss'), 'utf8');
+    const head = /\.pop-head\s*\{([^}]*)\}/.exec(sheet)![1];
+    const cover = /\.pop-cover\s*\{([^}]*)\}/.exec(sheet)![1];
+
+    expect(cover).toContain('position: relative');
+    expect(head).toContain('position: relative');
+    expect(head).toContain('margin-top: -');
   });
 
   it('the team and the administration tint the cover with their own colours', () => {

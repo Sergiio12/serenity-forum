@@ -4,7 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
-## [2.183.1] — 2026-10-26
+## [2.184.0] — 2026-10-26
+
+### Seguridad
+
+- **La tarjeta de miembro olvida lo que leyó otra sesión** (S-87, BAJO): la caché de perfiles de
+  la tarjeta emergente (tres minutos, en memoria de la pestaña) se sella con la época de sesión;
+  un inicio o cierre de sesión en la misma pestaña invalida lo leído antes, así que «Te sigue»,
+  el botón Seguir o las chapas de sanción que ve el equipo no se muestran a quien llega después.
+
+### Interfaz
+
+- **El nombre vuelve a la tarjeta de miembro** (U-80): la portada teñida se pintaba por encima del
+  nombre de usuario —solo se veía el avatar— en cualquier ancho y tema. La cabecera que se monta
+  sobre la portada queda posicionada; una prueba vigila la regla.
+
 
 ### Interfaz
 

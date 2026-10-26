@@ -1,6 +1,8 @@
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError, Subject } from 'rxjs';
 
+import { AuthStore } from './auth-store';
 import { ForumApi } from './forum-api.service';
 import { MemberCard, MemberProfile } from './models/api.models';
 import { MemberCardService } from './member-card.service';
@@ -64,6 +66,7 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
   let profileFail: boolean;
   let followCalls: string[];
   let unfollowCalls: string[];
+  let sessionEpoch: WritableSignal<number>;
 
   const bootService = (): void => {
     service = TestBed.inject(MemberCardService);
@@ -72,10 +75,12 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
   beforeEach(() => {
     profileCalls = [];
     profileFail = false;
+    sessionEpoch = signal(0);
     followCalls = [];
     unfollowCalls = [];
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthStore, useValue: { sessionEpoch } },
         {
           provide: ForumApi,
           useValue: {
@@ -128,6 +133,7 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
     const pendiente = new Subject<MemberProfile>();
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthStore, useValue: { sessionEpoch } },
         {
           provide: ForumApi,
           useValue: {
@@ -188,6 +194,20 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
     expect(profileCalls).toEqual(['nube_tinta']); // una sola llamada
     expect(service.popup()!.loading).toBe(false);
     expect(service.popup()!.profile!.followersCount).toBe(2); // directo de caché
+  }));
+
+  it('la caché no sobrevive a un cambio de sesión: el perfil es relativo a quien lo mira (S-87)', fakeAsync(() => {
+    service.enter('nube_tinta', anchor());
+    tick(180);
+    tick(0);
+    service.hideNow();
+
+    sessionEpoch.set(sessionEpoch() + 1); // login o logout en la misma pestaña
+    service.enter('nube_tinta', anchor());
+    tick(180);
+    tick(0);
+    expect(profileCalls).toEqual(['nube_tinta', 'nube_tinta']); // se vuelve a pedir
+    expect(service.popup()!.profile!.followersCount).toBe(2);
   }));
 
   it('un perfil inexistente libera el spinner y muestra la tarjeta mínima', fakeAsync(() => {

@@ -1571,6 +1571,23 @@ viene del filtro de cabeceras; sin avatar o sobre una lápida responde `404` sin
 | S-86 | BAJO | **La subida de avatar no tenía presupuesto.** Era la única escritura autenticada que gasta CPU antes de validar nada (decodificar hasta el techo de píxeles y recomprimir) y deja un fichero, y se podía repetir sin límite desde una sesión. | corregido: `PostingRateGuard.checkAvatar` —12 por cuenta y hora, contadas antes de tocar la imagen— con `429` y `Retry-After`. `AvatarFlowTest` (+1: 12 pasan, la 13.ª no, otra cuenta sí) |
 | — | i18n | Los mensajes de los presupuestos (`PostingRateGuard`, exportación) no estaban en el diccionario del servidor: un cliente en inglés recibía el `429` en castellano. El escáner `serenity_i18n_map server-check` no veía `guard(…)` ni `new FloodingException(…)`. | corregido: 8 claves nuevas (492), el escáner reconoce ambas llamadas y su prueba lo cubre; `AvatarFlowTest` comprueba el `429` traducido con `Accept-Language: en` |
 
+## Nonagésima quinta pasada (2026-10-26, v2.184.0): la tarjeta de miembro y la presencia, desde el navegador
+
+Revisión del lado cliente de la tarjeta de miembro (`core/member-card.service`,
+`shared/member-hover`) y del latido de presencia (`POST /api/presence/ping`), con capturas reales
+a 360 px.
+
+**Presencia, sin hallazgo.** La sección viaja como texto llano (`@Pattern` cerrado, 80
+caracteres), pasa por el filtro de palabras como cualquier mensaje (S-83), se escribe con una
+actualización en sitio que no deja revisión ni rastro de auditoría, y sale del perfil solo cuando
+el miembro mantiene visible su presencia. La API de perfil decide cada bandera relativa al
+espectador (`viewerFollows`, `followsYou`, `viewerCan*`), las sanciones solo las ve el propio
+miembro o el equipo y `warningPoints` igual.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-87 | BAJO | **La caché de tarjetas sobrevivía a la sesión.** `MemberCardService` guarda cada perfil tres minutos en memoria de la pestaña. Ese perfil es *relativo a quien lo pidió*: «Te sigue», el estado del botón Seguir y —si lo pidió alguien del equipo— las chapas «Suspendido»/«Silenciado». Al cerrar sesión en un dispositivo compartido, quien entrase después (o navegase sin cuenta) en la misma pestaña y pasase por el mismo nombre durante esos tres minutos veía la tarjeta del anterior, sanciones incluidas. `AuthStore.sessionEpoch` existía para esto («stores reset on change») pero nadie lo consultaba. | corregido: cada entrada se sella con la época de sesión y una época distinta vacía la caché antes de responder; prueba `la caché no sobrevive a un cambio de sesión` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
