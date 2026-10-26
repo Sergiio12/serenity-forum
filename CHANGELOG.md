@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.169.0] — 2026-10-26
+
+### Corregido
+
+- **La misma escritura dos veces en el mismo instante respondía 500** (S-72, MEDIO). Seguir a
+  alguien, agradecer un mensaje, vigilar una etiqueta, pedir el resumen por correo o registrar el
+  mismo nombre desde dos pestañas a la vez: el servicio comprobaba «todavía no» para las dos
+  peticiones y la restricción única de PostgreSQL detenía la segunda al confirmar; esa excepción
+  (`DataIntegrityViolationException`) no tenía quien la atendiera y acababa en el 500 genérico
+  con traza de error e incidente técnico. Medido en PostgreSQL 16 con `PostgresConcurrencyTest`:
+  `follow=[201, 500]`, `thank=[200, 500]`, `register=[201, 500]`. Ahora responde `409` con el
+  mismo contrato que la secuencial («Esa operación ya se había realizado o choca con un dato
+  existente.») y un WARN sin incidente; y una transacción abortada por un bloqueo —interbloqueo o
+  espera agotada, posible desde los bloqueos de fila de la 2.168.0— responde `409` con
+  `Retry-After: 1` en lugar de 500. Tras el cambio: `follow=[201, 409]`, `thank=[409, 200]`,
+  `register=[201, 409]`, cero errores no controlados en el registro.
+
 ## [2.168.0] — 2026-10-26
 
 ### Corregido

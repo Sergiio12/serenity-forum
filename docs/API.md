@@ -4,7 +4,12 @@ Contrato completo de la API. Base: `http://localhost:8080/api`. Autenticación p
 **JWT Bearer** (cabecera `Authorization: Bearer <token>`), emitido por `POST /auth/login`.
 Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; escribir exige sesión.
 Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
-`errors[]`.
+`errors[]`. Dos respuestas transversales desde la 2.169.0 (S-72): la misma escritura llegando **dos
+veces en el mismo instante** (doble clic, dos pestañas: seguir, agradecer, vigilar una etiqueta,
+pedir el resumen, registrar el mismo nombre…) responde `409` igual que la secuencial —la restricción
+única de la base la detiene al confirmar y no es un incidente—; y una transacción que el motor
+aborta por un bloqueo (interbloqueo, espera agotada) responde `409` con `Retry-After: 1`: no se
+escribió nada y basta con repetir la petición.
 
 Notas transversales desde la 2.19.0:
 

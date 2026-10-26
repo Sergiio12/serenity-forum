@@ -1316,6 +1316,28 @@ duplicadas. Se ensayó con peticiones realmente simultáneas sobre PostgreSQL 16
 |---|---|---|---|
 | S-71 | ALTO | **Pérdida de actualizaciones en los contadores**. `posts.like_count`, `users.likes_received`, `forum_threads.reply_count` y `users.post_count` (y los `like_count` del muro) se incrementaban en memoria (`set(get() + 1)`) y se escribían al confirmar; con `READ COMMITTED` dos transacciones leen el mismo valor y la última pisa a la primera. Medido: ocho respuestas simultáneas a un hilo → `reply_count = 1`. Afecta a lo que la comunidad ve (respuestas por hilo), a la clasificación y a los trofeos (reacciones recibidas). Votos de encuesta, reacciones y agradecimientos duplicados están cubiertos por sus restricciones únicas (`uq_votes_user_poll`, `uq_reaction_user_post`, `uq_thanks_user_post`): la segunda petición del mismo miembro falla, no corrompe. | corregido: bloqueo de fila `FOR UPDATE` en la primera carga de la transacción y orden fijo mensaje → hilo → miembro (ADR 0045); `RowLocks` relee bajo bloqueo lo ya cargado; `PostgresConcurrencyTest` en `make postgres-smoke` (10/10): 8 reacciones → `like_count` 8 y `likes_received` 8; 8 respuestas → `reply_count` 8 |
 
+## Octogésima pasada (2026-10-26, v2.169.0): la misma escritura dos veces en el mismo instante
+
+Pregunta: la pasada anterior cubrió los contadores; ¿qué hace el resto de escrituras con estado
+cuando llegan duplicadas a la vez (doble clic, dos pestañas, un cliente que reintenta)? Se
+inventariaron las restricciones únicas de las migraciones PostgreSQL (seguir, favorito, vigilar
+hilo y etiqueta, reacción, agradecimiento, voto, resumen por correo, nombre y correo de usuario,
+llaves de acceso, suscripciones push…) y los manejadores de `RestExceptionHandler`: ninguno
+atendía `DataIntegrityViolationException` ni los fallos de bloqueo. Se ensayó con dos peticiones
+idénticas del mismo miembro en el mismo instante sobre PostgreSQL 16 (`PostgresConcurrencyTest`,
+segunda prueba).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-72 | MEDIO | **El duplicado simultáneo acababa en 500**. El servicio comprueba «todavía no» (`existsBy…`) y guarda; con dos transacciones a la vez ambas pasan la comprobación y la restricción única detiene la segunda al confirmar. Sin manejador, la excepción caía en el 500 genérico: traza `ERROR` en el registro, incidente técnico en la consola y una respuesta que al cliente le dice «fallo del servidor» cuando la operación ya estaba hecha. Medido: `follow=[201, 500]`, `thank=[200, 500]`, `tag watch=[200, 500]`, `digest=[202, 500]`, `register=[201, 500]` (favorito y vigilar hilo ya respondían 200/200). No corrompe datos —la restricción hace su trabajo— pero ensucia el registro de errores que el equipo vigila y, en el alta, un atacante podía fabricar incidentes a voluntad con dos registros gemelos. | corregido: `DataIntegrityViolationException` → `409` con el mismo detalle que la ruta secuencial y un WARN sin incidente; `PessimisticLockingFailureException` (interbloqueo, espera agotada, posible desde los bloqueos de la 2.168.0) → `409` + `Retry-After: 1`. `PostgresConcurrencyTest` (11/11) exige que ninguna de las siete escrituras dobles responda 5xx, que el alta gemela sea exactamente `{201, 409}` y que el doble «seguir» deje una sola fila y `followersCount = 1`; `UnexpectedErrorHandlingTest` fija los dos manejadores en H2 |
+
+Comprobado sin hallazgo en la misma pasada: favorito y vigilar hilo (ambos responden 200/200 al
+doble: el segundo encuentra la fila del primero o la alterna, nunca falla); denuncias (`409` por
+comprobación previa y sin restricción única: el duplicado simultáneo dejaría dos denuncias
+abiertas del mismo denunciante, que el equipo resuelve de una en una —aceptado, no es corrupción
+ni fuga—); y las reacciones, que desde la 2.168.0 bloquean el mensaje antes de leer el estado y
+por tanto se serializan.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

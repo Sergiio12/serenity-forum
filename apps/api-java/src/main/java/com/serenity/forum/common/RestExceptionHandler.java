@@ -2,6 +2,8 @@ package com.serenity.forum.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -240,6 +242,33 @@ public class RestExceptionHandler {
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
         incidents.capture(ex, HttpStatus.FORBIDDEN.value(), currentPath(), currentMethod());
         return build(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.");
+    }
+
+    /**
+     * The same write arriving twice at the same instant (a double click, two
+     * tabs): the service checked «not yet» for both and the unique constraint
+     * stopped the second one at commit. The sequential path answers 409, so
+     * does this one; it is the everyday case the constraints exist for, not an
+     * incident (S-72).
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDuplicateWrite(DataIntegrityViolationException ex) {
+        log.warn("Escritura rechazada por una restricción de la base ({} {}): {}", currentMethod(), currentPath(),
+                ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Esa operación ya se había realizado o choca con un dato existente.");
+    }
+
+    /**
+     * Two writers waiting for each other, or a row lock that took too long:
+     * the engine aborted this transaction so the other could finish. Nothing
+     * was written; the client may simply try again (ADR 0045).
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleLockFailure(PessimisticLockingFailureException ex) {
+        log.warn("Transacción abortada por un bloqueo ({} {}): {}", currentMethod(), currentPath(),
+                ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).header(HttpHeaders.RETRY_AFTER, "1")
+                .body(build(HttpStatus.CONFLICT, "Otra operación estaba escribiendo lo mismo. Inténtalo de nuevo."));
     }
 
     /**

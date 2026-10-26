@@ -69,3 +69,8 @@ comportamiento en H2 y en PostgreSQL; sin reescribir los servicios.
   retención de una respuesta editada (`holdEditedReply`, que no puede releer un mensaje a medio
   editar) y las recuentas administrativas de `ThreadAdminService`, que recalculan desde las
   filas y no suman.
+- Un bloqueo que el motor aborta (interbloqueo por un orden distinto al fijado, espera agotada)
+  llega al cliente como `409` con `Retry-After: 1` y un WARN en el registro, no como 500
+  (`RestExceptionHandler`, v2.169.0): la transacción no escribió nada y repetir la petición
+  es seguro. El mismo manejador cubre el duplicado simultáneo que detiene una restricción única
+  (S-72).

@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -72,6 +74,44 @@ class PostgresConcurrencyTest extends BaseIntegrationTest {
         JsonNode member = jsonOf(getAs("/api/members/" + author, authorToken)).path("member");
         assertThat(member.path("likesReceived").asLong()).as("likes_received de la autora").isEqualTo(CROWD);
         assertThat(member.path("postCount").asLong()).as("post_count de la autora").isEqualTo(1);
+    }
+
+    @Test
+    void theSameWriteTwiceAtOnceNeverEndsInAServerError() throws Exception {
+        String owner = registerNamed("pg_doble");
+        String ownerToken = login(owner, PASSWORD);
+        String other = registerNamed("pg_otra");
+        String otherToken = login(other, PASSWORD);
+        long threadId = jsonOf(postAs("/api/categories/off-topic/threads", ownerToken, """
+                {"title":"Hilo para el doble clic","content":"Dos pulsaciones en el mismo instante."}
+                """)).path("id").asLong();
+        long openingId = jsonOf(getAs("/api/threads/" + threadId, ownerToken))
+                .path("posts").path("items").path(0).path("id").asLong();
+        List<String> twice = List.of(otherToken, otherToken);
+
+        Map<String, List<Integer>> outcomes = new LinkedHashMap<>();
+        outcomes.put("follow", atOnce(twice, token -> postAs("/api/members/" + owner + "/follow", token, null)));
+        outcomes.put("bookmark", atOnce(twice, token -> postAs("/api/threads/" + threadId + "/bookmark", token, null)));
+        outcomes.put("watch", atOnce(twice, token -> postAs("/api/threads/" + threadId + "/watch", token, null)));
+        outcomes.put("thank", atOnce(twice, token -> postAs("/api/posts/" + openingId + "/thank", token, "{}")));
+        outcomes.put("tag watch", atOnce(twice, token -> postAs("/api/tags/respiracion/watch", token, "{}")));
+        outcomes.put("digest", atOnce(twice, token -> postAs("/api/digest", token, null)));
+        String wanted = "pg_gemela" + System.nanoTime() % 100_000;
+        outcomes.put("register", atOnce(List.of("", ""), token -> mockMvc.perform(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/register")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"ageConfirmed\":true,\"username\":\"" + wanted + "\",\"email\":\"" + wanted
+                                + "@test.local\",\"password\":\"Serenidad123\"}"))));
+
+        System.out.println("Escrituras dobles sobre PostgreSQL: " + outcomes);
+        outcomes.forEach((name, statuses) -> assertThat(statuses).as(name + " simultáneo")
+                .allMatch(status -> status < 500));
+        assertThat(outcomes.get("register")).as("alta gemela").containsExactlyInAnyOrder(201, 409);
+        JsonNode profile = jsonOf(getAs("/api/members/" + owner, ownerToken));
+        assertThat(profile.path("followersCount").asLong()).as("seguidores tras el doble follow").isEqualTo(1);
+        Integer followRows = jdbc.queryForObject("select count(*) from user_follows f "
+                + "join users u on u.id = f.followed_id where u.username = ?", Integer.class, owner);
+        assertThat(followRows).isEqualTo(1);
     }
 
     /** Fires one request per token at the same instant and returns the statuses in order. */

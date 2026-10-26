@@ -55,7 +55,9 @@ de moderación, administración y —desde la 2.166.0— seguridad de cuenta:
 reautenticación, step-up, TOTP, llaves de acceso, cierre de otras sesiones y
 restablecimiento por correo; cada paso debe responder 2xx) y
 `PostgresConcurrencyTest` (ocho reacciones y ocho respuestas en el mismo instante:
-los contadores deben quedar exactos, ADR 0045), los tres
+los contadores deben quedar exactos, ADR 0045; y siete escrituras dobles del mismo
+miembro —seguir, favorito, vigilar, agradecer, etiqueta, resumen, alta gemela— que
+deben responder 409 y nunca 5xx, S-72), los tres
 condicionados a `SERENITY_RUN_POSTGRES_TESTS`; desde la 2.104.3 forman parte
 de `make check`. Piden la semilla de demostración con `@TestPropertySource`,
 porque el perfil `postgres` ya no la siembra por defecto (S-68). Este smoke es la
