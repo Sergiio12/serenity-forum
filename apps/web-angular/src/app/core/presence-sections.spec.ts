@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { GENERIC_SECTION, sectionLabel } from './presence-sections';
 import { routes } from '../app.routes';
 
@@ -31,6 +34,20 @@ describe('sectionLabel', () => {
   it('ignores the query string when classifying', () => {
     expect(sectionLabel('/busqueda?q=ansiedad')).toBe('el buscador');
     expect(sectionLabel('/miembros/nube_tinta?tab=muro')).toBe('un perfil de miembro');
+  });
+
+  it('every label has an English translation: the profile shows it through the t pipe', () => {
+    const dictionary = JSON.parse(readFileSync(join(__dirname, '../../assets/i18n/en.json'), 'utf8')) as Record<string, string>;
+    const labels = new Set<string>([GENERIC_SECTION, sectionLabel('/')]);
+    for (const path of ['/miembros/x', '/mensajes', '/busqueda', '/notificaciones', '/novedades', '/calendario',
+      '/vigilados', '/marcadores', '/clasificacion', '/trofeos', '/conectados', '/etiquetas', '/ayuda',
+      '/moderacion', '/admin', '/ajustes', '/correo/x', '/miembros', '/t/1', '/c/x', '/login', '/contrasena/x',
+      '/register']) {
+      labels.add(sectionLabel(path));
+    }
+    for (const label of labels) {
+      expect(dictionary[label]).toBeTruthy();
+    }
   });
 
   it('falls back to the generic section for unknown paths', () => {

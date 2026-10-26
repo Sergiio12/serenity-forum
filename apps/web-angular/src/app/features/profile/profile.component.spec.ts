@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
 import { ProfileWallComponent } from './profile-wall.component';
@@ -255,6 +256,25 @@ describe('ProfileComponent', () => {
     expect(text).toContain('Prefiere no mostrar cuándo se conecta');
     expect(text).not.toMatch(/Fue visto por última vez:\s*$/m);
     expect(text).toContain('Oculta');
+  });
+
+  it('la sección «viendo …» se traduce al mostrarla: el servidor guarda la clave en español', async () => {
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    create(profile({ member: card('nube_tinta', { online: true }), lastSection: 'un perfil de miembro' }));
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+
+    expect(text).toContain('viewing a member profile');
+    expect(text).not.toContain('un perfil de miembro');
+    await i18n.set('es');
+  });
+
+  it('el avatar va en la portada, junto al nombre, y no hay una segunda copia grande en la lateral', () => {
+    create(profile({ member: card('nube_tinta') }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.cover-main .cover-avatar app-avatar')).not.toBeNull();
+    expect(page.querySelector('.member-side .avatar-block')).toBeNull();
   });
 
   it('los puntos de advertencia solo se pintan cuando la API los entrega', () => {

@@ -4,7 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
-## [2.183.0] — 2026-10-26
+## [2.183.1] — 2026-10-26
+
+### Interfaz
+
+- **Perfil en móvil** (U-79): desde la 2.140.0 la portada de un perfil visto a ≤ 920 px no mostraba
+  el avatar y la cara de 168 px quedaba al final de la página, detrás del muro (la regla que lo
+  escondía estaba dentro de la consulta de escritorio en vez de la de móvil). El avatar vive ahora
+  en la portada, junto al nombre, a cualquier ancho; la copia grande de la lateral desaparece.
+  Escritorio byte a byte igual.
+- La frase de presencia «viendo un perfil de miembro» se traduce entera: las etiquetas de sección
+  (`core/presence-sections`) pasan a ser claves del diccionario (25 entradas en inglés) y el
+  perfil las pasa por el `t` pipe; una prueba comprueba que todas tienen traducción.
+
 
 ### Seguridad
 

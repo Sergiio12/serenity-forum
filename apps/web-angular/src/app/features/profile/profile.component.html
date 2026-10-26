@@ -47,10 +47,10 @@
             <p class="lastseen">
               @if (p.member.online) {
                 <span class="online-label"><app-presence-dot [online]="true" /> {{ 'En línea ahora' | t }}</span>
-                @if (p.lastSection) { <span class="sep">·</span> {{ 'viendo {section}' | t: { section: p.lastSection } }} }
+                @if (p.lastSection) { <span class="sep">·</span> {{ 'viendo {section}' | t: { section: (p.lastSection | t) } }} }
               } @else if (p.member.lastSeenAt) {
                 {{ 'Fue visto por última vez:' | t }}
-                @if (p.lastSection) { {{ 'viendo {section},' | t: { section: p.lastSection } }} }
+                @if (p.lastSection) { {{ 'viendo {section},' | t: { section: (p.lastSection | t) } }} }
                 <strong>{{ p.member.lastSeenAt | timeAgo }}</strong>
               } @else {
                 {{ 'Prefiere no mostrar cuándo se conecta.' | t }}
@@ -456,13 +456,6 @@
     </div>
 
     <aside class="member-side">
-      <div class="side-block avatar-block">
-        <span class="avatar-wrap">
-          <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
-          <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
-        </span>
-      </div>
-
       <div class="side-block">
         <dl class="side-stats">
           <div><dt>{{ 'Última actividad' | t }}</dt><dd>

@@ -28,27 +28,6 @@
      dos columnas el lateral se pinta a la izquierda (U-70). */
   @media (min-width: 57.5625em) {
     .member-side { order: -1; }
-
-    .avatar-block { display: none; }
-
-    .cover-main {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 14px;
-      align-items: center;
-
-      .cover-avatar {
-        display: block;
-        grid-row: 1 / span 2;
-        line-height: 0;
-        border-radius: 14px;
-        box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
-      }
-
-      .cover-id { grid-column: 2; align-self: end; }
-      .cover-badges { grid-column: 2; align-self: start; margin-top: 4px; }
-      .cover-about, .status-line, .lastseen { grid-column: 1 / -1; }
-    }
   }
 }
 
@@ -73,27 +52,6 @@
     letter-spacing: 0.06em;
     color: var(--text-faint);
   }
-}
-
-.avatar-block {
-  display: flex;
-  justify-content: center;
-  padding: 16px 14px;
-}
-
-/* El punto de presencia se apoya en la esquina «cerrada» de la hoja (abajo a
-   la izquierda), que es la única con radio pequeño. */
-.avatar-wrap {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.avatar-presence {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  line-height: 1;
 }
 
 /* Perfil sin género, cumpleaños ni ubicación: una línea en vez de tres rayas. */
@@ -315,11 +273,25 @@
 
 .cover-main {
   min-width: 0;
+  /* El avatar vive en la portada, junto al nombre, a cualquier ancho: en una
+     columna la lateral baja al final de la página y la cara no puede irse con
+     ella (U-70 lo dejó solo para escritorio; desde la 2.184.0 vale para todo). */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
 
-  /* En escritorio el avatar grande vive en la columna lateral; en pantallas
-     estrechas la lateral baja al final de la página, así que la portada
-     muestra uno pequeño y la ficha del avatar grande se oculta (ver 920px). */
-  .cover-avatar { display: none; }
+  .cover-avatar {
+    display: block;
+    grid-row: 1 / span 2;
+    line-height: 0;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  }
+
+  .cover-id { grid-column: 2; align-self: end; }
+  .cover-badges { grid-column: 2; align-self: start; margin-top: 4px; }
+  .cover-about, .status-line, .lastseen { grid-column: 1 / -1; }
 
   h1 {
     margin: 0;
