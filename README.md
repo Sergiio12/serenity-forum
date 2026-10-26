@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.176.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.177.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -615,6 +615,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   (ADR 0035, 0036): la cuenta nueva entra desde el enlace del correo y el alta responde igual
   exista o no la dirección; «¿Olvidaste tu contraseña?» envía un enlace de una hora y un solo
   uso que cierra todas las sesiones y no abre ninguna. Sin relé, nada de esto cambia.
+- **Cambiar la dirección de correo** (ADR 0046) desde Ajustes › Cuenta: se pide con la
+  contraseña, el buzón nuevo confirma abriendo un enlace de 24 horas y el antiguo recibe aviso
+  al pedirlo y al confirmarse; hasta entonces no cambia nada. Si cambias la contraseña entre
+  medias el enlace deja de valer. Sin relé, el cambio se aplica con la contraseña.
 
 ### Salud mental, el propósito del foro
 

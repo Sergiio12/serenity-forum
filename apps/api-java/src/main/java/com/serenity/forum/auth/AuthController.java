@@ -32,13 +32,15 @@ public class AuthController {
     private final LoginRateGuard rateGuard;
     private final PasswordResetService passwordReset;
     private final StepUpService stepUp;
+    private final EmailChangeService emailChange;
 
     public AuthController(AuthService authService, LoginRateGuard rateGuard, PasswordResetService passwordReset,
-            StepUpService stepUp) {
+            StepUpService stepUp, EmailChangeService emailChange) {
         this.authService = authService;
         this.rateGuard = rateGuard;
         this.passwordReset = passwordReset;
         this.stepUp = stepUp;
+        this.emailChange = emailChange;
     }
 
     /**
@@ -186,6 +188,30 @@ public class AuthController {
         rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.changePassword(principal.getUsername(), request);
         return authService.issueSessionAfterPasswordChange(principal.getUsername());
+    }
+
+    /**
+     * Moves the account to another mailbox (ADR 0046): the password proves
+     * the request, the new address confirms itself through the link it gets,
+     * the old one is told. 202 with {@code pending=true} while the link is
+     * out; 200 with {@code pending=false} when the forum has no mail and the
+     * change applied at once.
+     */
+    @PostMapping("/change-email")
+    public ResponseEntity<EmailChangeResponse> changeEmail(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody ChangeEmailRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
+        EmailChangeResponse response = emailChange.request(principal.getUsername(), request.currentPassword(),
+                request.newEmail());
+        return ResponseEntity.status(response.pending() ? HttpStatus.ACCEPTED : HttpStatus.OK).body(response);
+    }
+
+    /** The link mailed to the new address: no session needed, the token is the proof. */
+    @PostMapping("/change-email/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmEmailChange(@Valid @RequestBody MailTokenRequest request, HttpServletRequest http) {
+        rateGuard.checkRegister(ClientIp.of(http));
+        emailChange.confirm(request.token());
     }
 
     /**

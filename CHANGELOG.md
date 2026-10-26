@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.177.0] — 2026-10-26
+
+### Seguridad
+
+- **Cambiar la dirección de correo de la cuenta** (S-81, MEDIO; ADR 0046). La dirección a la
+  que van la recuperación de contraseña y todos los recibos de seguridad no se podía cambiar.
+  Ahora, desde Ajustes › Cuenta: se pide con la contraseña, el buzón nuevo confirma con un
+  enlace de 24 horas y un solo uso (atado al hash de la contraseña y a la dirección actual: si
+  la contraseña cambia entre medias, el enlace muere) y el buzón antiguo recibe aviso al pedirlo
+  y al confirmarse. Una dirección ya registrada responde igual que una libre y su dueño recibe
+  una nota; tres peticiones por cuenta y hora. El resumen semanal se da de baja al cambiar (el
+  consentimiento era de la dirección anterior). Sin correo saliente el cambio se aplica con la
+  contraseña. Auditoría `email_change_requested` / `email_changed` con direcciones enmascaradas.
+- Revisadas sin hallazgo las cabeceras de los correos salientes (asuntos con el nombre del foro,
+  iCal de eventos): `jakarta.mail` pliega los saltos de línea como continuación.
+
 ## [2.176.0] — 2026-10-26
 
 ### Seguridad

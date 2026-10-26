@@ -31,7 +31,7 @@ public class AccountSecurityMailer {
     /** What happened; each value is one subject and one explanation. */
     public enum Event {
         PASSWORD_CHANGED, PASSWORD_RESET, TOTP_ENABLED, TOTP_DISABLED, DELETION_REQUESTED, PASSKEY_ADDED,
-        PASSKEY_REMOVED, NEW_SIGN_IN, DATA_EXPORTED
+        PASSKEY_REMOVED, NEW_SIGN_IN, DATA_EXPORTED, EMAIL_CHANGE_REQUESTED, EMAIL_CHANGED
     }
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityMailer.class);
@@ -68,6 +68,7 @@ public class AccountSecurityMailer {
         Locale locale = settings.localeOf(user);
         String siteName = site.current().siteName();
         String closing = event == Event.NEW_SIGN_IN || event == Event.DATA_EXPORTED
+                || event == Event.EMAIL_CHANGE_REQUESTED || event == Event.EMAIL_CHANGED
                 ? messages.translate("Si no has sido tú, cambia tu contraseña ahora mismo, cierra las demás "
                         + "sesiones desde Ajustes y avisa al equipo.", locale)
                 : messages.translate("Si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al "
@@ -94,6 +95,8 @@ public class AccountSecurityMailer {
             case PASSKEY_REMOVED -> messages.translate("Llave de acceso retirada en {0}", locale, siteName);
             case NEW_SIGN_IN -> messages.translate("Nuevo inicio de sesión en {0}", locale, siteName);
             case DATA_EXPORTED -> messages.translate("Copia de tus datos descargada en {0}", locale, siteName);
+            case EMAIL_CHANGE_REQUESTED -> messages.translate("Cambio de correo pedido en {0}", locale, siteName);
+            case EMAIL_CHANGED -> messages.translate("Correo de tu cuenta cambiado en {0}", locale, siteName);
         };
     }
 
@@ -124,6 +127,12 @@ public class AccountSecurityMailer {
             case DATA_EXPORTED -> messages.translate("Acaba de descargarse una copia de todos tus datos en {0} "
                     + "(mensajes, conversaciones, diario de ánimo y ajustes) desde una sesión abierta, el {1} UTC.",
                     locale, siteName, when == null ? "" : MINUTE.format(when));
+            case EMAIL_CHANGE_REQUESTED -> messages.translate("Acaba de pedirse, desde una sesión abierta y con tu "
+                    + "contraseña, cambiar el correo de tu cuenta en {0} a {1}. Hasta que esa dirección abra su enlace "
+                    + "esta sigue siendo la tuya.", locale, siteName, detail == null ? "" : detail);
+            case EMAIL_CHANGED -> messages.translate("El correo de tu cuenta en {0} acaba de cambiar a {1}: a partir "
+                    + "de ahora los avisos y la recuperación de la contraseña van a esa dirección.", locale, siteName,
+                    detail == null ? "" : detail);
         };
     }
 }

@@ -29,6 +29,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   passkey_removed: tk('Llave de acceso retirada'),
   passkey_rejected: tk('Llave de acceso rechazada'),
   password_changed: tk('Contraseña cambiada'),
+  email_change_requested: tk('Cambio de correo pedido'),
+  email_changed: tk('Correo de la cuenta cambiado'),
   password_reset: tk('Contraseña restablecida por correo'),
   sessions_revoked: tk('Sesiones cerradas'),
   sessions_revoked_others: tk('Demás sesiones cerradas'),

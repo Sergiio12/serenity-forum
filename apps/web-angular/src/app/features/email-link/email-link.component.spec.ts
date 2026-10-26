@@ -101,6 +101,28 @@ describe('EmailLinkComponent', () => {
     expect(text).toContain('te enviaremos uno nuevo');
   });
 
+  it('confirms the new address from the link and points to Settings (ADR 0046)', () => {
+    const fixture = render('change');
+    const req = http.expectOne('/api/auth/change-email/confirm');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token: 'abc.def' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Dirección de correo actualizada');
+    expect(fixture.nativeElement.textContent).toContain('resumen semanal');
+  });
+
+  it('a stale change link says the account keeps its previous address', () => {
+    const fixture = render('change');
+    http.expectOne('/api/auth/change-email/confirm').flush(
+      { detail: 'El enlace no es válido, ha caducado o ya se usó.' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('No hemos podido cambiar la dirección');
+    expect(fixture.nativeElement.textContent).toContain('sigue con su dirección anterior');
+  });
+
   it('takes the token out of the address once it has been used', () => {
     const location = TestBed.inject(Location);
     location.go('/correo/verificar?token=abc.def');

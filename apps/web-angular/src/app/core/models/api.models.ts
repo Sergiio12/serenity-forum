@@ -910,3 +910,9 @@ export interface PresenceSummary {
   total: number;
   staff: number;
 }
+
+/** Answer to `POST /api/auth/change-email` (ADR 0046). `email` is the masked address the account has now. */
+export interface EmailChangeResponse {
+  pending: boolean;
+  email: string;
+}

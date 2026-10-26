@@ -53,6 +53,7 @@ import {
   UserSettingsChanges,
   DigestRunReport,
   SearchReindexReport,
+  EmailChangeResponse,
   EmailDigestState,
   PushConfig,
   PushSubscriptionRequest,
@@ -775,6 +776,20 @@ export class ForumApi {
    */
   changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword });
+  }
+
+  /**
+   * Asks to move the account to another mailbox (ADR 0046). The password is
+   * the proof; `pending` says a link went to the new address and the current
+   * one stays until it is opened (`false`: applied at once, forum without mail).
+   */
+  changeEmail(currentPassword: string, newEmail: string): Observable<EmailChangeResponse> {
+    return this.http.post<EmailChangeResponse>('/api/auth/change-email', { currentPassword, newEmail });
+  }
+
+  /** The link mailed to the new address: no session needed, the token is the proof. */
+  confirmEmailChange(token: string): Observable<void> {
+    return this.http.post<void>('/api/auth/change-email/confirm', { token });
   }
 
   /**

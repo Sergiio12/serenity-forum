@@ -48,6 +48,24 @@
                       (click)="savePassword()">{{ 'Actualizar contraseña' | t }}</button>
             </div>
 
+            <div class="settings-block" id="email-block">
+              <h3><app-icon name="mail" [size]="13" /> {{ 'Cambiar dirección de correo' | t }}</h3>
+              <p class="muted">{{ 'Es la dirección a la que van los avisos de seguridad y el enlace para recuperar la contraseña. Te pedimos la contraseña, enviamos un enlace a la nueva dirección y avisamos a la actual; hasta que el enlace se abra no cambia nada.' | t }}</p>
+              @if (pendingEmail()) {
+                <p class="muted small" role="status">{{ 'Enlace enviado a' | t }} <strong>{{ pendingEmail() }}</strong>. {{ 'Caduca en 24 horas; si no llega, revisa la carpeta de correo no deseado o vuelve a pedirlo.' | t }}</p>
+              }
+              <label class="field">
+                <span>{{ 'Nueva dirección de correo' | t }}</span>
+                <input type="email" autocomplete="email" inputmode="email" [(ngModel)]="newEmail" />
+              </label>
+              <label class="field">
+                <span>{{ 'Tu contraseña, para confirmar que eres tú' | t }}</span>
+                <input type="password" autocomplete="current-password" [(ngModel)]="emailPassword" />
+              </label>
+              <button class="btn btn-primary" type="button" [appBusy]="savingEmail()" [disabled]="!emailPassword() || !newEmail()"
+                      (click)="saveEmail()">{{ 'Enviar enlace de confirmación' | t }}</button>
+            </div>
+
             <div class="settings-block">
               <h3><app-icon name="shield" [size]="13" /> {{ 'Sesiones en otros dispositivos' | t }}</h3>
               <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.' | t }}</p>

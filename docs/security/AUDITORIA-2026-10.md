@@ -1445,6 +1445,19 @@ cuenta? No había retención alguna.
 |---|---|---|---|
 | S-80 | BAJO | **La campana no olvidaba nunca.** Cada reacción, respuesta, mención y seguimiento dejaba una fila (y una revisión en `notifications_aud`) con nombre de usuario, título de hilo y extracto, para siempre: el crecimiento era lineal con la actividad de la cuenta y los datos sobrevivían a su utilidad (minimización). Las direcciones de acceso ya caducaban a los 90 días (`LoginIpMaintenance`) y las señales de bienestar revisadas a los 180. | corregido: `NotificationMaintenance` (04:20 diario) borra leídos > 90 días, descartados > 30 y cualquiera > 365, con sus revisiones, en SQL nativo como el borrado personal. `NotificationMaintenanceTest` (tres caducan, el leído de ayer queda, segundo paso en vacío) |
 
+## Octogésima octava pasada (2026-10-26, v2.177.0): el buzón al que va todo
+
+Revisión de lo que sale por correo y de a dónde va. Las cabeceras: los asuntos se componen con
+el nombre del foro (configuración del equipo, 60 caracteres) y textos fijos; se comprobó sobre
+`jakarta.mail-api` 2.1.3 que `MimeMessage.setSubject` pliega cualquier salto de línea como
+continuación (`\r\n` → `\r\n ` ), con lo que un nombre de foro con saltos no inyecta cabeceras;
+los destinatarios son direcciones validadas en el alta. El iCal de eventos escapa `;`, `,`,
+`\` y saltos. Sin hallazgo en cabeceras. El hallazgo estaba en la propia dirección:
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-81 | MEDIO | **La dirección de correo de una cuenta no se podía cambiar.** Es a donde van el enlace de restablecimiento de contraseña, todos los recibos de seguridad (S-75) y el resumen semanal. Un buzón perdido (proveedor cerrado, correo de trabajo al dejarlo) dejaba la cuenta sin recuperación; un buzón comprometido o reasignado convertía a su nuevo dueño en dueño potencial de la cuenta sin que el miembro pudiera cortarlo. El equipo tampoco tenía herramienta. | corregido (ADR 0046): `POST /api/auth/change-email` con contraseña (muro de login) → enlace de 24 h al buzón nuevo atado al hash de la contraseña y a la dirección actual (muere si la contraseña cambia o si otro enlace movió la cuenta; un solo uso) → `POST /api/auth/change-email/confirm`. El buzón antiguo recibe dos recibos (pedido y hecho) antes de dejar de ser el de la cuenta. Dirección ya usada: misma `202`, nota a su dueño, sin enlace (S-18). 3 por cuenta y hora. Baja del resumen semanal al cambiar (el consentimiento era de la dirección). Sin relé: se aplica con la contraseña. `EmailChangeFlowTest` (3 casos: flujo completo con recibos y un solo uso, enlace muerto tras cambiar la contraseña + dirección ajena sin filtración, presupuesto horario) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -29,7 +29,7 @@ public class MailTokenService {
 
     /** What a link is for; a confirmation token cannot unsubscribe and vice versa. */
     public enum Purpose {
-        CONFIRM, UNSUBSCRIBE, VERIFY_EMAIL, RESET_PASSWORD
+        CONFIRM, UNSUBSCRIBE, VERIFY_EMAIL, RESET_PASSWORD, CHANGE_EMAIL
     }
 
     /** A verified token: who it names, what it allows and, if any, the state it was bound to. */

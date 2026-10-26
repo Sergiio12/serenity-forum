@@ -147,6 +147,11 @@ export class SettingsComponent implements OnInit {
   readonly newPassword = signal('');
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
+  readonly emailPassword = signal('');
+  readonly newEmail = signal('');
+  readonly savingEmail = signal(false);
+  /** Masked address a change link went to, while the current one still stands. */
+  readonly pendingEmail = signal('');
   readonly savingProfile = signal(false);
   readonly avatarSaving = signal(false);
   /** The in-flight avatar operation is the removal (so only «Eliminar» spins). */
@@ -413,6 +418,41 @@ export class SettingsComponent implements OnInit {
   /** Re-reads the caller profile (e.g. after toggling 2FA) and refreshes the badge. */
   private refreshSelf(): void {
     this.auth.verifySession();
+  }
+
+  /**
+   * Moves the account to another mailbox (ADR 0046): the password proves it
+   * here, the new address proves itself through the link it receives, and
+   * the current one stays until then.
+   */
+  saveEmail(): void {
+    if (this.savingEmail()) {
+      return;
+    }
+    const address = this.newEmail().trim();
+    if (address.toLowerCase() === (this.auth.user()?.email ?? '').toLowerCase()) {
+      this.toast.error(this.i18n.t('Esa ya es la dirección de tu cuenta.'));
+      return;
+    }
+    this.savingEmail.set(true);
+    this.api.changeEmail(this.emailPassword(), address).subscribe({
+      next: (response) => {
+        this.savingEmail.set(false);
+        this.emailPassword.set('');
+        if (response.pending) {
+          this.pendingEmail.set(address);
+          this.toast.info(this.i18n.t('Te hemos escrito a la nueva dirección: hasta que abras ese enlace, la actual sigue siendo la tuya.'));
+        } else {
+          this.newEmail.set('');
+          this.auth.verifySession();
+          this.toast.info(this.i18n.t('Dirección de correo actualizada.'));
+        }
+      },
+      error: (error) => {
+        this.savingEmail.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar el correo: revisa la contraseña y la dirección.')));
+      },
+    });
   }
 
   savePassword(): void {

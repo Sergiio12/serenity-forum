@@ -24,6 +24,7 @@ export const routes: Routes = [
   { path: 'contrasena/olvidada', data: { mode: 'request' }, loadComponent: () => import('./features/auth/password-reset.component').then((m) => m.PasswordResetComponent), title: tk('Recuperar contraseña') },
   { path: 'correo/contrasena', data: { mode: 'confirm' }, loadComponent: () => import('./features/auth/password-reset.component').then((m) => m.PasswordResetComponent), title: tk('Nueva contraseña') },
   { path: 'correo/verificar', data: { action: 'verify' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: tk('Activar cuenta') },
+  { path: 'correo/cambiar', data: { action: 'change' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: tk('Nuevo correo') },
   { path: 'correo/baja', data: { action: 'unsubscribe' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: tk('Baja del resumen') },
   { path: 'ajustes', canActivate: [authGuard], loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent), title: tk('Ajustes') },
   { path: 'notificaciones', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent), title: tk('Notificaciones') },
