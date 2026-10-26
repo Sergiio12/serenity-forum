@@ -1499,6 +1499,27 @@ llave de acceso solo los ve su titular.
 |---|---|---|---|
 | S-84 | BAJO | **Etiquetas, encuestas y motivo de edición fuera del filtro.** Un miembro puede acuñar una etiqueta nueva (página pública `/etiquetas/{slug}`, nube de etiquetas y aviso a quienes la vigilan), la pregunta y las opciones de una encuesta se imprimen en el hilo, y el motivo de una edición se muestra bajo el mensaje; ninguno de los tres pasaba por `WordFilterService`. | corregido: `ThreadMetadata.attachTags` (creación y `PUT /threads/{id}/tags`), `PollService.create` y `PostService.edit` (`reason`) aplican `refuseIfMatched` con el mismo criterio que el muro (coincidencia ⇒ `400`, nada se crea, equipo exento). `WordFilterFlowTest` (+1: encuesta por pregunta y por opción, etiqueta al crear y al editar, motivo de edición; los casos limpios siguen pasando y la etiqueta nunca llega a `/api/tags`) |
 
+## Nonagésima segunda pasada (2026-10-26, v2.181.0): la mensajería privada, por sus límites
+
+Tras cerrar el inventario de textos, se revisó la mensajería privada desde el ángulo de los
+límites y los atajos, no del filtro (que se dejó fuera a propósito en la pasada anterior).
+
+**Revisado sin hallazgo.** `POST /api/conversations`: 1–5 destinatarios, sin repetidos ni una
+misma, asunto 3–150, cuerpo ≤ 5000; cada destinatario pasa por el aislamiento
+(`IsolationService.blocks`) y por su política de mensajes, que aplica antes el bloqueo (S-31) y
+responde con la misma frase en ambos casos (no se distingue «te ignora» de «no acepta
+mensajes»). No existe ruta para añadir participantes a una conversación abierta: la lista se
+fija al crearla. La respuesta (`/messages`) exige seguir dentro (quien abandonó no vuelve) y
+`requireStillWelcome` vuelve a mirar el bloqueo de cada participante que sigue en ella, con lo
+que bloquear después de abrir la conversación también corta la vía. Las notificaciones y las
+respuestas solo llegan a quienes no han abandonado. El presupuesto de 120 mensajes por hora y
+cuenta (S-78) acota el volumen, y `WriteAccess.requireWritable` deja fuera a suspendidas y
+silenciadas. Sin cambios.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| — | UX | El rechazo del filtro en un campo que no es el cuerpo («Tu mensaje contiene…») no decía dónde mirar. | `WordFilterService.refuseIfMatched(texto, autor, campo)`: la respuesta nombra el campo («…en la firma», «…en las etiquetas», «…en la encuesta», «…en el motivo de la edición», «…en la sección»), traducido por `MessageKey`. `WordFilterFlowTest` comprueba las cuatro frases |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

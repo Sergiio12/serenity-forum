@@ -4,6 +4,7 @@ import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.thread.ForumThread;
@@ -77,7 +78,8 @@ public class PollService {
         }
         // The question and the options are printed in the thread like any
         // message: same word filter, same exemption for the staff (S-84).
-        wordFilters.refuseIfMatched(question + "\n" + String.join("\n", labels), thread.getAuthor());
+        wordFilters.refuseIfMatched(question + "\n" + String.join("\n", labels), thread.getAuthor(),
+                MessageKey.of("la encuesta"));
         Poll poll = new Poll();
         poll.setThread(thread);
         poll.setQuestion(question);

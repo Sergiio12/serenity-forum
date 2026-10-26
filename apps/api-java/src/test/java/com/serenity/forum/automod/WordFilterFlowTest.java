@@ -1,6 +1,8 @@
 package com.serenity.forum.automod;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -102,7 +104,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
 
         // Signature, biography and location are public text: refused like a message (S-83).
         putAs("/api/members/me", memberToken, "{\"signature\":\"Firma con zarandajaperfil al final\"}")
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("en la biografía, la ubicación o la firma")));
         putAs("/api/members/me", memberToken, "{\"bio\":\"Bio limpia\",\"location\":\"ZARANDAJAPERFIL\"}")
                 .andExpect(status().isBadRequest());
         putAs("/api/members/me", memberToken, "{\"bio\":\"Bio limpia\",\"signature\":\"Firma limpia\"}")
@@ -129,7 +132,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         postAs("/api/categories/desahogo/threads", memberToken, """
                 {"title":"Hilo con encuesta filtrada","content":"Mensaje inicial limpio.",
                  "poll":{"question":"¿Zarandajametadato o no?","options":["Sí","No"]}}
-                """).andExpect(status().isBadRequest());
+                """).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("en la encuesta")));
         postAs("/api/categories/desahogo/threads", memberToken, """
                 {"title":"Hilo con encuesta filtrada","content":"Mensaje inicial limpio.",
                  "poll":{"question":"¿Qué prefieres?","options":["zarandajametadato","No"]}}
@@ -142,7 +146,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
                 """).andExpect(status().isBadRequest());
         long threadId = createThread(memberToken, "desahogo", "Hilo de los metadatos", "Mensaje inicial limpio.");
         putAs("/api/threads/" + threadId + "/tags", memberToken, "{\"tags\":[\"zarandajametadato\"]}")
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("en las etiquetas")));
         putAs("/api/threads/" + threadId + "/tags", memberToken, "{\"tags\":[\"calma\"]}")
                 .andExpect(status().isOk());
         assertThat(jsonOf(getAs("/api/tags", memberToken)).toString()).doesNotContain("zarandajametadato");
@@ -152,7 +157,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
                 .path("posts").path("items").get(0).path("id").asLong();
         putAs("/api/posts/" + postId, memberToken,
                 "{\"content\":\"Mensaje inicial corregido.\",\"reason\":\"zarandajametadato\"}")
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("en el motivo de la edición")));
         putAs("/api/posts/" + postId, memberToken,
                 "{\"content\":\"Mensaje inicial corregido.\",\"reason\":\"una errata\"}")
                 .andExpect(status().isOk());

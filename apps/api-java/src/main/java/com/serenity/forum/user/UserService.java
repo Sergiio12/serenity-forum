@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.trophy.MemberTitle;
@@ -240,7 +241,8 @@ public class UserService {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         wordFilters.refuseIfMatched(String.join("\n", java.util.stream.Stream.of(request.bio(), request.location(),
-                request.signature()).filter(java.util.Objects::nonNull).toList()), user);
+                request.signature()).filter(java.util.Objects::nonNull).toList()), user,
+                MessageKey.of("la biografía, la ubicación o la firma"));
         user.setBio(request.bio());
         user.setLocation(request.location());
         user.setSignature(request.signature());

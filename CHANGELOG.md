@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.181.0] — 2026-10-26
+
+### Seguridad
+
+- Revisada la mensajería privada por sus límites (destinatarios, participantes fijos, bloqueo
+  posterior a la apertura, abandono, presupuesto por hora): sin hallazgos; detalle en la pasada 92
+  de `docs/security/AUDITORIA-2026-10.md`.
+
+### Interfaz
+
+- **El filtro de palabras dice dónde está el problema.** Cuando lo que coincide no es el cuerpo
+  del mensaje, la respuesta nombra el campo: «Hay una expresión no permitida por las normas del
+  foro en la firma / las etiquetas / la encuesta / el motivo de la edición». Traducido también en
+  inglés.
+
 ## [2.180.0] — 2026-10-26
 
 ### Seguridad

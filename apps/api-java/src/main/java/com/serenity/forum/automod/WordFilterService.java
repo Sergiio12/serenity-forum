@@ -11,6 +11,7 @@ import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
@@ -155,6 +156,25 @@ public class WordFilterService {
         }
         throw new BadRequestException("Esa expresión requiere revisión del equipo y aquí no hay forma de retener "
                 + "el mensaje mientras tanto: reformúlala, por favor.");
+    }
+
+    /**
+     * Same, for a text that is not the body of a message: the answer names the
+     * field (a signature, the tags, a poll…) so the member knows where to look.
+     *
+     * @param field a translatable noun phrase such as «la firma» or «las etiquetas»
+     */
+    @Transactional
+    public void refuseIfMatched(String content, ForumUser author, MessageKey field) {
+        Optional<WordFilterDecision> verdict = screen(content, author);
+        if (verdict.isEmpty()) {
+            return;
+        }
+        if (verdict.get().action() == WordFilterAction.BLOCK) {
+            throw new BadRequestException("Hay una expresión no permitida por las normas del foro en {0}.", field);
+        }
+        throw new BadRequestException("Hay una expresión que requiere revisión del equipo en {0}, y ahí no se "
+                + "puede retener mientras tanto: reformúlala, por favor.", field);
     }
 
     private WordFilter requireFilter(long filterId) {

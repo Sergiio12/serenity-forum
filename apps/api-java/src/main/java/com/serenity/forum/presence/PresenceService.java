@@ -2,6 +2,7 @@ package com.serenity.forum.presence;
 
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.Pagination;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.SettingsService;
@@ -76,7 +77,8 @@ public class PresenceService {
     public void ping(String username, String section) {
         // The section is shown on the profile as «viendo …»: plain text by
         // validation, and the word filter applies as to any message (S-83).
-        users.findByUsername(username).ifPresent(user -> wordFilters.refuseIfMatched(section, user));
+        users.findByUsername(username).ifPresent(user -> wordFilters.refuseIfMatched(section, user,
+                MessageKey.of("la sección")));
         // One update in place: a heartbeat is not an edit of the account, so
         // it must not stamp the trail nor open a revision (see the repository).
         users.recordSection(username, section.trim(), Instant.now());

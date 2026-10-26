@@ -10,6 +10,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.RowLocks;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.safety.SafetySignalService;
@@ -260,7 +261,7 @@ public class PostService {
         if (request.reason() != null && !request.reason().isBlank()) {
             // The reason is printed under the message and cannot be held
             // apart from it: a match refuses the edit outright (S-84).
-            wordFilters.refuseIfMatched(request.reason(), editor);
+            wordFilters.refuseIfMatched(request.reason(), editor, MessageKey.of("el motivo de la edición"));
         }
         boolean hold = false;
         if (verdict.isPresent()) {
