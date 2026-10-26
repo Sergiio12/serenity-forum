@@ -1520,6 +1520,37 @@ silenciadas. Sin cambios.
 |---|---|---|---|
 | — | UX | El rechazo del filtro en un campo que no es el cuerpo («Tu mensaje contiene…») no decía dónde mirar. | `WordFilterService.refuseIfMatched(texto, autor, campo)`: la respuesta nombra el campo («…en la firma», «…en las etiquetas», «…en la encuesta», «…en el motivo de la edición», «…en la sección»), traducido por `MessageKey`. `WordFilterFlowTest` comprueba las cuatro frases |
 
+## Nonagésima tercera pasada (2026-10-26, v2.182.0): exportación, baja y los avisos de npm
+
+Dos frentes: la salida de los datos (exportación y baja de cuenta, ADR 0013 y 0018) y la
+revisión periódica de avisos de dependencias (Maven y npm), que no se repetía desde el 25.
+
+**Revisado sin hallazgo — exportación.** `GET /api/members/me/export`: `@StepUp`, un
+presupuesto por cuenta y día, techo de 5000 filas por sección con marca de truncado,
+`Cache-Control: no-store, private`, adjunto con nombre fechado y aviso por correo. De la
+mensajería privada solo salen los mensajes propios (`findAllByAuthorForExport`): las palabras
+de la otra parte son datos de la otra parte.
+
+**Revisado sin hallazgo — baja.** `AccountErasureService.erase` deja la lápida y borra lo
+personal: textos del perfil, fecha de nacimiento, género, última dirección, segundo factor,
+sección de presencia, avatar (fichero y clave), señales de seguridad, diario de ánimo, push,
+resúmenes, marcadores, vigilancias, seguimientos en ambos sentidos, ignorados,
+notificaciones, trofeos, visitas, direcciones de acceso, preferencias, permisos delegados y
+llaves de acceso (`PersonalDataEraser`, 14 tablas más sus `_aud`); cierra los flujos abiertos
+(S-38). Los campos personales de `users` son `@NotAudited` (S-17), así que `users_aud` no
+guarda copias. Entrar, restablecer contraseña o cambiar correo sobre una lápida responde como
+si no existiera. Lo que queda (nombre reservado, correo, mensajes bajo el nombre, historial
+de moderación) es lo que documenta ADR 0018 y no se toca sin preguntar.
+
+**Avisos Maven.** GitHub Advisory Database sobre la pila fijada (Security 6.5.11,
+Framework 6.2.19, Boot 3.5.16, Tomcat 10.1.61, Jackson 2.21.7, pgjdbc 42.7.14, Hibernate
+6.6.53, Flyway 11.7.2, H2 2.3.232, Logback 1.5.34, Micrometer 1.15.12): solo los dos de
+Spring MVC ya aceptados (XsltView y fragmentos SSE; no aplican, sin corrección en 6.2).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-85 | BAJO | **`npm audit` había vuelto a acumular avisos en la cadena de compilación** (6: `body-parser` 2.3.0 alto —DoS por bytes de cola en un cuerpo comprimido, llega por `webpack-dev-server` → `express`—, `vite` 8.3.0 alto —`launch-editor` y `server.fs` del servidor de desarrollo—, `fast-uri`, `serialize-javascript`, `qs`). Ninguno se empaqueta ni corre en producción, pero el umbral `high` de `.deps-audit.json` habría hecho fallar `make deps-check` (y con él `make check`) en cuanto se ejecutara. | corregido: `npm audit fix` (sin `--force`: `body-parser` 2.4.0, `fast-uri` 3.1.9, `serialize-javascript` 7.1.4, `qs` 6.16.1) y un `overrides` de `vite` 8.3.5 en `package.json` porque `@angular/build` 22.2.4 lo fija en 8.3.0 exacto; `ng serve` arranca y sirve la aplicación con la versión forzada (comprobado). `npm audit` → 0 avisos en `apps/web-angular` y en `tools/ui-audit`; `make deps-check` ✔. La excepción de `braces` (GHSA-vfj7-8cjw-p6xm) ya no aparecía en el informe y se poda de la política, que queda sin excepciones npm |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

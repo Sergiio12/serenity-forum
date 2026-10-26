@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.182.0] — 2026-10-26
+
+### Seguridad
+
+- **Cadena de compilación sin avisos** (S-85, BAJO). `npm audit fix` (`body-parser`, `fast-uri`,
+  `serialize-javascript`, `qs`) y un `overrides` de `vite` 8.3.5 —`@angular/build` 22.2.4 lo
+  fija en 8.3.0— dejan `apps/web-angular` y `tools/ui-audit` en 0 avisos; la excepción de
+  `braces` desaparece de `.deps-audit.json`, que queda sin excepciones npm. Nada de esto se
+  despliega: afecta al servidor de desarrollo y a la compilación.
+- Revisadas sin hallazgo la exportación de datos (solo mensajes propios, `@StepUp`, presupuesto
+  diario, `no-store`) y la baja de cuenta (lápida + borrado de 14 tablas personales, campos
+  sensibles fuera de la historia de revisiones). Avisos Maven: solo los dos ya aceptados.
+
 ## [2.181.0] — 2026-10-26
 
 ### Seguridad

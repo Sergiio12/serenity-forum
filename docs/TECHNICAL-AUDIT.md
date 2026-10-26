@@ -17,11 +17,11 @@
 > `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 >
-> **Estado a 2026-10-26 (v2.181.0)**, para quien llegue aquí buscando cifras: 57
+> **Estado a 2026-10-26 (v2.182.0)**, para quien llegue aquí buscando cifras: 57
 > migraciones (H2 y dialecto PostgreSQL), 676 pruebas Java, 941 pruebas Jest en 144
 > suites, 2216 claves i18n en 75/75 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
-> `docs/security/AUDITORIA-2026-10.md` (S-01…S-84); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
+> `docs/security/AUDITORIA-2026-10.md` (S-01…S-85); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
 > la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.
 
 ---
@@ -912,9 +912,10 @@ Jest 30, jest-preset-angular 15, jsdom 26, ESLint 9, angular-eslint 19, typescri
 TypeScript 5.7, Puppeteer 25. Todo fijado por `package-lock.json` e instalado con `npm ci`.
 
 La política sobre los avisos de `npm audit` está en `.deps-audit.json`: umbral `high`,
-revisión global antes de `2027-06-30`, y 45 pares aviso×paquete aceptados con motivo y
-fecha propia. El grupo de Angular 19 (8 avisos de runtime) tiene `review-by: 2026-12-31`
-porque la corrección llega en Angular 20, un salto mayor planificado.
+revisión global antes de `2027-06-30` y, desde la 2.182.0, **ninguna excepción npm**: los
+avisos de la cadena de compilación se corrigen con `npm audit fix` y, cuando el CLI de Angular
+fija una versión vulnerable (vite 8.3.0 en `@angular/build` 22.2.4), con un `overrides` en
+`package.json`. Las excepciones que quedan son las dos de Spring MVC 6.2 (no aplican; ADR 0022).
 
 Estado del informe en el momento de la auditoría: **45 avisos (1 crítico, 23 altos, 19
 moderados, 2 bajos), los 45 aceptados**.
