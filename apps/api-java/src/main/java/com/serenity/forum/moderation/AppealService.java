@@ -64,7 +64,7 @@ public class AppealService {
         appealRepository.save(appeal);
         notificationService.notify(issuer, user, NotificationType.APPEAL_FILED, null, null,
                 Notice.of("{0} ha apelado su sanción. Revísala en el panel de apelaciones.", user.getUsername()));
-        return toDto(appeal);
+        return AppealDto.forTheMember(toDto(appeal));
     }
 
     /**

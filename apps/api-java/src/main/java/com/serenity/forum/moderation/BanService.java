@@ -188,10 +188,12 @@ public class BanService {
         Instant now = Instant.now();
         long remaining = ban.getExpiresAt() == null ? -1
                 : Math.max(0, Duration.between(now, ban.getExpiresAt()).getSeconds());
-        AppealDto appeal = appealRepository.findByBanId(ban.getId()).map(this::toAppealDto).orElse(null);
+        AppealDto appeal = appealRepository.findByBanId(ban.getId()).map(this::toAppealDto)
+                .map(AppealDto::forTheMember).orElse(null);
         List<String> isolatedFrom = isolationRepository.findByUserUsernameOrderByCreatedAtDesc(user.getUsername())
                 .stream().map(isolation -> isolation.getTarget().getUsername()).toList();
-        return new SanctionViewDto(true, ban.getReason(), ban.getIssuedBy().getUsername(), ban.getCreatedAt(),
+        // The sanction is the team's, not one person's (S-36, S-91): no issuer name for the sanctioned member.
+        return new SanctionViewDto(true, ban.getReason(), null, ban.getCreatedAt(),
                 ban.getExpiresAt(), remaining, appeal, isolatedFrom);
     }
 

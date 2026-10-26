@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.188.0] — 2026-10-26
+
+### Seguridad
+
+- **La puerta de sanción ya no nombra a nadie del equipo** (S-91, MEDIO, B-130): `GET /me/sanction`
+  y la copia de la apelación que recibe su autora salen sin `issuedByUsername` ni
+  `assignedToUsername`; la consola del equipo los conserva. Cierra el hueco que S-36 dejó abierto
+  en la pantalla que más lee una persona recién suspendida.
+- **La consulta de cuentas relacionadas firma con quien la hace** (S-92, BAJO): el rastro anota la
+  administradora como actor y la cuenta consultada en el detalle.
+- Centésima pasada: denuncias, permisos delegados, notas de miembro y cuentas relacionadas revisadas
+  sin más hallazgos.
+
+### Interfaz
+
+- Puerta de sanción: «Emitida por: El equipo de moderación» y, con la apelación pendiente, «El
+  equipo la tiene en su cola; te avisaremos con la decisión.» (es/en).
+
 ## [2.187.0] — 2026-10-26
 
 ### Seguridad

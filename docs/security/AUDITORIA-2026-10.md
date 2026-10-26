@@ -1653,6 +1653,23 @@ que no deja dirección nueva por borrar.
 |---|---|---|---|
 | S-90 | BAJO | **El rastro guardaba para siempre la dirección del aviso de acceso nuevo.** S-55 (B-84) escribió `login_new_address` con la IP completa en `audit_log`, una tabla sin retención: la dirección sobrevivía a los 90 días de `user_login_ips` (S-17 dejó dicho que la retención debía alcanzar a las copias) y a la baja de la cuenta, que borra `last_ip` y el historial pero no el rastro. Quien revisa el rastro no necesita el host: necesita saber que hubo un acceso desde fuera y, como mucho, desde qué red. | corregido: el aviso anota la red (`ClientIp.network`: `/24` en IPv4, `/48` en IPv6, analizado a mano sin resolver nombres) y nunca la dirección; la dirección completa sigue llegando al titular por campana y correo, que sí caducan. `LoginIpMaintenance` reescribe cada hora las filas anteriores a v2.187.0 que pasen de 90 días («dirección caducada») con la misma ventana que el historial. `ClientIpTest` +1 (once formas de dirección), `NewAddressAlertTest` (el rastro lleva la red y no la dirección), `LoginIpMaintenanceTest` (nuevo: la vieja caduca, la reciente y la nueva redacción quedan, idempotente) |
 
+## Centésima pasada (2026-10-26, v2.188.0): moderación, qué ve cada papel
+
+Revisión de `moderation/*` (denuncias, apelaciones, sanción propia, notas de miembro, contexto,
+cuentas relacionadas) siguiendo cada respuesta hasta el papel que la recibe.
+
+**Revisado sin hallazgo** en la denuncia (exactamente un objetivo; un mensaje solo si quien denuncia
+puede leerlo, `PostVisibility.require`; el muro es público; equipo y propios contenidos no se
+denuncian; `409` por duplicado abierto; presupuesto de 10/h), en las puertas por permiso delegado
+(`REPORTS`, `WARNINGS`, `BANS`, `AUDIT` con `PermissionService.require`), en las notas de miembro
+(solo con `WARNINGS`, nunca en el perfil ni en la exportación del anotado) y en cuentas
+relacionadas (`ADMIN`, sin IP cruda, solo tarjeta pública + conteo de accesos compartidos).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-91 | MEDIO | **La puerta de sanción nombraba a quien sancionó y a quien revisa la apelación.** S-36 quitó el nombre del moderador de los avisos de sanción y veredicto para cortar la cadena de represalia, pero `GET /me/sanction` seguía devolviendo `issuedByUsername` y, como la apelación se asigna de oficio a quien sancionó, `appeal.assignedToUsername`; la SPA los imprimía a la persona suspendida («Emitida por @…», «La está mirando @…»). Una persona enfadada y expulsada tenía el nombre exacto al que dirigirse desde otra cuenta o fuera del foro. | corregido: `sanctionViewFor` responde `issuedByUsername` nulo y la apelación pasa por `AppealDto.forTheMember` (sin asignada); `POST /appeals` devuelve esa misma copia; la consola del equipo conserva ambos nombres. SPA: «Emitida por: El equipo de moderación» y «El equipo la tiene en su cola…». `Moderation2FlowTest` (la persona sancionada no ve nombres; el equipo sí) y `sanction-gate.component.spec` +1 (la puerta nunca imprime «Eva») |
+| S-92 | BAJO | **La consulta de cuentas relacionadas no decía quién la hizo.** `related_accounts_checked` se anotaba con la cuenta consultada como actor y «El equipo consultó…» de detalle: la lectura más intrusiva de la consola (correlación por direcciones de acceso) no dejaba en el rastro qué administradora la ejecutó, y una consulta de una cuenta inexistente firmaba el rastro con un nombre arbitrario de la URL. | corregido: actor = administradora autenticada; detalle «Consultó posibles cuentas relacionadas de {cuenta}» (o «una cuenta inexistente»). `SessionIntegrityFlowTest` comprueba actor y detalle |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -803,7 +803,6 @@
   "La denuncia de «{title}» se cerrará como contenido que rompió las normas.": "The report on “{title}” will be closed as content that broke the rules.",
   "La dirección no existe o el contenido se movió. Vuelve al": "The address does not exist or the content moved. Come back to the",
   "La encuesta necesita una pregunta (3+ caracteres) y al menos 2 opciones.": "The poll needs a question (3+ characters) and at least 2 options.",
-  "La está mirando @{name}": "@{name} is looking at it",
   "La etiqueta de origen desaparece del catálogo y su slug se conserva como sinónimo de la de destino.": "The source tag disappears from the catalogue and its slug is kept as a synonym of the target.",
   "La expresión «{pattern}» dejará de revisarse. Esta acción no se puede deshacer.": "The expression “{pattern}” will no longer be checked. This action cannot be undone.",
   "La fecha de finalización no es válida.": "The end date is not valid.",
@@ -2271,5 +2270,7 @@
   "un foro": "a board",
   "un hilo": "a thread",
   "un perfil de miembro": "a member profile",
-  "Foro comunitario de salud mental": "Community mental-health forum"
+  "Foro comunitario de salud mental": "Community mental-health forum",
+  "El equipo de moderación": "The moderation team",
+  "El equipo la tiene en su cola; te avisaremos con la decisión.": "The team has it in its queue; we will let you know the decision."
 }

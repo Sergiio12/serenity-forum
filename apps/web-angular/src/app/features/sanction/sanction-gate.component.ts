@@ -59,7 +59,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
           </div>
           <div>
             <dt>{{ 'Emitida por' | t }}</dt>
-            <dd>&#64;{{ sanction().issuedByUsername ?? 'equipo' }}</dd>
+            <dd>{{ 'El equipo de moderación' | t }}</dd>
           </div>
           <div>
             <dt>{{ 'Emitida el' | t }}</dt>
@@ -91,8 +91,8 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                 </span>
                 <div class="step-body">
                   <strong>{{ appeal.status === 'PENDING' ? ('En revisión' | t) : ('Revisada por el equipo' | t) }}</strong>
-                  @if (appeal.status === 'PENDING' && appeal.assignedToUsername) {
-                    <span class="step-meta">{{ 'La está mirando @{name}' | t: { name: appeal.assignedToUsername } }}</span>
+                  @if (appeal.status === 'PENDING') {
+                    <span class="step-meta">{{ 'El equipo la tiene en su cola; te avisaremos con la decisión.' | t }}</span>
                   }
                 </div>
               </li>

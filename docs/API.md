@@ -338,11 +338,11 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/isolations`                        | Todos los pares de aislamiento, para la pestaña de la consola |
 | GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN); **reautenticación** si el token tiene más de 10 min (ADR 0044) |
-| GET    | `/me/sanction`                                  | Sanción activa del espectador      |
-| POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre, el equipo lista |
+| GET    | `/me/sanction`                                  | Sanción activa del espectador. `issuedByUsername` y `appeal.assignedToUsername` llegan **nulos**: la sanción y su revisión las firma el equipo, no una persona (S-36, S-91) |
+| POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre (su copia sale sin `assignedToUsername`, S-91), el equipo lista con el nombre de quien la lleva |
 | POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa) |
 | POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta el baneo de fondo |
-| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
+| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; `related_accounts_checked` en el rastro con la administradora como actor y la cuenta consultada en el detalle, S-92) |
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
 | GET    | `/moderation/pending-count`                     | `{count, reports, appeals, quarantined}`: el `pending` del panel y su desglose por cola, para el distintivo del enlace «Moderación» y la barra del equipo (ADR 0038); la SPA lo sondea con los contadores de la campana |

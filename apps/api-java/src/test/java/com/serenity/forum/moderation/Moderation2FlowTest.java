@@ -37,15 +37,17 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"intento mientras sancionado\"}")
                 .andExpect(status().isForbidden());
 
+        // The sanctioned member sees the team's decision, never the name behind it (S-91).
         getAs("/api/me/sanction", memberToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.banned").value(true))
-                .andExpect(jsonPath("$.issuedByUsername").value("admin"))
+                .andExpect(jsonPath("$.issuedByUsername").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.remainingSeconds").value(org.hamcrest.Matchers.greaterThan(0)));
 
-        long appealId = jsonOf(postAs("/api/appeals", memberToken,
-                "{\"message\":\"Creo que fue un error, revisad mis mensajes por favor.\"}"))
-                .path("id").asLong();
+        var filed = jsonOf(postAs("/api/appeals", memberToken,
+                "{\"message\":\"Creo que fue un error, revisad mis mensajes por favor.\"}"));
+        long appealId = filed.path("id").asLong();
+        assertThat(filed.path("assignedToUsername").isNull()).as("the author never learns who handles it").isTrue();
         postAs("/api/appeals", memberToken, "{\"message\":\"Segunda apelación para el mismo baneo.\"}")
                 .andExpect(status().isBadRequest());
 
@@ -56,7 +58,12 @@ class Moderation2FlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assignedToUsername").value("EquipoSerenidad"));
 
-        getAs("/api/moderation/appeals?status=PENDING", staff).andExpect(status().isOk());
+        getAs("/api/moderation/appeals?status=PENDING", staff).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == " + appealId + ")].assignedToUsername")
+                        .value(org.hamcrest.Matchers.contains("EquipoSerenidad")));
+        getAs("/api/me/sanction", memberToken)
+                .andExpect(jsonPath("$.appeal.status").value("PENDING"))
+                .andExpect(jsonPath("$.appeal.assignedToUsername").value(org.hamcrest.Matchers.nullValue()));
 
         postAs("/api/moderation/appeals/" + appealId + "/resolve", staff,
                 "{\"accept\":true,\"note\":\"Revisado: procede levantarla\"}")

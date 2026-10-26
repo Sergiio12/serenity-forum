@@ -94,6 +94,20 @@ describe('SanctionGateComponent — puerta de sanción', () => {
     expect(component.remainingLabel()).toBe('06:05:01');
   });
 
+  it('la puerta nunca imprime el nombre de quien sancionó ni de quien revisa la apelación (S-91)', () => {
+    setup(buildSanction({
+      issuedByUsername: 'Eva',
+      appeal: {
+        id: 7, message: 'Creo que fue un error.', status: 'PENDING', assignedToUsername: 'Eva',
+        resolutionNote: null, createdAt: '2026-09-11T08:00:00Z', resolvedAt: null,
+      },
+    }));
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('El equipo de moderación');
+    expect(text).toContain('El equipo la tiene en su cola');
+    expect(text).not.toContain('Eva');
+  });
+
   it('mapea el estado de la apelación a lenguaje de persona', () => {
     const component = setup();
     expect(component.appealLabel('PENDING')).toBe('en revisión');
