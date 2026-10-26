@@ -16,7 +16,7 @@ class MailTokenServiceTest {
             new AppProperties.Jwt("un-secreto-de-pruebas-suficientemente-largo-para-hmac", 60, 30),
             new AppProperties.Cors(java.util.List.of()), false,
             new AppProperties.Security(5, 15, 10, 60, 0, 0), new AppProperties.Moderation(0),
-            new AppProperties.Posting(5, 60, 30, 30, 10));
+            new AppProperties.Posting(5, 60, 30, 30, 10, 120));
 
     private final Instant now = Instant.parse("2026-10-10T09:00:00Z");
     private final MailTokenService service = new MailTokenService(PROPERTIES, Clock.fixed(now, ZoneOffset.UTC));

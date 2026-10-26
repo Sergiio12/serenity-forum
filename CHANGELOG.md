@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.174.0] — 2026-10-26
+
+### Seguridad
+
+- **Reaccionar y seguir ya no sirven como timbre de acoso** (S-78, MEDIO). Ninguna de las dos
+  acciones pasaba por un presupuesto y cada alta creaba un aviso nuevo con su evento en vivo y
+  su Web Push por dispositivo: quitar y volver a poner una reacción en bucle hacía sonar el móvil
+  de otra persona a coste cero. Ahora comparten el presupuesto `posting.social-actions-per-hour`
+  (120 por cuenta y hora; `429` con `Retry-After`) y, además, el foro no repite el aviso cuando
+  ese mismo miembro ya avisó a esa persona por ese mismo objeto (`notifyOnce`): deshacer y
+  rehacer no vuelve a sonar. Nada cambia para el uso normal.
+
 ## [2.173.0] — 2026-10-26
 
 ### Seguridad

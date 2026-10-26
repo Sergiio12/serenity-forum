@@ -37,6 +37,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      */
     long countByRecipientUsernameAndReadAtIsNull(String username);
 
+    /** Whether this actor already rang this bell about this object (S-78). */
+    boolean existsByRecipientIdAndActorIdAndTypeAndPostId(Long recipientId, Long actorId, NotificationType type,
+            Long postId);
+
+    /** Same, for events without a message behind them (a follow). */
+    boolean existsByRecipientIdAndActorIdAndTypeAndPostIdIsNull(Long recipientId, Long actorId,
+            NotificationType type);
+
     /**
      * Marks every notification of a member as read.
      */

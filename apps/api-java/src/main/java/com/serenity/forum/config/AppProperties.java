@@ -81,7 +81,7 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
      * Anti-flood ceilings of the member content channels, per account and hour.
      */
     public record Posting(int threadsPerHour, int postsPerHour, int wallActionsPerHour,
-            int messagesPerHour, int reportsPerHour) {
+            int messagesPerHour, int reportsPerHour, int socialActionsPerHour) {
     }
 
     /**

@@ -21,7 +21,7 @@ class PostingRateGuardTest {
                 new AppProperties.Cors(List.of()), true,
                 new AppProperties.Security(8, 15, 10, 60, 0, 0),
                 new AppProperties.Moderation(3),
-                new AppProperties.Posting(threads, posts, wall, messages, reports));
+                new AppProperties.Posting(threads, posts, wall, messages, reports, 10));
         return new PostingRateGuard(new RateLimiter(), properties);
     }
 
@@ -61,5 +61,20 @@ class PostingRateGuardTest {
         assertThatThrownBy(() -> guard.checkMessage("nube_tinta"))
                 .isInstanceOf(PostingRateGuard.FloodingException.class);
         assertThatCode(() -> guard.checkWall("nube_tinta")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void reactionsAndFollowsShareOneSocialBucket() {
+        PostingRateGuard guard = guard(5, 60, 30, 120, 10);
+        // El presupuesto social de la fábrica es 10: cinco reacciones y cinco
+        // seguimientos lo agotan; cambiar de gesto no lo duplica (S-78).
+        assertThatCode(() -> {
+            for (int i = 0; i < 10; i++) {
+                guard.checkSocial("nube_tinta");
+            }
+        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> guard.checkSocial("nube_tinta"))
+                .isInstanceOf(PostingRateGuard.FloodingException.class);
+        assertThatCode(() -> guard.checkSocial("otra_cuenta")).doesNotThrowAnyException();
     }
 }

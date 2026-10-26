@@ -64,6 +64,16 @@ public class PostingRateGuard {
                 "Has enviado demasiados reportes seguidos. El equipo ya está revisando los anteriores.");
     }
 
+    /**
+     * Reactions and follows: cheap for the sender, a bell (and a phone) for
+     * the receiver. One bucket for both, so switching between them does not
+     * double the budget (S-78).
+     */
+    public void checkSocial(String account) {
+        guard("social|" + account, limits.socialActionsPerHour(),
+                "Demasiadas reacciones o seguimientos en la última hora. Inténtalo más tarde.");
+    }
+
     private void guard(String bucket, int threshold, String message) {
         if (!limiter.tryAcquire(bucket, threshold, HOUR)) {
             throw new FloodingException(message, limiter.retryAfter(bucket));

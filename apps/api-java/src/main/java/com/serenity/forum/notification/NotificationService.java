@@ -104,6 +104,29 @@ public class NotificationService {
     }
 
     /**
+     * Like {@link #notify}, but silent when the same actor already notified
+     * this recipient about the same object: a reaction removed and put back,
+     * a follow undone and redone, must not ring the bell (nor the phone)
+     * again. The social budget caps the pace; this removes the repeat (S-78).
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    public void notifyOnce(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
+            String threadTitle, Notice notice) {
+        if (recipient == null || actor == null) {
+            return;
+        }
+        boolean already = postId == null
+                ? notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostIdIsNull(
+                        recipient.getId(), actor.getId(), type)
+                : notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostId(
+                        recipient.getId(), actor.getId(), type, postId);
+        if (!already) {
+            notify(recipient, actor, type, threadId, postId, threadTitle, notice);
+        }
+    }
+
+    /**
      * A notice about the account itself with nobody behind it (a sign-in from
      * a new address, B-84): stored without actor, so the bell shows it as a
      * message from the forum, and never silenced by the social preferences.

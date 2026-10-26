@@ -6,6 +6,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.security.PostingRateGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,13 +20,15 @@ import java.util.Map;
 @Service
 public class FollowService {
 
+    private final PostingRateGuard flood;
     private final UserFollowRepository followRepository;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
 
     public FollowService(UserFollowRepository followRepository, UserRepository userRepository,
-            UserMapper userMapper, NotificationService notificationService) {
+            UserMapper userMapper, NotificationService notificationService, PostingRateGuard flood) {
+        this.flood = flood;
         this.followRepository = followRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
@@ -45,11 +48,12 @@ public class FollowService {
         if (followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
             throw new ConflictException("Ya sigues a {0}.", followed.getUsername());
         }
+        flood.checkSocial(followerUsername);
         UserFollow follow = new UserFollow();
         follow.setFollower(follower);
         follow.setFollowed(followed);
         followRepository.save(follow);
-        notificationService.notify(followed, follower, NotificationType.FOLLOW, null, null,
+        notificationService.notifyOnce(followed, follower, NotificationType.FOLLOW, null, null, null,
                 Notice.of("{0} ahora te sigue.", follower.getUsername()));
     }
 

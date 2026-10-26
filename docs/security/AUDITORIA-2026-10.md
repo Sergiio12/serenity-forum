@@ -1406,6 +1406,19 @@ Nada que corregir.
 |---|---|---|---|
 | S-77 | BAJO | **Rangos internos que las banderas del JDK no conocen.** `WebPushSender.safeEndpoint` resolvía el nombre en el momento del envío y descartaba loopback, enlace local, multidifusión y `isSiteLocalAddress()`; pero esa bandera solo cubre RFC 1918 y el obsoleto `fec0::/10`. Un nombre público que resolviera a IPv6 de uso local (`fc00::/7`, habitual en redes de contenedores y en los metadatos de instancia IPv6 de algún proveedor), a CGNAT (`100.64.0.0/10`), a `198.18.0.0/15`, `192.0.0.0/24`, `0.0.0.0/8` o a direcciones IPv4 embebidas (`64:ff9b::/96`, `2002::/16`) pasaba. SSRF ciega (POST con cuerpo cifrado, sin seguir redirecciones, 5 s, respuesta que el miembro no ve), de ahí la severidad. | corregido: `security/PrivateNetwork.isInternal` reúne banderas del JDK y rangos faltantes; `WebPushSender` la usa en cada envío. `PrivateNetworkTest` (45 casos, dentro y fuera) |
 
+## Octogésima quinta pasada (2026-10-26, v2.174.0): escrituras sociales sin presupuesto y la campana como timbre
+
+Pregunta: `PostingRateGuard` cubre hilos, respuestas, muro, mensajes privados y reportes; ¿qué
+otras escrituras de un miembro producen un efecto en **otra** persona y van sin techo? Se
+recorrieron los emisores de `NotificationService.notify` y las rutas de escritura que no pasan
+por ningún guard: seguir, reaccionar, marcadores, vigilancias, ignorar, estado de ánimo.
+Marcadores, vigilancias e ignorar solo tocan filas del propio miembro, acotadas por hilos o
+miembros existentes; el estado de ánimo es una fila por día. Quedaban dos.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-78 | MEDIO | **Reaccionar y seguir hacían sonar la campana ajena sin límite ni memoria.** `POST /posts/{id}/react` y `POST /members/{u}/follow` no pasaban por ningún presupuesto, y cada alta creaba un aviso nuevo, un evento SSE y un Web Push por dispositivo (hasta 8). Quitar y volver a poner la reacción —o dejar de seguir y seguir— en bucle convertía el móvil de la víctima en un timbre de acoso a coste cero, en un foro donde quien lo recibe puede estar en un mal momento; el «ignorar» solo sirve después del primer aviso. | corregido en dos capas: presupuesto `posting.social-actions-per-hour` (120 por cuenta y hora, un solo cubo para ambos gestos; `429` con `Retry-After`) y `NotificationService.notifyOnce`, que no repite el aviso si ese actor ya avisó a ese destinatario por ese mismo objeto (misma reacción sobre el mismo mensaje, mismo seguimiento). `SocialFloodTest` (dos bucles de tres idas y vueltas → una sola campana), `PostingRateGuardTest.reactionsAndFollowsShareOneSocialBucket` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

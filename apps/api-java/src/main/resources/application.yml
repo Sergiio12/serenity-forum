@@ -92,6 +92,9 @@ serenity:
     wall-actions-per-hour: 30
     messages-per-hour: 120
     reports-per-hour: 10
+    # Reacciones y «seguir» por cuenta y hora: cada una hace sonar la campana
+    # (y el móvil) de otro miembro, así que sin techo son un timbre de acoso (S-78).
+    social-actions-per-hour: 120
   # Web Push es opt-in. El navegador solo recibe la clave pública; la privada
   # debe llegar por secreto del entorno y nunca se escribe en el repositorio.
   push:
