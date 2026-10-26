@@ -54,7 +54,14 @@ public class PostReactionService {
      */
     @Transactional
     public ReactionResultDto react(Long postId, String username, ReactionType type) {
-        Post post = postRepository.findWithRelationsById(postId)
+        // The message row first and the author row second, both locked until
+        // the commit: like_count and likes_received are read-modify-write
+        // counters, and simultaneous reactions must queue rather than each
+        // write back the value it read (S-71). The order (content, then
+        // member) is the one every counter write follows.
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumUser author = userRepository.findByIdForUpdate(post.getAuthor().getId())
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser member = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
@@ -62,7 +69,6 @@ public class PostReactionService {
             throw new BadRequestException("Reacción desconocida.");
         }
         PostVisibility.require(post, member);
-        ForumUser author = post.getAuthor();
         if (author.getId().equals(member.getId())) {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");
         }

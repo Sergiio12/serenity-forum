@@ -506,7 +506,11 @@ propósito:
 Los contadores desnormalizados (`post_count`, `likes_received`, `reply_count`)
 siguen a la visibilidad y se **recalculan** desde los mensajes que quedan al ocultar
 o restaurar un hilo, en vez de sumar y restar deltas: da igual por qué camino se
-ocultó el contenido y se repara cualquier descuadre anterior.
+ocultó el contenido y se repara cualquier descuadre anterior. En el día a día
+(reaccionar, responder, borrar un mensaje, liberar de la cuarentena) se suman deltas,
+y la fila se bloquea (`FOR UPDATE`) **antes** de leer el contador, en orden fijo
+mensaje → hilo → miembro (ADR 0045): peticiones simultáneas hacen cola en vez de
+pisarse, que es lo que H2 nunca enseñó y PostgreSQL hacía.
 
 Los vínculos y preferencias (reacciones, marcadores, vigilias, etiquetas de hilo)
 no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelve, y

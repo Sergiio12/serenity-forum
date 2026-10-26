@@ -117,6 +117,17 @@ public class UserService {
     }
 
     /**
+     * Loads a member with its row locked for the rest of the transaction: for
+     * the writes that move one of its counters (S-71). Call it before anything
+     * else loads the member in the same transaction.
+     */
+    @Transactional
+    public ForumUser requireUserForUpdate(String username) {
+        return userRepository.findByUsernameForUpdate(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    /**
      * Builds the compact card of a member for listings and author chips.
      */
     public MemberCardDto toCard(ForumUser user) {

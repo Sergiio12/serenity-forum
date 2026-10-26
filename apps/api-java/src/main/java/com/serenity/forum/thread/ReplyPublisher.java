@@ -1,5 +1,6 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.common.RowLocks;
 import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReplyPublisher {
 
     private final PostService posts;
+    private final RowLocks rowLocks;
     private final TrophyService trophies;
     private final WatchService watches;
     private final MentionService mentions;
@@ -29,8 +31,9 @@ public class ReplyPublisher {
     private final SafetySignalService safety;
 
     public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions,
-            TagWatchService tagWatches, SafetySignalService safety) {
+            TagWatchService tagWatches, SafetySignalService safety, RowLocks rowLocks) {
         this.posts = posts;
+        this.rowLocks = rowLocks;
         this.trophies = trophies;
         this.watches = watches;
         this.mentions = mentions;
@@ -98,6 +101,8 @@ public class ReplyPublisher {
     public void release(Post post) {
         ForumThread thread = post.getThread();
         ForumUser author = post.getAuthor();
+        // Thread and author counters are read-modify-write: lock their rows first (S-71).
+        rowLocks.lock(thread, author);
         if (thread.isAwaitingReview()) {
             thread.setAwaitingReview(false);
             countAuthored(author, post);

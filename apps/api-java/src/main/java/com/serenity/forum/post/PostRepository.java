@@ -202,6 +202,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     long sumLikeCountByAuthorId(@Param("authorId") Long authorId);
 
     /**
+     * The visible message with its row locked until the transaction ends, for
+     * the reactions that move {@code like_count} (S-71). Thread and author stay
+     * lazy so that the author can be locked afterwards with fresh state.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Post p where p.id = :id")
+    Optional<Post> findByIdForUpdate(@Param("id") Long id);
+
+    /**
      * Loads a message together with its thread and author for rendering.
      */
     @Query("select p from Post p join fetch p.thread join fetch p.author where p.id = :id")

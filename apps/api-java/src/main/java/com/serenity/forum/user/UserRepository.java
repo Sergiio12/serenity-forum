@@ -40,6 +40,25 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     Optional<ForumUser> findByUsername(String username);
 
     /**
+     * Same lookup, with the row locked until the transaction ends: for the
+     * flows that add to a counter of the member ({@code post_count},
+     * {@code likes_received}), so two simultaneous requests cannot both read
+     * the old value and write it back plus one (S-71). Must be the first time
+     * the member is loaded in the transaction, so the locked row is the one
+     * the entity carries.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is not null")
+    Optional<ForumUser> findByUsernameForUpdate(String username);
+
+    /** The row of a member by identifier, locked for the transaction; see {@link #findByUsernameForUpdate}. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from ForumUser u where u.id = ?1")
+    Optional<ForumUser> findByIdForUpdate(Long id);
+
+    /**
      * The sign-up behind a username while its link is still unopened; only the
      * verification flow (activate, resend) may address a pending account.
      */

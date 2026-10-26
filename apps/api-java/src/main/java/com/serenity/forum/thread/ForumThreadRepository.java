@@ -33,6 +33,15 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     @Query(value = "select * from forum_threads where id = :id", nativeQuery = true)
     Optional<ForumThread> findIncludingHidden(@Param("id") Long id);
 
+    /**
+     * The visible thread with its row locked until the transaction ends, for
+     * the writes that add to {@code reply_count} (S-71): simultaneous replies
+     * queue on the row instead of each writing the count it read.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from ForumThread t where t.id = :id")
+    Optional<ForumThread> findByIdForUpdate(@Param("id") Long id);
+
     /** Lookup by the public identifier shown in URLs. */
     Optional<ForumThread> findByPublicKey(String publicKey);
 

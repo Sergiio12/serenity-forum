@@ -21,7 +21,7 @@
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
-TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest,com.serenity.forum.config.PostgresWriteSmokeTest"
+TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest,com.serenity.forum.config.PostgresWriteSmokeTest,com.serenity.forum.config.PostgresConcurrencyTest"
 DATA_DIR=""
 PG_BIN=""
 

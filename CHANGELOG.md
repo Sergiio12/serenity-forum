@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.168.0] — 2026-10-26
+
+### Corregido
+
+- **Los contadores se perdían bajo peticiones simultáneas en PostgreSQL** (S-71, ALTO).
+  `like_count`, `likes_received`, `reply_count` y `post_count` se movían con «leer, sumar uno,
+  escribir» en memoria; H2 atiende una petición cada vez y nunca lo mostró, PostgreSQL atiende
+  en paralelo y ganaba la última escritura: ocho respuestas a la vez dejaban `reply_count = 1`
+  (comprobado con `PostgresConcurrencyTest`, nuevo en `make postgres-smoke`). Ahora la fila se
+  bloquea (`SELECT … FOR UPDATE`) en su primera carga dentro de la transacción, en orden fijo
+  mensaje → hilo → miembro (ADR 0045): `findByIdForUpdate`/`findByUsernameForUpdate` en los
+  repositorios, `requireUserForUpdate`/`requireThreadForUpdate` en los servicios, y
+  `common/RowLocks` para releer bajo bloqueo lo que ya estaba cargado (borrado de mensajes,
+  liberación de la cuarentena). Con el bloqueo, ocho reacciones y ocho respuestas simultáneas
+  dejan exactamente 8, 8 y 8 en PostgreSQL 16.
+
 ## [2.167.0] — 2026-10-26
 
 ### Añadido

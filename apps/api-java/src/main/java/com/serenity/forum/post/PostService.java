@@ -8,6 +8,7 @@ import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.RowLocks;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.moderation.ContentAuthority;
@@ -45,14 +46,16 @@ public class PostService {
     private final AuditService audit;
     private final SafetySignalService safety;
     private final ContentAuthority authority;
+    private final RowLocks rowLocks;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public PostService(PostRepository postRepository, UserRepository userRepository,
             EditHistoryService editHistory, PostDtoAssembler assembler,
             WordFilterService wordFilters, AuditService audit,
             com.serenity.forum.config.AppProperties properties, SafetySignalService safety,
-            ContentAuthority authority) {
+            ContentAuthority authority, RowLocks rowLocks) {
         this.postRepository = postRepository;
+        this.rowLocks = rowLocks;
         this.authority = authority;
         this.userRepository = userRepository;
         this.editHistory = editHistory;
@@ -327,6 +330,9 @@ public class PostService {
     @Transactional
     public void remove(Post post) {
         ForumThread thread = post.getThread();
+        // The counters given back below are read-modify-write: message, thread
+        // and author rows are locked (and re-read) before touching them (S-71).
+        rowLocks.lock(post, thread, post.getAuthor());
         Long actor = AuditActors.currentOrNull();
         // The filter counts visible messages only, so a thread whose other
         // messages were already deleted goes with the last one left: no empty

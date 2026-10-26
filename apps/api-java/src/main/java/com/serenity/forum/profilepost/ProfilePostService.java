@@ -117,7 +117,8 @@ public class ProfilePostService {
      */
     @Transactional
     public ProfilePostDto toggleLike(long postId, String username) {
-        ProfilePost post = requirePost(postId);
+        ProfilePost post = stores.posts().findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("Publicación", postId));
         ForumUser user = userService.requireUser(username);
         var existing = stores.likes().findByPostIdAndUserId(postId, user.getId());
         if (existing.isPresent()) {
@@ -172,7 +173,7 @@ public class ProfilePostService {
      */
     @Transactional
     public ProfilePostCommentDto toggleCommentLike(long commentId, String username) {
-        ProfilePostComment comment = stores.comments().findById(commentId)
+        ProfilePostComment comment = stores.comments().findByIdForUpdate(commentId)
                 .orElseThrow(() -> new NotFoundException("Comentario", commentId));
         ForumUser user = userService.requireUser(username);
         var existing = stores.commentLikes().findByCommentIdAndUserId(commentId, user.getId());

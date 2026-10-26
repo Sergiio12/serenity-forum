@@ -1305,6 +1305,17 @@ redondeado, un `LIKE` con comodines del usuario, un `ORDER BY` concatenado)?
 |---|---|---|---|
 | S-70 | MEDIO | Inventario: 10 `@Query(nativeQuery = true)` (filas ocultas, `revive` de filtros y términos, recuentos), `EntityManager.createNativeQuery` en `PersonalDataEraser` (14 tablas, `?1`), `EmailVerificationMaintenance` (3) y el índice de búsqueda (`SearchIndexQuery` construye el `WHERE` con `:qN`/`:prefix`, el `ORDER BY` sale de un `switch` cerrado y el prefijo `LIKE` solo recibe `[a-z0-9]` del analizador), y `JdbcTemplate` en `RecordAuditRepository` (tabla desde una enumeración, filtros con `?`). Ningún fragmento concatenado procede del usuario. Riesgo residual revisado: el restore de un hilo busca sus mensajes por `deleted_at = :moment` y el instante sale de la propia fila (misma precisión que los mensajes), no de memoria. | verificado: sin inyección ni sintaxis no portable; `PostgresWriteSmokeTest` comprueba ahora que tras borrar y restaurar un hilo vuelve el mismo número de mensajes (2 → 2 sobre PostgreSQL 16) |
 
+## Septuagésima novena pasada (2026-10-26, v2.168.0): lo que pasa cuando dos personas escriben a la vez
+
+Pregunta: la suite H2 atiende una petición cada vez. ¿Qué escrituras dependen de ese orden
+sin saberlo? Candidatas: los contadores desnormalizados, los votos de encuesta y las reacciones
+duplicadas. Se ensayó con peticiones realmente simultáneas sobre PostgreSQL 16
+(`PostgresConcurrencyTest`: ocho miembros, barrera de salida, una petición cada uno).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-71 | ALTO | **Pérdida de actualizaciones en los contadores**. `posts.like_count`, `users.likes_received`, `forum_threads.reply_count` y `users.post_count` (y los `like_count` del muro) se incrementaban en memoria (`set(get() + 1)`) y se escribían al confirmar; con `READ COMMITTED` dos transacciones leen el mismo valor y la última pisa a la primera. Medido: ocho respuestas simultáneas a un hilo → `reply_count = 1`. Afecta a lo que la comunidad ve (respuestas por hilo), a la clasificación y a los trofeos (reacciones recibidas). Votos de encuesta, reacciones y agradecimientos duplicados están cubiertos por sus restricciones únicas (`uq_votes_user_poll`, `uq_reaction_user_post`, `uq_thanks_user_post`): la segunda petición del mismo miembro falla, no corrompe. | corregido: bloqueo de fila `FOR UPDATE` en la primera carga de la transacción y orden fijo mensaje → hilo → miembro (ADR 0045); `RowLocks` relee bajo bloqueo lo ya cargado; `PostgresConcurrencyTest` en `make postgres-smoke` (10/10): 8 reacciones → `like_count` 8 y `likes_received` 8; 8 respuestas → `reply_count` 8 |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
