@@ -46,9 +46,15 @@ import { CrisisLineComponent } from './shared/crisis-line/crisis-line.component'
 const MONTHS_SHORT = [tk('ene'), tk('feb'), tk('mar'), tk('abr'), tk('may'), tk('jun'),
   tk('jul'), tk('ago'), tk('sep'), tk('oct'), tk('nov'), tk('dic')];
 const SITE_CONFIG_STORAGE = 'serenity.last-site-config';
+/**
+ * Taglines the footer can translate: the offline fallback and the default the
+ * server seeds (`SiteConfigService.DEFAULT_TAGLINE`). A tagline the staff wrote
+ * by hand is not in the dictionary and comes out verbatim, as any `t` key.
+ */
+export const KNOWN_TAGLINES = [tk('Comunidad de apoyo entre iguales'), tk('Foro comunitario de salud mental')];
 const OFFLINE_SITE_CONFIG: SiteConfig = {
   siteName: 'Serenity',
-  tagline: 'Comunidad de apoyo entre iguales',
+  tagline: KNOWN_TAGLINES[0],
   registrationOpen: false,
   rulesText: '',
   // Fail closed when the first visit is offline and no public configuration
@@ -89,6 +95,12 @@ export class AppComponent implements OnDestroy {
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
+
+  /** Footer line: the board tagline, translatable when it is one of the known defaults. */
+  taglineKey(): string {
+    const tagline = this.site()?.tagline?.trim();
+    return tagline || OFFLINE_SITE_CONFIG.tagline;
+  }
 
   /** True when the shell is running from a persisted or fail-closed fallback. */
   readonly siteUnavailable = signal(false);

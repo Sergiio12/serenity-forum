@@ -4,7 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
-## [2.184.0] — 2026-10-26
+## [2.185.0] — 2026-10-26
+
+### Seguridad
+
+- **Ignorar también cierra el seguimiento** (S-88, BAJO): quien ha sido ignorado no puede seguir a
+  la persona que le ignora (`403` con el texto genérico) y, al ignorar, se retira el seguimiento que
+  ya tuviera sobre ti. Hasta ahora era la única puerta abierta: la campana callaba, pero el nombre
+  seguía en tu lista de seguidores.
+
+### Interfaz
+
+- Recorrido a 360 px de mensajería, nueva conversación, ajustes, notificaciones, búsqueda, novedades,
+  miembros, hilo, hilo nuevo, moderación y administración: sin desbordamientos ni recortes. Único
+  retoque: el lema del pie se traduce cuando es uno de los predeterminados («Foro comunitario de
+  salud mental»), en vez de mezclar castellano e inglés; un lema escrito por el equipo sale tal cual.
+
 
 ### Seguridad
 

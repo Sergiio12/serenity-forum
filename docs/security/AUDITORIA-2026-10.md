@@ -1588,6 +1588,19 @@ miembro o el equipo y `warningPoints` igual.
 |---|---|---|---|
 | S-87 | BAJO | **La caché de tarjetas sobrevivía a la sesión.** `MemberCardService` guarda cada perfil tres minutos en memoria de la pestaña. Ese perfil es *relativo a quien lo pidió*: «Te sigue», el estado del botón Seguir y —si lo pidió alguien del equipo— las chapas «Suspendido»/«Silenciado». Al cerrar sesión en un dispositivo compartido, quien entrase después (o navegase sin cuenta) en la misma pestaña y pasase por el mismo nombre durante esos tres minutos veía la tarjeta del anterior, sanciones incluidas. `AuthStore.sessionEpoch` existía para esto («stores reset on change») pero nadie lo consultaba. | corregido: cada entrada se sella con la época de sesión y una época distinta vacía la caché antes de responder; prueba `la caché no sobrevive a un cambio de sesión` |
 
+## Nonagésima sexta pasada (2026-10-26, v2.185.0): el perímetro de «ignorar» y las cabeceras de caché
+
+Recorrido de todas las puertas que cierra ignorar a un miembro (conversaciones, muro, comentarios,
+campana, tarjeta) y de las cabeceras de caché de la API vista desde el navegador.
+
+**Caché, sin hallazgo.** Toda respuesta autenticada sale con `Cache-Control: no-store`; las lecturas
+públicas con `ETag` débil y `no-cache, no-store, must-revalidate`: nada relativo a un espectador puede
+quedarse en una caché compartida. El latido de presencia ya se revisó en la pasada anterior.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-88 | BAJO | **Seguir era la única puerta que ignorar no cerraba.** Quien había sido ignorado podía seguir a la persona que le ignoraba: la campana ya callaba (S-31), pero su nombre aparecía en la lista pública de seguidores de esa persona y el seguimiento previo sobrevivía al «ignorar». En una comunidad de apoyo, «no puede interactuar contigo» (README) debe incluir no colgarse de tu perfil. | corregido: `FollowService.follow` responde `403` con el texto genérico «No puedes seguir a este miembro.» cuando la persona seguida ignora a quien sigue; `IgnoreService.ignore` retira el seguimiento que esa persona ya tuviera. `IgnoreReachFlowTest` ampliado (seguimiento previo desaparece, el nuevo se rehúsa, una tercera persona sí puede) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -2,7 +2,9 @@ package com.serenity.forum.user;
 
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.ignore.UserIgnoreRepository;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
@@ -25,10 +27,13 @@ public class FollowService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
+    private final UserIgnoreRepository ignores;
 
     public FollowService(UserFollowRepository followRepository, UserRepository userRepository,
-            UserMapper userMapper, NotificationService notificationService, PostingRateGuard flood) {
+            UserMapper userMapper, NotificationService notificationService, PostingRateGuard flood,
+            UserIgnoreRepository ignores) {
         this.flood = flood;
+        this.ignores = ignores;
         this.followRepository = followRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
@@ -47,6 +52,12 @@ public class FollowService {
         ForumUser followed = requireUser(targetUsername);
         if (followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
             throw new ConflictException("Ya sigues a {0}.", followed.getUsername());
+        }
+        // Ignoring closes every door (S-31, S-35, S-88): whoever a member turned
+        // away does not get to stand in their follower list either. The bell
+        // was already silent for them; the refusal is the generic one.
+        if (ignores.existsByIgnorerIdAndIgnoredId(followed.getId(), follower.getId())) {
+            throw new ForbiddenException("No puedes seguir a este miembro.");
         }
         flood.checkSocial(followerUsername);
         UserFollow follow = new UserFollow();
