@@ -461,7 +461,7 @@ public class AuthService {
      */
     @Transactional
     public void changePassword(String username, ChangePasswordRequest request) {
-        ForumUser user = requireUser(username);
+        ForumUser user = requireUserForUpdate(username);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("La contraseña actual no es correcta.");
         }
@@ -485,7 +485,7 @@ public class AuthService {
      */
     @Transactional
     public void revokeSessions(String username) {
-        ForumUser user = requireUser(username);
+        ForumUser user = requireUserForUpdate(username);
         sessions.revokeAll(user);
         userRepository.save(user);
         audit.record(username, "sessions_revoked",
@@ -502,7 +502,7 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse revokeOtherSessions(String username, boolean remembered) {
-        ForumUser user = requireUser(username);
+        ForumUser user = requireUserForUpdate(username);
         sessions.revokeAll(user);
         userRepository.save(user);
         audit.record(username, "sessions_revoked_others",
@@ -517,6 +517,17 @@ public class AuthService {
     @Transactional(readOnly = true)
     public ForumUser requireUser(String username) {
         return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    /**
+     * The member's row locked for the transaction: the token version is a
+     * counter, and two revocations at the same instant (a password change on
+     * one device, «close the other sessions» on another) must not read the
+     * same value and leave a token alive that both meant to kill (ADR 0045).
+     */
+    private ForumUser requireUserForUpdate(String username) {
+        return userRepository.findByUsernameForUpdate(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 }

@@ -1349,6 +1349,19 @@ Envers sobre `users` y las dos adiciones de esta versión (`signature`, `threadC
 |---|---|---|---|
 | S-73 | — | **Sin hallazgo.** El perfil de otra persona no lleva `email`, `lastIp` ni `birthDate` (solo día-mes y edad mientras el miembro los muestre, S-06); `warningPoints` solo al dueño y al staff (`MemberCardPrivacyTest`). La firma que ahora viaja en el perfil ya era pública bajo cada mensaje y usa la misma regla (`SettingsService.signatureOf`): apagarla la quita de los dos sitios a la vez. Los campos personales de `users` (biografía, ubicación, firma, género, nacimiento, correo, hash, IP, secreto TOTP) están `@NotAudited`: Envers solo conserva nombre, rol, estado de TOTP y sanciones, de modo que borrar una biografía la borra de verdad. Por eso se descarta el «historial de ediciones del perfil» que figuraba en el backlog. | `MemberCardPrivacyTest.theProfileSignatureFollowsTheSameRuleAsTheMessages` fija ausencia de `email`/`lastIp`/`birthDate` en el perfil ajeno y la firma apagada en perfil y anónimo |
 
+## Octogésima segunda pasada (2026-10-26, v2.171.0): qué puede hacer una sesión robada con la seguridad de la cuenta
+
+Pregunta: la ADR 0044 cubrió las acciones de gobernanza y `logout-others`; ¿qué escrituras
+que cambian **quién puede entrar en una cuenta** siguen aceptando cualquier token válido? Se
+listaron las rutas de `/api/auth/**` y `/api/members/me/**` que alteran credenciales o
+factores, con la prueba que cada una exige (contraseña en el cuerpo, código TOTP, `@StepUp`,
+nada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-74 | ALTO | **Alta y baja del segundo factor sin prueba reciente.** `2fa/setup` y `2fa/enable` solo pedían la sesión y el código del secreto recién generado (que genera el propio atacante); `passkeys/options` y `POST passkeys`, solo la sesión. Con un token robado se podía inscribir un autenticador ajeno (el dueño queda fuera en el siguiente acceso, hasta que un administrador reinicie el factor) o añadir una llave que sobrevive al cambio de contraseña. El correo de aviso (`TOTP_ENABLED`) avisaba a posteriori; no impedía nada. | corregido: `@StepUp` en las cinco rutas; `DELETE passkeys/{id}`, `change-password` y la baja de cuenta ya llevan la contraseña en cada llamada (prueba más fuerte, sin duplicar diálogo). `StepUpFlowTest.secondFactorChangesNeedARecentProofToo`; `make postgres-smoke` 11/11 con la historia de seguridad intacta |
+| — | BAJO | `tokenVersion` se incrementaba con «leer, sumar, escribir» sin bloqueo en cuatro rutas de revocación. Dos revocaciones simultáneas desde dos dispositivos (cambio de contraseña + «cerrar las demás») leían el mismo valor y la sesión nueva de la primera quedaba viva para la segunda. Sin vector para un atacante (ambas rutas exigen prueba), pero es el mismo defecto de S-71. | corregido: `findByUsernameForUpdate` en `changePassword`, `revokeSessions`, `revokeOtherSessions` y `PasswordResetService.confirm` (ADR 0045) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

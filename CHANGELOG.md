@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.171.0] — 2026-10-26
+
+### Seguridad
+
+- **Inscribir o retirar un segundo factor exige una prueba reciente de credenciales** (S-74,
+  ALTO). `POST /api/auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`, `POST /api/auth/passkeys/options`
+  y `POST /api/auth/passkeys` aceptaban cualquier sesión válida: con un token robado (un
+  dispositivo desatendido, un volcado de `sessionStorage`) se podía inscribir un autenticador
+  que el dueño no tiene —y dejarlo fuera en el siguiente acceso— o añadir una llave propia que
+  sobrevive al cambio de contraseña. Ahora llevan `@StepUp` (ADR 0044, ventana de 10 minutos):
+  la SPA abre el diálogo de reautenticación y repite la petición sin cambios de pantalla.
+  `DELETE /api/auth/passkeys/{id}`, `change-password` y la baja de cuenta ya exigen la
+  contraseña en cada llamada y no se duplican. `StepUpFlowTest` fija los cinco 403 con token
+  viejo y la inscripción tras reautenticar.
+- La versión de token (`tokenVersion`), que invalida las sesiones, se incrementa ahora sobre
+  la fila bloqueada (`findByUsernameForUpdate`) en el cambio de contraseña, el cierre de
+  sesiones, el cierre de las demás y el restablecimiento por correo: dos revocaciones en el
+  mismo instante desde dos dispositivos ya no pueden leer el mismo valor y dejar vivo un token
+  que ambas querían matar (ADR 0045).
+
 ## [2.170.0] — 2026-10-26
 
 ### Añadido

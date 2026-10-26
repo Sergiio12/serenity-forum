@@ -133,7 +133,12 @@ public class AuthController {
 
     /**
      * Generates the TOTP secret for the caller (not active until confirmed).
+     * Enrolling, confirming or retiring a second factor changes who can get
+     * into the account, so the three steps ask for a recent proof of
+     * credentials ({@code @StepUp}, S-74): a stolen session alone cannot
+     * enrol an authenticator the owner does not hold.
      */
+    @StepUp
     @PostMapping("/2fa/setup")
     public TotpSetupResponse setupTotp(@AuthenticationPrincipal UserDetails principal) {
         return authService.setupTotp(principal.getUsername());
@@ -144,6 +149,7 @@ public class AuthController {
      * the sign-in budget of the address and account (S-26): a stolen session
      * must not be able to run through the six digits.
      */
+    @StepUp
     @PostMapping("/2fa/enable")
     public void enableTotp(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {
@@ -152,6 +158,7 @@ public class AuthController {
     }
 
     /** Deactivates the second factor; the current code proves ownership. Same budget as above. */
+    @StepUp
     @PostMapping("/2fa/disable")
     public void disableTotp(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {

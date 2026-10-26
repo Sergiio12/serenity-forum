@@ -69,3 +69,13 @@ por el mero hecho de confirmar la identidad.
   uso), `JwtServiceTest` (claims `iat`/`remembered`), y en la SPA los specs del interceptor,
   del servicio y del diálogo; verificación en vivo con un token firmado con `iat` de hace 20
   minutos contra la consola de administración.
+
+## Ampliación (v2.171.0, S-74)
+
+La alta y la baja de un segundo factor cambian quién puede entrar en la cuenta: una sesión
+robada podía inscribir un autenticador que el dueño no tiene (y dejarlo fuera en el siguiente
+acceso) o añadir una llave propia. `POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`,
+`POST /auth/passkeys/options` y `POST /auth/passkeys` llevan ahora `@StepUp`. `DELETE
+/auth/passkeys/{id}`, `change-password` y la baja de cuenta ya exigen la contraseña en cada
+llamada, prueba más fuerte que la ventana, y no se duplican. En la SPA no cambia nada: el
+interceptor abre el diálogo y repite la petición.

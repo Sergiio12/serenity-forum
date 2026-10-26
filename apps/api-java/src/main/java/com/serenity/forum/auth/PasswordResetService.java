@@ -136,7 +136,7 @@ public class PasswordResetService {
     public void confirm(String token, String newPassword) {
         MailTokenService.Claim claim = tokens.verify(token, MailTokenService.Purpose.RESET_PASSWORD)
                 .orElseThrow(PasswordResetService::staleLink);
-        ForumUser user = users.findByUsername(claim.username()).orElseThrow(PasswordResetService::staleLink);
+        ForumUser user = users.findByUsernameForUpdate(claim.username()).orElseThrow(PasswordResetService::staleLink);
         if (!claim.boundTo(MailTokenService.bindingOf(user.getPasswordHash()))) {
             throw staleLink();
         }

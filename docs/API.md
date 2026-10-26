@@ -54,12 +54,12 @@ que se genera desde las propias migraciones).
 | POST   | `/auth/login/passkey/options` | `{challengeToken}`          | Pública. Opciones WebAuthn (`challenge`, `rpId`, `allowCredentials`, `userVerification`) para responder al reto con una llave de acceso; el reto es el mismo que acepta `/login/verify` (ADR 0043) |
 | POST   | `/auth/login/passkey` | `{challengeToken, credential}`        | Segundo paso con la firma del autenticador (`PublicKeyCredential.toJSON()`); `200 {token, user}`. `400` reto reutilizado o cuerpo ilegible, `401` firma, origen, `rpId` o contador inválidos (se audita `passkey_rejected`) |
 | GET    | `/auth/passkeys`   | —                                       | Llaves de acceso de la cuenta: `[{id, label, createdAt, lastUsedAt, userVerified, transports}]` (nunca la clave) |
-| POST   | `/auth/passkeys/options` | —                                 | Opciones de registro WebAuthn (`rp`, `user`, `challenge`, `pubKeyCredParams` ES256/RS256, `excludeCredentials`, `attestation: none`); el desafío vale 5 min |
-| POST   | `/auth/passkeys`   | `{label, credential}`                   | Registra la llave que creó el navegador; `201 Passkey`. `400` desafío caducado, atestación no `none`, algoritmo no admitido, credencial repetida o ya 5 llaves; audita `passkey_added` y avisa por correo si hay remitente |
+| POST   | `/auth/passkeys/options` | —                                 | Opciones de registro WebAuthn (`rp`, `user`, `challenge`, `pubKeyCredParams` ES256/RS256, `excludeCredentials`, `attestation: none`); el desafío vale 5 min; **step-up** (S-74) |
+| POST   | `/auth/passkeys`   | `{label, credential}`                   | Registra la llave que creó el navegador; `201 Passkey`. `400` desafío caducado, atestación no `none`, algoritmo no admitido, credencial repetida o ya 5 llaves; audita `passkey_added` y avisa por correo si hay remitente; **step-up** (S-74) |
 | DELETE | `/auth/passkeys/{id}` | `{currentPassword}`                  | Retira la llave; **exige la contraseña actual** (una sesión robada no puede desarmar el factor): `204`, `400` contraseña incorrecta, `404` si no es tuya; audita `passkey_removed` |
-| POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar |
-| POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled`; los intentos cuentan contra el muro de login (`429`) |
-| POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled`; mismo muro |
+| POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar; **step-up** (S-74) |
+| POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled`; los intentos cuentan contra el muro de login (`429`); **step-up** (S-74) |
+| POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled`; mismo muro; **step-up** (S-74) |
 | POST   | `/auth/logout-sessions` | —                                   | Cierra la sesión en todos los dispositivos, este incluido (sube `tokenVersion`); `204`, audita `sessions_revoked` |
 | POST   | `/auth/logout-others`   | —                                   | Cierra la sesión en los **demás** dispositivos y devuelve `{token, user}` nuevo para este (conserva `remembered`); acción con reautenticación (S-59), audita `sessions_revoked_others` |
 | POST   | `/auth/reauth`     | `{password}`                            | **Confirmar la identidad sin cerrar nada** (ADR 0044): `200 {token, user}` con un token nuevo de la misma `tokenVersion` (las demás sesiones siguen) y el mismo plazo largo si la sesión era «recordada»; audita `step_up`. `401` contraseña incorrecta (+ `login_failed`); cada intento cuenta contra el muro de login de la cuenta (`429`). Lo pide la SPA cuando una acción marcada responde `403 step-up-required` |
@@ -72,7 +72,10 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
 `DELETE /admin/users/{u}/second-factor`, `PUT /admin/site`, las dos descargas masivas
 (`GET /members/me/export`, `GET /admin/audit/export`; S-57) y `POST /auth/logout-others`
-(S-59; `logout-sessions` no lo necesita porque también mata al que llama) exigen que el token haya
+(S-59; `logout-sessions` no lo necesita porque también mata al que llama) y, desde la 2.171.0, la
+alta y la baja de un segundo factor (`POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`,
+`POST /auth/passkeys/options`, `POST /auth/passkeys`; S-74 —`DELETE /auth/passkeys/{id}` ya lleva
+la contraseña en el cuerpo y no pide una segunda prueba—) exigen que el token haya
 demostrado una credencial (contraseña, código o llave) hace **menos de 10 minutos** (`iat`).
 Si no, responden `403` con `type: urn:serenity:problem:step-up-required` y el cliente debe
 pasar por `POST /auth/reauth` (o su pareja con llave) y repetir la petición con el token
