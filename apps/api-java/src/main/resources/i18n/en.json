@@ -441,6 +441,7 @@
   "la pregunta debe tener entre 3 y 200 caracteres": "the question must have between 3 and 200 characters",
   "la sección no puede estar vacía": "the section cannot be empty",
   "la sección no puede superar los 80 caracteres": "the section cannot exceed 80 characters",
+  "la sección solo admite texto llano": "the section only accepts plain text",
   "la ubicación no puede superar los 100 caracteres": "the location cannot exceed 100 characters",
   "las normas no pueden superar los 2000 caracteres": "the rules cannot exceed 2000 characters",
   "los destinatarios no pueden estar vacíos": "the recipients cannot be empty",

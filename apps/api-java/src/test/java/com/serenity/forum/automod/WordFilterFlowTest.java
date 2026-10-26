@@ -94,6 +94,32 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theProfileTextsAndThePresenceSectionGoThroughTheSameFilter() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("perfilado");
+        String memberToken = login(member, "Serenidad123");
+        createFilter(admin, "zarandajaperfil", "BLOCK");
+
+        // Signature, biography and location are public text: refused like a message (S-83).
+        putAs("/api/members/me", memberToken, "{\"signature\":\"Firma con zarandajaperfil al final\"}")
+                .andExpect(status().isBadRequest());
+        putAs("/api/members/me", memberToken, "{\"bio\":\"Bio limpia\",\"location\":\"ZARANDAJAPERFIL\"}")
+                .andExpect(status().isBadRequest());
+        putAs("/api/members/me", memberToken, "{\"bio\":\"Bio limpia\",\"signature\":\"Firma limpia\"}")
+                .andExpect(status().isOk());
+        JsonNode profile = jsonOf(getAs("/api/members/" + member, memberToken));
+        assertThat(profile.toString()).doesNotContain("zarandajaperfil");
+
+        // The «viewing …» section is plain text through the same filter; a clean label still works.
+        postAs("/api/presence/ping", memberToken, "{\"section\":\"zarandajaperfil\"}")
+                .andExpect(status().isBadRequest());
+        postAs("/api/presence/ping", memberToken, "{\"section\":\"<b>un hilo</b>\"}")
+                .andExpect(status().isBadRequest());
+        postAs("/api/presence/ping", memberToken, "{\"section\":\"un hilo\"}")
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void theStaffIsNeverScreened() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         createFilter(admin, "zarandajaequipo", "BLOCK");

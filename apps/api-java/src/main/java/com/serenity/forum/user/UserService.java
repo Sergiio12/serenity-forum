@@ -44,10 +44,14 @@ public class UserService {
     private final SettingsService settingsService;
     private final UserViewStores stores;
     private final com.serenity.forum.moderation.UserWarningRepository warningRepository;
+    private final com.serenity.forum.automod.WordFilterService wordFilters;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
             FollowService followService, SettingsService settingsService, UserViewStores stores,
-            com.serenity.forum.moderation.UserWarningRepository warningRepository) {
+            com.serenity.forum.moderation.UserWarningRepository warningRepository,
+            com.serenity.forum.automod.WordFilterService wordFilters) {
+        this.wordFilters = wordFilters;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.trophyService = trophyService;
@@ -226,12 +230,17 @@ public class UserService {
     }
 
     /**
-     * Updates the biography and location of the logged-in member.
+     * Updates the biography and location of the logged-in member. The texts
+     * go through the same word filter as a message (S-83): a signature is
+     * printed under every post and a biography on a public page, so a word
+     * the board refuses in a reply cannot come in through the profile.
      */
     @Transactional
     public SelfDto updateProfile(String username, UpdateProfileRequest request) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
+        wordFilters.refuseIfMatched(String.join("\n", java.util.stream.Stream.of(request.bio(), request.location(),
+                request.signature()).filter(java.util.Objects::nonNull).toList()), user);
         user.setBio(request.bio());
         user.setLocation(request.location());
         user.setSignature(request.signature());

@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.179.0] — 2026-10-26
+
+### Seguridad
+
+- **El filtro de palabras también cubre el perfil** (S-83, MEDIO). Biografía, ubicación y firma
+  (`PUT /api/members/me`) y la sección de presencia que se muestra como «viendo …»
+  (`POST /api/presence/ping`) pasan ahora por las mismas reglas de automoderación que un mensaje:
+  coincidencia ⇒ `400`, el equipo exento y el intento contado en la regla. La sección de presencia
+  queda además limitada a texto llano (letras, cifras, espacios y puntuación ligera), de modo que
+  un cliente manipulado no puede colocar etiquetas ni enlaces en el perfil.
+- Revisadas las escrituras automáticas del cliente (latido de presencia, `last_seen`, sondeos):
+  acotadas por diseño; no procede un presupuesto global de escrituras.
+
 ## [2.178.0] — 2026-10-26
 
 ### Seguridad

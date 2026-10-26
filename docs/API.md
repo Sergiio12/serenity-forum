@@ -179,7 +179,7 @@ por qué.
 | GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
 | GET    | `/members/{username}`             | Perfil completo: **birthday** (día-mes ISO `--MM-DD`), birthdayToday y **age** solo mientras el miembro los muestre (`showBirthday`); **birthDate** (fecha completa) únicamente en el propio perfil (S-06, ADR 0033); **gender**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff); desde la 2.170.0, **signature** (la misma regla que bajo los mensajes: `null` sin firma o con la firma apagada) y **threadCount** (hilos visibles abiertos por el miembro) |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthday (--MM-DD), birthdayToday, daysUntilBirthday, turningAge}]` — solo miembros con `showBirthday`; la fecha completa no viaja; hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
-| PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900; una `birthDate` que indique menos de 16 años se rechaza con `400` y un mensaje que remite a la ayuda (ADR 0019) |
+| PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900; una `birthDate` que indique menos de 16 años se rechaza con `400` y un mensaje que remite a la ayuda (ADR 0019). `bio`, `location` y `signature` pasan por el filtro de palabras como un mensaje: coincidencia ⇒ `400` (el equipo está exento) |
 | PUT    | `/members/me/avatar`               | Multipart autenticado con la parte `file`; PNG/JPEG/GIF, hasta 1 MiB y 4.194.304 píxeles; se normaliza a JPEG y responde `{avatarUrl}` |
 | DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
@@ -302,7 +302,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |
 | DELETE | `/tags/{slug}/watch`                    | Dejar de vigilarla (idempotente)    |
 | GET    | `/presence/online?limit=`               | Conectados en los últimos 15 min: `{members:[{card,staff}], total, staff}`, equipo primero y luego por nombre; `limit` se acota a 1–100 (`total` cuenta a todos, listados o no). Respeta «mostrar mi presencia» |
-| POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …») |
+| POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …»). `section` es texto llano (letras, cifras, espacios y puntuación ligera, máx. 80) y pasa por el filtro de palabras; si no, `400` y la sección anterior se conserva |
 
 ## Moderación y administración
 

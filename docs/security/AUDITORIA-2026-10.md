@@ -1468,6 +1468,21 @@ hace la consola con el segundo factor (ADR 0037) y se reutilizó el mismo contra
 |---|---|---|---|
 | S-82 | BAJO | **La administración no podía ayudar a mover una cuenta de buzón.** Tras S-81 el miembro podía cambiar su dirección con la contraseña, pero quien no tenía ni buzón ni contraseña seguía sin recuperación: el equipo solo podía desactivar el segundo factor, no apuntar la cuenta a un buzón que el titular controlara. | corregido: `PUT /api/admin/users/{u}/email` (ADMIN, `@StepUp`, nunca sobre una misma, `400` sin relé, `409` dirección ajena, 3 por cuenta y hora compartidos con el flujo propio). **El equipo no fija la dirección**: envía el mismo enlace de 24 h atado a la contraseña y a la dirección actual, y el buzón nuevo tiene que abrirlo; el antiguo recibe aviso («a petición tuya… si no lo pediste…»), la campana también, y el motivo queda en `CHANGE_EMAIL` (registro de moderación) y en la auditoría con direcciones enmascaradas. `EmailChangeFlowTest` (+1: 403 para un miembro, 400 sobre una misma, 409 dirección ocupada, flujo completo con recibos y confirmación sin sesión); `StaffPerimeterTest` cubre la ruta |
 
+## Nonagésima pasada (2026-10-26, v2.179.0): el filtro de palabras también en el perfil
+
+Revisión de todo texto que un miembro escribe y otros leen fuera de los mensajes del foro,
+y de las escrituras periódicas que dispara la aplicación sola (presencia, sondeos).
+
+**Revisado sin hallazgo.** Las escrituras automáticas del cliente están acotadas por diseño: el
+latido de presencia se envía solo al cambiar de ruta (ningún temporizador) y es un `UPDATE` en
+sitio sin revisión ni rastro; `last_seen` desde el filtro JWT se escribe como mucho cada
+5 minutos; los sondeos de campana (30 s, parados con la pestaña oculta) y de sanciones (60 s)
+son lecturas. No procede un presupuesto global de escrituras (decisión reconfirmada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-83 | MEDIO | **El filtro de palabras solo vigilaba los mensajes.** La biografía, la ubicación y la firma (`PUT /api/members/me`) y la sección de presencia (`POST /api/presence/ping`, texto libre de hasta 80 caracteres mostrado en el perfil como «viendo …») se guardaban sin pasar por `WordFilterService`: una palabra que el foro rechaza en una respuesta entraba por la firma, que se imprime bajo cada mensaje del autor, o por el perfil público. | corregido: `UserService.updateProfile` y `PresenceService.ping` aplican `refuseIfMatched` (mismo criterio que el muro: coincidencia ⇒ `400`, equipo exento, el intento cuenta en la regla); `PingRequest.section` queda además limitado a texto llano (`@Pattern`: letras, cifras, espacios y puntuación ligera), con lo que ni etiquetas ni URL llegan al perfil aunque el cliente esté manipulado. `WordFilterFlowTest` (+1) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
