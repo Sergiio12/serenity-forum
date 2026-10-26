@@ -163,15 +163,15 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // The member's row, trophies with their definitions, the five latest
         // threads with their boards and the five latest messages with their
         // threads (one statement each, fetched with the rows), the status, the
-        // two follow counts and the settings (measured: 9-10). A visitor adds
+        // two follow counts, the thread count and the settings (measured: 10-11). A visitor adds
         // their own row, the ignore check and the two follow directions
-        // (measured: 16); the member reading themselves adds the warning tally
+        // (measured: 17); the member reading themselves adds the warning tally
         // instead. Before the associations were fetched with the rows the same
         // page cost one statement per distinct board, thread and trophy
         // definition, plus a username lookup per social question (19 and 30).
-        assertThat(guest).as("guest reading a profile with 5 threads and 5 posts").isLessThanOrEqualTo(11);
-        assertThat(visitor).as("member reading another member's profile").isLessThanOrEqualTo(17);
-        assertThat(own).as("member reading their own profile").isLessThanOrEqualTo(13);
+        assertThat(guest).as("guest reading a profile with 5 threads and 5 posts").isLessThanOrEqualTo(12);
+        assertThat(visitor).as("member reading another member's profile").isLessThanOrEqualTo(18);
+        assertThat(own).as("member reading their own profile").isLessThanOrEqualTo(14);
     }
 
     @Test

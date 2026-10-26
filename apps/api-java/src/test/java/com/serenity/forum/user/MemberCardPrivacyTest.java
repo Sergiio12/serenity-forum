@@ -118,6 +118,32 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
     }
 
     /** The whole profile payload, read without an account. */
+    @Test
+    void theProfileSignatureFollowsTheSameRuleAsTheMessages() throws Exception {
+        String writer = registerNamed("firmante");
+        String writerToken = login(writer, "Serenidad123");
+        String neighbour = login(registerNamed("lectora"), "Serenidad123");
+        putAs("/api/members/me", writerToken,
+                "{\"bio\":\"Hola.\",\"location\":null,\"signature\":\"Un paso cada vez.\",\"birthDate\":null}")
+                .andExpect(status().isOk());
+
+        // The signature already travels under every message the member
+        // writes: the profile shows the same text to the same people…
+        JsonNode seen = profileFor(writer, neighbour);
+        assertThat(seen.path("signature").asText()).isEqualTo("Un paso cada vez.");
+        assertThat(seen.path("threadCount").asLong()).isZero();
+        // …and nothing the card never carried: the profile of somebody else
+        // has no address, no birth date and no last IP (S-73).
+        assertThat(seen.has("email")).isFalse();
+        assertThat(seen.has("lastIp")).isFalse();
+        assertThat(seen.path("birthDate").isNull()).isTrue();
+
+        // Switching the signature off hides it in both places at once.
+        putAs("/api/members/me/settings", writerToken, "{\"signatureEnabled\":false}").andExpect(status().isOk());
+        assertThat(profileFor(writer, neighbour).path("signature").isNull()).isTrue();
+        assertThat(anonymousProfile(writer).path("signature").isNull()).isTrue();
+    }
+
     private JsonNode anonymousProfile(String username) throws Exception {
         return jsonOf(mockMvc.perform(get("/api/members/" + username)));
     }

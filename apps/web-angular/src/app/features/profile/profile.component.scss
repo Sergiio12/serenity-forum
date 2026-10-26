@@ -804,41 +804,6 @@
   }
 }
 
-.about {
-  dl {
-    margin: 0;
-    display: grid;
-    gap: 7px;
-  }
-
-  dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-    font-size: 0.84375rem;
-  }
-
-  dt {
-    color: var(--text-faint);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 600;
-    text-align: right;
-  }
-
-  h3 {
-    margin: 16px 0 6px;
-    font-size: 0.875rem;
-  }
-
-  .bio {
-    margin: 0;
-    line-height: 1.6;
-  }
-}
-
 .edit-form {
   display: grid;
   gap: 8px;

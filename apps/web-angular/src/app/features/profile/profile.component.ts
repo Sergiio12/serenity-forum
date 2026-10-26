@@ -28,6 +28,7 @@ import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/wa
 import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
 import { clockTime, dayLabel, shortDate, xenDate } from './profile-format';
+import { ProfileAboutComponent } from './profile-about.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -56,7 +57,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
     LoadErrorComponent,
     MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
-    StaffNotesComponent, ProfileWallComponent],
+    ProfileAboutComponent, StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss', './profile-moderation.scss'],

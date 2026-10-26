@@ -4,6 +4,38 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.170.0] — 2026-10-26
+
+### Añadido
+
+- **Perfil: la pestaña «Información» cuenta algo**. Hasta ahora era una lista de pares
+  clave-valor que repetía la columna lateral (rango, mensajes, seguidores…) y mostraba guiones
+  en los datos vacíos. Ahora son tres tarjetas construidas con el perfil que la página ya tiene
+  (ninguna petición nueva): **«Sobre {nombre}»** —biografía, la firma tal y como se ve bajo sus
+  mensajes, y solo los datos que la persona comparte (ubicación, género, cumpleaños, alta y
+  última conexión); a quien le falta algo en su propio perfil se le ofrece completarlo, sin
+  obligar—; **«En cifras»** —días en la comunidad, mensajes, hilos abiertos, reacciones,
+  mensajes por semana y reacciones por mensaje (en blanco mientras no se puedan medir),
+  seguidores, siguiendo, puntos—; y **«Trayectoria»** —la cronología de la persona: alta,
+  trofeos con su fecha y puntos, último hilo y última respuesta—. Componente propio
+  (`profile-about`) con la lógica pura en `profile-insights.ts` y sus pruebas.
+- API: `GET /api/members/{username}` añade `signature` (misma regla que bajo los mensajes) y
+  `threadCount` (hilos visibles abiertos).
+
+### Corregido
+
+- La etiqueta «Cumpleaños» del perfil se traducía como «Birthdays» (la clave era la del
+  calendario): ahora «Fecha de cumpleaños» → «Birthday».
+
+### Seguridad
+
+- S-73 (comprobado, sin hallazgo): el perfil de otra persona no lleva correo, última IP ni
+  fecha de nacimiento completa, y la firma nueva respeta el ajuste «firma apagada» en el perfil
+  igual que bajo los mensajes (`MemberCardPrivacyTest`). Los campos personales de `users`
+  (biografía, ubicación, firma, género, nacimiento) están fuera de Envers por minimización
+  (`@NotAudited`), así que el «historial de ediciones del perfil» que quedaba en el backlog se
+  descarta: no existe tal historial, a propósito.
+
 ## [2.169.0] — 2026-10-26
 
 ### Corregido

@@ -179,7 +179,9 @@ public class UserService {
                 ageOf(birth), status, trophies, recentThreads(user),
                 recentPosts(user), followService.followerCount(user), followService.followingCount(user),
                 viewerFollows, followsYou, false, BirthdayService.isBirthday(birth), lastSection,
-                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints);
+                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints,
+                SettingsService.signatureOf(user, settings),
+                stores.threads().countByAuthorIdAndDeletedFalseAndAwaitingReviewFalse(user.getId()));
     }
 
     /** Age in whole years from a birth date, or null when undisclosed. */

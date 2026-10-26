@@ -588,6 +588,10 @@ export interface MemberProfile {
   followsYou: boolean;
   /** Section of the forum the member is viewing right now; null when unknown or when presence is hidden. */
   lastSection: string | null;
+  /** The signature shown under the member's messages; null when none or switched off (same rule). */
+  signature: string | null;
+  /** Visible threads the member opened. */
+  threadCount: number;
 }
 
 /** Public configuration of the board (footer, help pages, register gate). */

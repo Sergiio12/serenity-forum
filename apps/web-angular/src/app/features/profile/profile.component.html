@@ -395,33 +395,8 @@
         }
         @case ('info') {
           <div class="profile-grid">
-            <section class="card">
-              <div class="card-header"><h2>{{ 'Información de {name}' | t: { name: p.member.username } }}</h2></div>
-              <div class="card-body about">
-                <dl>
-                  <div><dt>{{ 'Rango' | t }}</dt><dd><app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" [points]="p.member.trophyPoints" /></dd></div>
-                  <div><dt>{{ 'Género' | t }}</dt><dd>{{ genderLabel() || '—' }}</dd></div>
-                  <div><dt>{{ 'Cumpleaños' | t }}</dt>
-                    <dd>@if (hasBirthday()) { {{ birthdayLabel() }} } @else { — }</dd></div>
-                  <div><dt>{{ 'Ubicación' | t }}</dt><dd>{{ p.location || '—' }}</dd></div>
-                  <div><dt>{{ 'Miembro desde' | t }}</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
-                  <div><dt>{{ 'Última conexión' | t }}</dt>
-                    <dd>@if (p.member.online) { {{ 'En línea ahora' | t }} } @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} } @else { {{ 'Oculta' | t }} }</dd></div>
-                  <div><dt>{{ 'Siguiendo' | t }}</dt><dd>{{ p.followingCount }}</dd></div>
-                  <div><dt>{{ 'Seguidores' | t }}</dt><dd>{{ p.followersCount }}</dd></div>
-                  <div><dt>{{ 'Mensajes' | t }}</dt><dd>{{ p.member.postCount }}</dd></div>
-                  <div><dt>{{ 'Reacciones recibidas' | t }}</dt><dd>{{ p.member.likesReceived }}</dd></div>
-                  <div><dt>{{ 'Firma' | t }}</dt><dd>{{ auth.user()?.username === p.member.username
-                    ? (auth.user()?.signature || '—') : '—' }}</dd></div>
-                </dl>
-                <h3>{{ 'Biografía' | t }}</h3>
-                @if (p.bio) {
-                  <p class="bio">{{ p.bio }}</p>
-                } @else {
-                  <p class="muted">{{ 'Sin biografía todavía.' | t }}</p>
-                }
-              </div>
-            </section>
+            <app-profile-about [profile]="p" [ownProfile]="isOwnProfile()" [genderLabel]="genderLabel()"
+                               [birthdayLabel]="birthdayLabel()" (edit)="editing.set(true)" />
 
             @if (editing() && isOwnProfile()) {
               <section class="card" appFocusOnShow appReturnFocus="#edit-profile">
@@ -525,7 +500,7 @@
               <div><dt>{{ 'Género' | t }}</dt><dd>{{ gender }}</dd></div>
             }
             @if (hasBirthday()) {
-              <div><dt>{{ 'Cumpleaños' | t }}</dt><dd>
+              <div><dt>{{ 'Fecha de cumpleaños' | t }}</dt><dd>
                 {{ birthdayLabel() }}
                 @if (p.birthdayToday) {
                   <span class="birthday-today"><app-icon name="cake" [size]="12" /> {{ '¡Hoy!' | t }}</span>

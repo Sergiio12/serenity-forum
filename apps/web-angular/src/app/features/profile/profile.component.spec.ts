@@ -59,6 +59,8 @@ function profile(over: Partial<MemberProfile> = {}): MemberProfile {
     followsYou: false,
     lastSection: null,
     warningPoints: null,
+    signature: null,
+    threadCount: 0,
     ...over,
   };
 }

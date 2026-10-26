@@ -1338,6 +1338,17 @@ abiertas del mismo denunciante, que el equipo resuelve de una en una —aceptado
 ni fuga—); y las reacciones, que desde la 2.168.0 bloquean el mensaje antes de leer el estado y
 por tanto se serializan.
 
+## Octogésima primera pasada (2026-10-26, v2.170.0): lo que el perfil cuenta de una persona
+
+Pregunta, al rehacer la pestaña «Información» del perfil: ¿qué sabe un visitante de un
+miembro a través de `GET /api/members/{username}`, y qué guarda la base en el historial? Se
+revisaron el DTO del perfil para los tres lectores (anónimo, miembro, dueño), el mapeo de
+Envers sobre `users` y las dos adiciones de esta versión (`signature`, `threadCount`).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-73 | — | **Sin hallazgo.** El perfil de otra persona no lleva `email`, `lastIp` ni `birthDate` (solo día-mes y edad mientras el miembro los muestre, S-06); `warningPoints` solo al dueño y al staff (`MemberCardPrivacyTest`). La firma que ahora viaja en el perfil ya era pública bajo cada mensaje y usa la misma regla (`SettingsService.signatureOf`): apagarla la quita de los dos sitios a la vez. Los campos personales de `users` (biografía, ubicación, firma, género, nacimiento, correo, hash, IP, secreto TOTP) están `@NotAudited`: Envers solo conserva nombre, rol, estado de TOTP y sanciones, de modo que borrar una biografía la borra de verdad. Por eso se descarta el «historial de ediciones del perfil» que figuraba en el backlog. | `MemberCardPrivacyTest.theProfileSignatureFollowsTheSameRuleAsTheMessages` fija ausencia de `email`/`lastIp`/`birthDate` en el perfil ajeno y la firma apagada en perfil y anónimo |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

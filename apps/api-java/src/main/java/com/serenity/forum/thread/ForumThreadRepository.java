@@ -19,6 +19,9 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     /** Visible discussions only: soft-deleted threads stay out of the site totals. */
     long countByDeletedFalseAndAwaitingReviewFalse();
 
+    /** Visible threads a member opened: the «Hilos abiertos» figure of the profile. */
+    long countByAuthorIdAndDeletedFalseAndAwaitingReviewFalse(Long authorId);
+
     /**
      * Hidden threads of the moderation overview. Native because the visibility
      * filter of the entity excludes exactly the rows this has to count.
