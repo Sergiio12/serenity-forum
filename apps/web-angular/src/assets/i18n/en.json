@@ -2198,5 +2198,7 @@
   "Ver quién tiene este rango": "See who holds this rank",
   "Abrió un hilo en {category}": "Started a thread in {category}",
   "Respondió en": "Replied in",
-  "{day} {year}": "{day} {year}"
+  "{day} {year}": "{day} {year}",
+  "Último hilo": "Latest thread",
+  "Última respuesta": "Latest reply"
 }

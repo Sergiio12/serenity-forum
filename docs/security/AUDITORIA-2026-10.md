@@ -1295,6 +1295,16 @@ donde PostgreSQL no lo permite, o depende de un tipo o un orden que H2 perdona?
 |---|---|---|---|
 | S-69 | MEDIO | Cuarta historia de `PostgresWriteSmokeTest` («Escrituras de seguridad de cuenta»): `POST /api/auth/reauth`, `GET /api/members/me/export` tras el paso de confirmación, `POST /api/auth/logout-others`, `POST /api/auth/2fa/setup` + `enable` + `disable` (código real vía `security/TotpCodes`), `POST /api/auth/passkeys/options` + `POST /api/auth/passkeys` + `DELETE /api/auth/passkeys/{id}` (cuerpo `{currentPassword}`), `POST /api/auth/reauth/passkey/options` + `POST /api/auth/reauth/passkey`, `POST /api/auth/password-reset` y la confirmación con el enlace del correo, y la lectura de la cola de auditoría. 17 pasos, todos `2xx` sobre PostgreSQL 16.2; las notificaciones y correos de seguridad llegan. | verificado: sin divergencia H2/PostgreSQL en estas rutas; la historia queda en `make postgres-smoke` (9/9) para que una futura transacción de solo lectura o un tipo no portable no vuelva a pasar inadvertido |
 
+## Septuagésima octava pasada (2026-10-26, v2.167.0): el SQL que se escribe a mano
+
+Pregunta: con PostgreSQL ejecutable en el entorno, ¿qué SQL nativo hay, está parametrizado, y hay
+algún punto donde H2 y PostgreSQL puedan responder distinto sin fallar (un `timestamp` que vuelve
+redondeado, un `LIKE` con comodines del usuario, un `ORDER BY` concatenado)?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-70 | MEDIO | Inventario: 10 `@Query(nativeQuery = true)` (filas ocultas, `revive` de filtros y términos, recuentos), `EntityManager.createNativeQuery` en `PersonalDataEraser` (14 tablas, `?1`), `EmailVerificationMaintenance` (3) y el índice de búsqueda (`SearchIndexQuery` construye el `WHERE` con `:qN`/`:prefix`, el `ORDER BY` sale de un `switch` cerrado y el prefijo `LIKE` solo recibe `[a-z0-9]` del analizador), y `JdbcTemplate` en `RecordAuditRepository` (tabla desde una enumeración, filtros con `?`). Ningún fragmento concatenado procede del usuario. Riesgo residual revisado: el restore de un hilo busca sus mensajes por `deleted_at = :moment` y el instante sale de la propia fila (misma precisión que los mensajes), no de memoria. | verificado: sin inyección ni sintaxis no portable; `PostgresWriteSmokeTest` comprueba ahora que tras borrar y restaurar un hilo vuelve el mismo número de mensajes (2 → 2 sobre PostgreSQL 16) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

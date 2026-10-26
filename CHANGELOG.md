@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.167.0] — 2026-10-26
+
+### Añadido
+
+- **Tarjeta de miembro: «Última publicación»**. Al pulsar un nombre, la tarjeta añade una línea
+  con lo último que escribió la persona —«Último hilo» o «Última respuesta», su antigüedad y el
+  título como enlace— calculada con el perfil que la tarjeta ya carga (sin petición nueva). El
+  mensaje de apertura de un hilo propio cuenta como el hilo aunque la base lo feche unos
+  milisegundos después. Comprobado en claro y oscuro sobre datos reales.
+
+### Seguridad
+
+- Pasada 78 (S-70): **barrido de SQL nativo con el motor real a mano**. Las 10 consultas
+  `nativeQuery`, las de `EntityManager` (`PersonalDataEraser`, `EmailVerificationMaintenance`,
+  índice de búsqueda) y las de `JdbcTemplate` (`RecordAuditRepository`) van parametrizadas; los
+  únicos fragmentos concatenados salen de enumeraciones (`entity.table()`) o de un `switch`
+  cerrado (orden de la búsqueda), y el prefijo `LIKE` del índice solo recibe letras y dígitos
+  del analizador. Sin hallazgo de inyección ni de sintaxis no portable. El smoke de PostgreSQL
+  comprueba además que al restaurar un hilo vuelven **todos** sus mensajes: el restore los busca
+  por el instante exacto del borrado y el motor debía devolver el mismo `timestamp` que recibió
+  (`PostgresWriteSmokeTest`, moderación: 41 pasos).
+
 ## [2.166.0] — 2026-10-26
 
 ### Añadido

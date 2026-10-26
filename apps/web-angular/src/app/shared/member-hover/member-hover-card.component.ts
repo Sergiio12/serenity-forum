@@ -4,13 +4,27 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth-store';
 import { MemberCardPopup, MemberCardService } from '../../core/member-card.service';
 import { LadderProgress, ladderProgress, titleStep } from '../../core/member-titles';
-import { MemberCard } from '../../core/models/api.models';
+import { MemberCard, RecentPost, RecentThread } from '../../core/models/api.models';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { PresenceDotComponent } from '../presence-dot/presence-dot.component';
 import { RankBadgeComponent } from '../rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
+
+/** Whether the post is the opening message of the thread: same thread, written at the same moment. */
+function opens(post: RecentPost, thread: RecentThread): boolean {
+  const sameThread = post.threadId === thread.id;
+  return sameThread && Math.abs(Date.parse(post.createdAt) - Date.parse(thread.createdAt)) < 5_000;
+}
+
+/** What the «última publicación» line of the card shows. */
+export interface LatestPublication {
+  kind: 'thread' | 'post';
+  title: string;
+  link: (string | number)[];
+  at: string;
+}
 
 /**
  * The floating quick-profile card itself: cover tinted by rank or team,
@@ -48,6 +62,26 @@ export class MemberHoverCardComponent {
   /** Latest line the member left on their own wall. */
   get statusMessage(): string | null {
     return this.state.profile?.status?.message ?? null;
+  }
+
+  /**
+   * The newest thing the member published: a thread they opened or a reply,
+   * whichever is more recent. Both profile lists arrive newest first.
+   */
+  get latest(): LatestPublication | null {
+    const profile = this.state.profile;
+    if (!profile) {
+      return null;
+    }
+    const thread = profile.recentThreads?.[0];
+    const post = profile.recentPosts?.[0];
+    if (thread && (!post || thread.createdAt >= post.createdAt || opens(post, thread))) {
+      return { kind: 'thread', title: thread.title, link: ['/t', thread.publicKey || thread.id], at: thread.createdAt };
+    }
+    if (post) {
+      return { kind: 'post', title: post.threadTitle, link: ['/t', post.threadKey || post.threadId], at: post.createdAt };
+    }
+    return null;
   }
 
   get followsYou(): boolean {

@@ -72,6 +72,36 @@ describe('MemberHoverCardComponent', () => {
     expect(host.closed).toBe(1);
   });
 
+  it('shows the newest publication, whichever of the latest thread or reply is more recent', () => {
+    const { host, root, render } = mount();
+    const thread = { id: 7, publicKey: 'h7', title: 'Mi primera semana sin café', categorySlug: 's', categoryName: 'Sueño',
+      replyCount: 2, createdAt: '2026-10-20T10:00:00Z' };
+    const post = { id: 9, threadId: 3, threadKey: 'h3', threadTitle: 'Técnica 4-7-8', excerpt: 'La he usado…',
+      createdAt: '2026-10-25T10:00:00Z' };
+    host.state.set(popup({ profile: { member: CARD, recentThreads: [thread], recentPosts: [post] } as unknown as MemberProfile }));
+    render();
+    const latest = root.querySelector('.pop-latest')!;
+    expect(latest.querySelector('.pop-latest-verb')!.textContent).toContain('Última respuesta');
+    expect(latest.querySelector<HTMLAnchorElement>('.pop-latest-title')!.getAttribute('href')).toBe('/t/h3');
+    expect(latest.querySelector('.pop-latest-title')!.textContent).toContain('Técnica 4-7-8');
+
+    host.state.set(popup({ profile: { member: CARD, recentThreads: [thread], recentPosts: [] } as unknown as MemberProfile }));
+    render();
+    expect(root.querySelector('.pop-latest-verb')!.textContent).toContain('Último hilo');
+    expect(root.querySelector<HTMLAnchorElement>('.pop-latest-title')!.getAttribute('href')).toBe('/t/h7');
+
+    // The opening message of one's own thread is the thread, even if stamped a moment later.
+    const opening = { ...post, threadId: 7, threadKey: 'h7', createdAt: '2026-10-20T10:00:01Z' };
+    host.state.set(popup({ profile: { member: CARD, recentThreads: [thread], recentPosts: [opening] } as unknown as MemberProfile }));
+    render();
+    expect(root.querySelector('.pop-latest-verb')!.textContent).toContain('Último hilo');
+
+    // A member who has not written yet, or a profile still loading, shows no line at all.
+    host.state.set(popup({ profile: { member: CARD, recentThreads: [], recentPosts: [] } as unknown as MemberProfile }));
+    render();
+    expect(root.querySelector('.pop-latest')).toBeNull();
+  });
+
   it('the team and the administration tint the cover with their own colours', () => {
     const { host, root, render } = mount();
     host.state.set(popup({ card: { ...CARD, staff: true, role: 'STAFF' } }));

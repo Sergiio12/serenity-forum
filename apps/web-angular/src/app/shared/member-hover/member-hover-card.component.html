@@ -46,6 +46,18 @@
       }
       @if (bio) { <p class="pop-bio">{{ bio }}</p> }
       @if (statusMessage) { <p class="pop-status">“{{ statusMessage }}”</p> }
+      @if (latest; as last) {
+        <p class="pop-latest">
+          <app-icon [name]="last.kind === 'thread' ? 'message' : 'reply'" [size]="12" aria-hidden="true" />
+          <span class="pop-latest-text">
+            <span class="pop-latest-verb">
+              @if (last.kind === 'thread') { {{ 'Último hilo' | t }} } @else { {{ 'Última respuesta' | t }} }
+              <span class="dot">·</span>{{ last.at | timeAgo }}
+            </span>
+            <a class="pop-latest-title" [routerLink]="last.link" (click)="goProfile.emit()">{{ last.title }}</a>
+          </span>
+        </p>
+      }
 
       @if (ladder; as l) {
         <div class="pop-ladder" [attr.aria-label]="'Progreso de rango' | t">

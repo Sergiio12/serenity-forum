@@ -149,6 +149,33 @@
   overflow: hidden;
 }
 
+/* The newest publication: icon, verb with its age, and the title as a link. */
+.pop-latest {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 8px !important;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+  font-size: 0.8rem;
+
+  app-icon { flex: none; margin-top: 3px; color: var(--text-soft); }
+}
+
+.pop-latest-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pop-latest-verb { color: var(--text-soft); font-size: 0.74rem; }
+.pop-latest-title {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover, &:focus-visible { text-decoration: underline; }
+}
+
 .pop-status {
   color: var(--text);
   font-size: 0.84rem;

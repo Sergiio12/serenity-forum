@@ -280,8 +280,18 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
         write(postAs("/api/threads/" + threadId + "/moderate", admin, "{\"sticky\":true,\"locked\":false}"));
         write(postAs("/api/threads/" + threadId + "/move", admin, "{\"categorySlug\":\"creatividad\"}"));
         write(postAs("/api/threads/" + threadId + "/rename", admin, "{\"title\":\"Hilo retitulado por el smoke\"}"));
+        // The restore finds the messages by the exact instant of the deletion: the
+        // engine must give back the same timestamp it was handed (S-70).
+        write(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Respuesta que debe volver con el hilo cuando se restaure.\"}"));
+        int before = visiblePosts(threadId, admin);
         write(deleteAs("/api/threads/" + threadId, admin));
         write(postAs("/api/threads/" + threadId + "/restore", admin, null));
+        int after = visiblePosts(threadId, admin);
+        if (after != before) {
+            failures.add("restore del hilo " + threadId + ": " + before + " mensajes antes, " + after
+                    + " después (deleted_at no casó en el motor)");
+        }
 
         long filterId = write(postAs("/api/admin/word-filters", admin,
                 "{\"pattern\":\"zarandajapostgres\",\"action\":\"QUARANTINE\"}")).path("id").asLong();
@@ -503,6 +513,10 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
 
     private String totpCode(String secret) {
         return com.serenity.forum.security.TotpCodes.now(totp, secret);
+    }
+
+    private int visiblePosts(long threadId, String token) throws Exception {
+        return jsonOf(getAs("/api/threads/" + threadId, token)).path("posts").path("items").size();
     }
 
     private JsonNode write(ResultActions actions) throws Exception {
