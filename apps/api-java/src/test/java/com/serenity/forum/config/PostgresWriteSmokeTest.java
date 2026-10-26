@@ -15,6 +15,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.serenity.forum.support.BaseIntegrationTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
  * The writes of the API, walked on PostgreSQL. {@link PostgresSmokeTest} sweeps
@@ -39,6 +41,9 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.serenity.forum.support.MailRecorder mailbox;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.serenity.forum.security.TotpService totp;
 
     private final List<String> failures = new ArrayList<>();
     private int steps;
@@ -100,6 +105,29 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
         System.out.println("Escrituras de administración sobre PostgreSQL: " + steps + " pasos");
         assertThat(failures).as("escrituras de administración con respuesta inesperada en PostgreSQL").isEmpty();
         assertThat(steps).isGreaterThanOrEqualTo(20);
+    }
+
+    /**
+     * The account-security routes added after the first smoke (2.104): step-up,
+     * second factor, passkeys, password recovery, the security trail export and
+     * the CSP report sink. S-67 showed that a write hidden in a read-only
+     * transaction only surfaces here, so every flow that writes must pass once
+     * on the production engine.
+     */
+    @Test
+    void theSecurityFlowsWorkOnTheProductionEngine() throws Exception {
+        String username = registerNamed("pg_segura");
+        String token = login(username, PASSWORD);
+
+        token = stepUpWrites(token);
+        secondFactorWrites(token);
+        passkeyWrites(token);
+        recoveryWrites(username);
+        trailWrites();
+
+        System.out.println("Escrituras de seguridad de cuenta sobre PostgreSQL: " + steps + " pasos");
+        assertThat(failures).as("flujos de seguridad con respuesta inesperada en PostgreSQL").isEmpty();
+        assertThat(steps).isGreaterThanOrEqualTo(17);
     }
 
     // ---- Member: threads, posts, polls ----
@@ -408,6 +436,73 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
         // Asking again revives the deleted row instead of tripping the unique constraint.
         write(postAs("/api/digest", token, null));
         write(deleteAs("/api/digest", token));
+    }
+
+    // ---- Account security: step-up, TOTP, passkeys, recovery, trail ----
+
+    /** Re-authentication, a step-up export and closing the other sessions; returns the surviving token. */
+    private String stepUpWrites(String token) throws Exception {
+        String proven = write(postAs("/api/auth/reauth", token, "{\"password\":\"" + PASSWORD + "\"}"))
+                .path("token").asText();
+        write(getAs("/api/members/me/export", proven));
+        login(jsonOf(getAs("/api/auth/me", proven)).path("username").asText(), PASSWORD); // a second device
+        return write(postAs("/api/auth/logout-others", proven, "{}")).path("token").asText();
+    }
+
+    private void secondFactorWrites(String token) throws Exception {
+        String secret = write(postAs("/api/auth/2fa/setup", token, null)).path("secret").asText();
+        write(postAs("/api/auth/2fa/enable", token, "{\"code\":\"" + totpCode(secret) + "\"}"));
+        write(postAs("/api/auth/2fa/disable", token, "{\"code\":\"" + totpCode(secret) + "\"}"));
+    }
+
+    private void passkeyWrites(String token) throws Exception {
+        com.serenity.forum.auth.FakeAuthenticator authenticator = new com.serenity.forum.auth.FakeAuthenticator();
+        JsonNode options = write(postAs("/api/auth/passkeys/options", token, "{}"));
+        String rpId = options.path("rp").path("id").asText();
+        long keyId = write(postAs("/api/auth/passkeys", token, authenticator.registrationBody("Portátil", rpId,
+                options.path("challenge").asText(), "http://localhost:4200"))).path("id").asLong();
+        JsonNode request = write(postAs("/api/auth/reauth/passkey/options", token, null));
+        write(postAs("/api/auth/reauth/passkey", token,
+                authenticator.assertionBody("-", rpId, request.path("challenge").asText(), "http://localhost:4200")));
+        // Retiring a key asks for the password again (a body on DELETE).
+        write(mockMvc.perform(withToken(delete("/api/auth/passkeys/" + keyId)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"" + PASSWORD + "\"}"), token)));
+    }
+
+    private void recoveryWrites(String username) throws Exception {
+        String address = jsonOf(getAs("/api/auth/me", login(username, PASSWORD))).path("email").asText();
+        mailbox.clear();
+        write(postAs("/api/auth/password-reset", null, "{\"identifier\":\"" + username + "\"}"));
+        // The reset mail leaves on a background thread (uniform timing of the 202).
+        String mail = "";
+        for (int i = 0; i < 200 && mail.isEmpty(); i++) {
+            Thread.sleep(10);
+            mail = mailbox.sentTo(address).isEmpty() ? "" : mailbox.sentTo(address).get(0).text();
+        }
+        String resetToken = mail.substring(mail.indexOf("token=") + "token=".length()).split("\\s")[0];
+        write(postAs("/api/auth/password-reset/confirm", null,
+                "{\"token\":\"" + resetToken + "\",\"password\":\"ClaveNueva98765\"}"));
+        login(username, "ClaveNueva98765");
+        steps++;
+    }
+
+    private void trailWrites() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        write(getAs("/api/admin/audit/export?limit=5", admin));
+        write(getAs("/api/admin/audit?page=0&size=5", admin));
+        MvcResult report = mockMvc.perform(post("/api/csp-report").contentType("application/csp-report")
+                .content("{\"csp-report\":{\"document-uri\":\"http://foro/\",\"violated-directive\":"
+                        + "\"script-src 'self'\",\"blocked-uri\":\"https://malo.example/x.js\"}}"))
+                .andReturn();
+        steps++;
+        if (report.getResponse().getStatus() != 204) {
+            failures.add("POST /api/csp-report → " + report.getResponse().getStatus());
+        }
+    }
+
+    private String totpCode(String secret) {
+        return com.serenity.forum.security.TotpCodes.now(totp, secret);
     }
 
     private JsonNode write(ResultActions actions) throws Exception {

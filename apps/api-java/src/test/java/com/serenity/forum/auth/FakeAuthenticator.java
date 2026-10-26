@@ -22,7 +22,7 @@ import java.util.Map;
  * mirror of the production decoder, kept in the tests on purpose: production
  * never needs to write CBOR.
  */
-final class FakeAuthenticator {
+public final class FakeAuthenticator {
 
     static final byte FLAG_UP = 0x01;
     static final byte FLAG_UV = 0x04;
@@ -32,7 +32,7 @@ final class FakeAuthenticator {
     final byte[] credentialId = new byte[16];
     long counter;
 
-    FakeAuthenticator() {
+    public FakeAuthenticator() {
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
             generator.initialize(new ECGenParameterSpec("secp256r1"));
@@ -43,7 +43,7 @@ final class FakeAuthenticator {
         new SecureRandom().nextBytes(credentialId);
     }
 
-    String credentialIdBase64() {
+    public String credentialIdBase64() {
         return b64(credentialId);
     }
 
@@ -107,7 +107,7 @@ final class FakeAuthenticator {
     }
 
     /** JSON body for {@code POST /api/auth/passkeys}. */
-    String registrationBody(String label, String rpId, String challenge, String origin) {
+    public String registrationBody(String label, String rpId, String challenge, String origin) {
         byte[] client = clientData("webauthn.create", challenge, origin);
         return "{\"label\":\"" + label + "\",\"credential\":{\"id\":\"" + credentialIdBase64()
                 + "\",\"type\":\"public-key\","
@@ -116,7 +116,7 @@ final class FakeAuthenticator {
     }
 
     /** JSON body for {@code POST /api/auth/login/passkey} after bumping the counter. */
-    String assertionBody(String challengeToken, String rpId, String challenge, String origin) {
+    public String assertionBody(String challengeToken, String rpId, String challenge, String origin) {
         counter++;
         byte[] client = clientData("webauthn.get", challenge, origin);
         byte[] authData = authenticatorData(rpId, FLAG_UP | FLAG_UV);

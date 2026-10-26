@@ -1284,6 +1284,17 @@ de producción que H2 calla?
 | S-67 | ALTO | `make postgres-smoke` (recuperado: el bundle no traía `postgresql` ni `flyway-database-postgresql`; se repusieron con SHA-1 cotejado) falla en `GET /api/members/me/export` con `500`: `MemberExportService.export` es `@Transactional(readOnly = true)` y desde la 2.157.0 llama a `ExportNotice.tell`, que inserta una notificación en la misma transacción. H2 no aplica el modo de solo lectura; PostgreSQL responde `cannot execute INSERT in a read-only transaction`. La exportación —derecho de portabilidad— llevaba ocho versiones rota en producción. Barrido del resto de métodos `readOnly`: `StepUpService.withPassword` audita con `REQUIRES_NEW` (transacción propia, correcto) y `PasswordResetService.request` reenvía correo sin escribir. | corregido: la transacción del export deja de ser de solo lectura (escribe aviso y auditoría); `PostgresSmokeTest` 8/8 y `postgres-migrate` 57/57 en verde |
 | S-68 | ALTO | `application-postgres.yml` no redefinía `serenity.seed-demo-data`, así que `postgres` sin `prod` sobre una base vacía creaba `admin`, `EquipoSerenidad` y cuatro cuentas más con `Serenidad2026`, contraseña escrita en este repositorio. Misma familia que S-66: el despliegue «a medias» que `prod` no cubre. | corregido: `postgres` apaga la semilla salvo `SERENITY_SEED_DEMO_DATA=true`; `DemoSeedPolicy` ignora la petición con `prod` activo (en cualquier orden de perfiles) y avisa en el log cuando se siembra PostgreSQL; `PostgresProfileTest` + smoke con la semilla pedida explícitamente |
 
+## Septuagésima séptima pasada (2026-10-26, v2.166.0): las escrituras de seguridad en el motor de producción
+
+Pregunta: S-67 mostró que una ruta puede pasar la suite H2 y fallar en PostgreSQL. Las rutas de
+seguridad de cuenta añadidas desde la 2.104 (reautenticación, `@StepUp`, segundo factor, llaves
+de acceso, restablecimiento, cierre de sesiones) solo se habían probado en H2. ¿Alguna escribe
+donde PostgreSQL no lo permite, o depende de un tipo o un orden que H2 perdona?
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-69 | MEDIO | Cuarta historia de `PostgresWriteSmokeTest` («Escrituras de seguridad de cuenta»): `POST /api/auth/reauth`, `GET /api/members/me/export` tras el paso de confirmación, `POST /api/auth/logout-others`, `POST /api/auth/2fa/setup` + `enable` + `disable` (código real vía `security/TotpCodes`), `POST /api/auth/passkeys/options` + `POST /api/auth/passkeys` + `DELETE /api/auth/passkeys/{id}` (cuerpo `{currentPassword}`), `POST /api/auth/reauth/passkey/options` + `POST /api/auth/reauth/passkey`, `POST /api/auth/password-reset` y la confirmación con el enlace del correo, y la lectura de la cola de auditoría. 17 pasos, todos `2xx` sobre PostgreSQL 16.2; las notificaciones y correos de seguridad llegan. | verificado: sin divergencia H2/PostgreSQL en estas rutas; la historia queda en `make postgres-smoke` (9/9) para que una futura transacción de solo lectura o un tipo no portable no vuelva a pasar inadvertido |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

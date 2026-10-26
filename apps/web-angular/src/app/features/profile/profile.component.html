@@ -346,21 +346,45 @@
               @if (p.recentThreads.length === 0) {
                 <div class="card-body muted">{{ 'Sin hilos todavía.' | t }}</div>
               }
-              @for (thread of p.recentThreads; track thread.id) {
-                <div class="activity-row">
-                  <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
-                  <span class="muted">{{ thread.categoryName }} · {{ xenDate(thread.createdAt) }}</span>
-                </div>
+              @if (p.recentThreads.length > 0) {
+                <ol class="timeline timeline--flat">
+                  @for (thread of p.recentThreads; track thread.id) {
+                    <li class="timeline-item is-thread">
+                      <span class="timeline-dot" aria-hidden="true"><app-icon name="message" [size]="12" /></span>
+                      <div class="timeline-body">
+                        <span class="timeline-verb muted">
+                          {{ 'Abrió un hilo en {category}' | t: { category: thread.categoryName } }}
+                          <time class="timeline-time" [attr.datetime]="thread.createdAt">{{ xenDate(thread.createdAt) }}</time>
+                        </span>
+                        <a class="timeline-title" [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
+                        <span class="timeline-meta muted">
+                          @if (thread.replyCount === 1) { {{ '1 respuesta' | t }} } @else { {{ '{n} respuestas' | t: { n: thread.replyCount } }} }
+                        </span>
+                      </div>
+                    </li>
+                  }
+                </ol>
               }
             } @else {
               @if (p.recentPosts.length === 0) {
                 <div class="card-body muted">{{ 'Sin mensajes todavía.' | t }}</div>
               }
-              @for (post of p.recentPosts; track post.id) {
-                <div class="activity-row">
-                  <a [routerLink]="['/t', post.threadKey || post.threadId]">{{ post.threadTitle }}</a>
-                  <span class="excerpt muted">{{ post.excerpt }}</span>
-                </div>
+              @if (p.recentPosts.length > 0) {
+                <ol class="timeline timeline--flat">
+                  @for (post of p.recentPosts; track post.id) {
+                    <li class="timeline-item is-post">
+                      <span class="timeline-dot" aria-hidden="true"><app-icon name="reply" [size]="12" /></span>
+                      <div class="timeline-body">
+                        <span class="timeline-verb muted">
+                          {{ 'Respondió en' | t }}
+                          <time class="timeline-time" [attr.datetime]="post.createdAt">{{ xenDate(post.createdAt) }}</time>
+                        </span>
+                        <a class="timeline-title" [routerLink]="['/t', post.threadKey || post.threadId]">{{ post.threadTitle }}</a>
+                        @if (post.excerpt) { <p class="timeline-excerpt muted">{{ post.excerpt }}</p> }
+                      </div>
+                    </li>
+                  }
+                </ol>
               }
             }
             <div class="card-body">

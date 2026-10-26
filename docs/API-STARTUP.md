@@ -50,8 +50,10 @@ defecto; en producción se combina `prod,postgres` con credenciales de entorno.
 
 La suite normal continúa usando H2. El motor de producción lo comprueban
 `PostgresSmokeTest` (migraciones, esquema y barrido de todos los GET) y
-`PostgresWriteSmokeTest` (las escrituras, como tres historias: miembro, equipo
-de moderación y administración; cada paso debe responder 2xx), ambos
+`PostgresWriteSmokeTest` (las escrituras, como cuatro historias: miembro, equipo
+de moderación, administración y —desde la 2.166.0— seguridad de cuenta:
+reautenticación, step-up, TOTP, llaves de acceso, cierre de otras sesiones y
+restablecimiento por correo; cada paso debe responder 2xx), ambos
 condicionados a `SERENITY_RUN_POSTGRES_TESTS`; desde la 2.104.3 forman parte
 de `make check`. Piden la semilla de demostración con `@TestPropertySource`,
 porque el perfil `postgres` ya no la siembra por defecto (S-68). Este smoke es la

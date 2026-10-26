@@ -315,6 +315,19 @@ describe('ProfileComponent', () => {
     expect(thread.classList).toContain('is-thread');
     expect(thread.querySelector('.timeline-verb')!.textContent).toContain('Abrió un hilo en Sueño');
     expect(thread.querySelector('.timeline-excerpt')).toBeNull();
+
+    // «Publicaciones» reuses the items without day headings, and finally shows when each post was written.
+    component.openTab('mensajes');
+    fixture.detectChanges();
+    const threads = root.querySelectorAll('.timeline--flat .timeline-item');
+    expect(threads).toHaveLength(1);
+    expect(threads[0].querySelector('.timeline-meta')!.textContent).toContain('2 respuestas');
+    component.activityFilter.set('mensajes');
+    fixture.detectChanges();
+    const posts = root.querySelectorAll('.timeline--flat .timeline-item.is-post');
+    expect(posts).toHaveLength(1);
+    expect(posts[0].querySelector('.timeline-time')!.textContent).toMatch(/^Hoy a las \d{2}:\d{2}$/);
+    expect(root.querySelector('.timeline-date')).toBeNull();
   });
 
   it('los trofeos del miembro se ven en la barra lateral', () => {

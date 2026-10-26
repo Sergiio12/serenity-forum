@@ -666,31 +666,6 @@
 
 // ---------- Activity, messages, information ----------
 
-.activity-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 9px 16px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.84375rem;
-
-  &:last-of-type {
-    border-bottom: none;
-  }
-
-  a {
-    color: var(--brand);
-    font-weight: 600;
-  }
-
-  .excerpt {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 380px;
-  }
-}
-
 /* «Actividad reciente»: a vertical timeline, one heading per day. */
 .timeline,
 .timeline-items {
@@ -779,6 +754,25 @@
 
   &:hover { text-decoration: underline; }
 }
+
+/* The «Publicaciones» lists: the same items, without day headings; the rail starts at the card edge. */
+.timeline--flat {
+  position: relative;
+  padding: 10px 16px 10px 46px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 27px;
+    top: 20px;
+    bottom: 20px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+}
+
+.timeline-meta { font-size: 0.75rem; }
 
 .timeline-excerpt {
   margin: 0;

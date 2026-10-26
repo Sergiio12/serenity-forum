@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.166.0] — 2026-10-26
+
+### Añadido
+
+- **Perfil › «Publicaciones» como línea de tiempo**. Las dos listas de la pestaña (hilos y
+  mensajes) usan los mismos elementos que «Actividad reciente» (B-98): icono, verbo («Abrió un
+  hilo en {categoría}», «Respondió en»), título y hora relativa; los hilos muestran su número de
+  respuestas y los mensajes, que hasta ahora no tenían fecha, la enseñan junto al extracto
+  (`<time datetime>`). Sin cabeceras de día: `.timeline--flat`. Comprobado en 1280 px y 390 px.
+
+### Seguridad
+
+- Pasada 77 (S-69): **las escrituras de seguridad de cuenta sobre PostgreSQL**. Tras S-67
+  (una transacción `readOnly` que escribía), `PostgresWriteSmokeTest` incorpora una cuarta
+  historia con las rutas posteriores a la 2.104: reautenticación con contraseña, exportación con
+  `@StepUp`, cierre de las demás sesiones, alta/baja del segundo factor TOTP, registro y retirada
+  de una llave de acceso (WebAuthn simulado por `FakeAuthenticator`), reautenticación con llave,
+  restablecimiento de contraseña por correo y la cola de auditoría que deja todo ello. 17 pasos,
+  todos `2xx` en PostgreSQL 16: ninguna divergencia respecto a H2. `FakeAuthenticator` pasa a ser
+  reutilizable fuera de `auth` y `security/TotpCodes` da el código TOTP vigente a otras pruebas.
+
 ## [2.165.0] — 2026-10-25
 
 ### Corregido
