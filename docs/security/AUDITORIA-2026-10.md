@@ -1458,6 +1458,16 @@ los destinatarios son direcciones validadas en el alta. El iCal de eventos escap
 |---|---|---|---|
 | S-81 | MEDIO | **La dirección de correo de una cuenta no se podía cambiar.** Es a donde van el enlace de restablecimiento de contraseña, todos los recibos de seguridad (S-75) y el resumen semanal. Un buzón perdido (proveedor cerrado, correo de trabajo al dejarlo) dejaba la cuenta sin recuperación; un buzón comprometido o reasignado convertía a su nuevo dueño en dueño potencial de la cuenta sin que el miembro pudiera cortarlo. El equipo tampoco tenía herramienta. | corregido (ADR 0046): `POST /api/auth/change-email` con contraseña (muro de login) → enlace de 24 h al buzón nuevo atado al hash de la contraseña y a la dirección actual (muere si la contraseña cambia o si otro enlace movió la cuenta; un solo uso) → `POST /api/auth/change-email/confirm`. El buzón antiguo recibe dos recibos (pedido y hecho) antes de dejar de ser el de la cuenta. Dirección ya usada: misma `202`, nota a su dueño, sin enlace (S-18). 3 por cuenta y hora. Baja del resumen semanal al cambiar (el consentimiento era de la dirección). Sin relé: se aplica con la contraseña. `EmailChangeFlowTest` (3 casos: flujo completo con recibos y un solo uso, enlace muerto tras cambiar la contraseña + dirección ajena sin filtración, presupuesto horario) |
 
+## Octogésima novena pasada (2026-10-26, v2.178.0): el rescate que faltaba
+
+Cierre del hueco que dejaba S-81: quien perdía el buzón **y** la contraseña no tenía salida (no
+podía entrar para pedir el cambio ni recibir el enlace de restablecimiento). Se revisó cómo lo
+hace la consola con el segundo factor (ADR 0037) y se reutilizó el mismo contrato de confianza.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-82 | BAJO | **La administración no podía ayudar a mover una cuenta de buzón.** Tras S-81 el miembro podía cambiar su dirección con la contraseña, pero quien no tenía ni buzón ni contraseña seguía sin recuperación: el equipo solo podía desactivar el segundo factor, no apuntar la cuenta a un buzón que el titular controlara. | corregido: `PUT /api/admin/users/{u}/email` (ADMIN, `@StepUp`, nunca sobre una misma, `400` sin relé, `409` dirección ajena, 3 por cuenta y hora compartidos con el flujo propio). **El equipo no fija la dirección**: envía el mismo enlace de 24 h atado a la contraseña y a la dirección actual, y el buzón nuevo tiene que abrirlo; el antiguo recibe aviso («a petición tuya… si no lo pediste…»), la campana también, y el motivo queda en `CHANGE_EMAIL` (registro de moderación) y en la auditoría con direcciones enmascaradas. `EmailChangeFlowTest` (+1: 403 para un miembro, 400 sobre una misma, 409 dirección ocupada, flujo completo con recibos y confirmación sin sesión); `StaffPerimeterTest` cubre la ruta |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

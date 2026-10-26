@@ -40,6 +40,7 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
   let muteCalls: Array<{ username: string; hours: number; reason: string }>;
   let unbanCalls: string[];
   let roleCalls: Array<{ username: string; role: string }>;
+  let emailLinkCalls: Array<{ username: string; email: string; reason: string }>;
   let setPermCalls: Array<{ username: string; grants: PermissionOverride[] }>;
   let apiFail: boolean;
   let confirmAnswer: boolean;
@@ -62,6 +63,7 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
     muteCalls = [];
     unbanCalls = [];
     roleCalls = [];
+    emailLinkCalls = [];
     setPermCalls = [];
     apiFail = false;
     confirmAnswer = true;
@@ -111,6 +113,10 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
             changeRole: (username: string, role: string) => {
               roleCalls.push({ username, role });
               return apiFail ? throwError(() => new Error('500')) : of({});
+            },
+            staffChangeEmail: (username: string, email: string, reason: string) => {
+              emailLinkCalls.push({ username, email, reason });
+              return apiFail ? throwError(() => new Error('500')) : of(undefined);
             },
           },
         },
@@ -274,6 +280,41 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
       expect(document.activeElement?.id).toBe('member-nube_tinta');
       fixture.nativeElement.remove();
       jest.useRealTimers();
+    });
+  });
+
+  describe('cambio de correo (ADR 0046)', () => {
+    it('abre su panel cerrando el de sanción, manda dirección recortada y motivo, y cierra al enviarse', () => {
+      const component = boot();
+      component.startSanction('nube_tinta', 'warn');
+      component.startEmailChange('nube_tinta');
+      expect(component.draft()).toBeNull();
+      fixture.detectChanges();
+      const panel = (fixture.nativeElement as HTMLElement).querySelector('.draft-panel.email');
+      expect(panel).not.toBeNull();
+      expect(panel!.textContent).toContain('Cambiar el correo de nube_tinta');
+
+      component.emailDraftAddress.set(' nube.nueva@example.org ');
+      component.emailDraftReason.set('Videollamada');
+      component.sendEmailLink();
+
+      expect(emailLinkCalls).toEqual([{ username: 'nube_tinta', email: 'nube.nueva@example.org', reason: 'Videollamada' }]);
+      expect(component.emailDraft()).toBeNull();
+      expect(toasts[0]).toContain('success: Enlace enviado a la nueva dirección de nube_tinta');
+    });
+
+    it('sin dirección no viaja; un fallo deja el panel abierto y avisa', () => {
+      const component = boot();
+      component.startEmailChange('nube_tinta');
+      component.sendEmailLink();
+      expect(emailLinkCalls).toEqual([]);
+
+      component.emailDraftAddress.set('nube.nueva@example.org');
+      apiFail = true;
+      component.sendEmailLink();
+      expect(component.emailDraft()).toBe('nube_tinta');
+      expect(component.sendingEmailLink()).toBe(false);
+      expect(toasts).toEqual(['error: No se pudo enviar el enlace de cambio de correo.']);
     });
   });
 

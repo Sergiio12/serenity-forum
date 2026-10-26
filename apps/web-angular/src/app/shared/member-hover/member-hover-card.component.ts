@@ -134,6 +134,15 @@ export class MemberHoverCardComponent {
     return this.state.profile?.threadCount ?? null;
   }
 
+  /** Whole days since the account was created; the same figure the profile shows. */
+  get daysInCommunity(): number | null {
+    const since = this.display?.createdAt;
+    if (!since) {
+      return null;
+    }
+    return Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 86_400_000));
+  }
+
   get followersCount(): number {
     return this.state.profile?.followersCount ?? 0;
   }

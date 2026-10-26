@@ -43,9 +43,13 @@ describe('MemberHoverCardComponent', () => {
     return { fixture, host: fixture.componentInstance, root, render: () => fixture.detectChanges() };
   }
 
-  it('shows four stats, the rank plate, the cover tint and the stretch to the next rank', () => {
+  it('shows five stats (days in the community included), the rank plate, the cover tint and the stretch to the next rank', () => {
     const { root } = mount();
-    expect(root.querySelectorAll('.pop-stat')).toHaveLength(4);
+    const stats = root.querySelectorAll('.pop-stat');
+    expect(stats).toHaveLength(5);
+    const days = Math.floor((Date.now() - Date.parse('2020-06-08T00:00:00Z')) / 86_400_000);
+    expect(stats[4].querySelector('strong')!.textContent).toBe(String(days));
+    expect(stats[4].textContent).toContain('Días');
     expect(root.querySelector('.member-pop')!.classList.contains('tint-rank--active')).toBe(true);
     expect(root.querySelector('app-rank-badge .rank')!.textContent).toContain('Miembro activo');
     expect(root.querySelector('.pop-ladder-text')!.textContent).toContain('15 pts para Miembro conocido');

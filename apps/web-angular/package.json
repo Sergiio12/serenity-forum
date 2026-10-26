@@ -1,6 +1,6 @@
 {
   "name": "serenity-forum-web-angular",
-  "version": "2.177.0",
+  "version": "2.178.0",
   "private": true,
   "description": "SPA Angular 21 del foro comunitario Serenity (salud mental)",
   "scripts": {

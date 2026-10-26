@@ -109,6 +109,42 @@ class EmailChangeFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void anAdministratorCanSendTheLinkForAMemberWhoLostTheMailbox() throws Exception {
+        String session = register("rescate");
+        String username = jsonOf(getAs("/api/auth/me", session)).path("username").asText();
+        String oldAddress = username + "@test.local";
+        String newAddress = username + ".rescatada@test.local";
+        String admin = login("admin", "Serenidad2026");
+        String member = register("curiosa");
+
+        // Administrators only, never on oneself, never to a taken address.
+        putAs("/api/admin/users/" + username + "/email", member,
+                "{\"email\":\"%s\"}".formatted(newAddress)).andExpect(status().isForbidden());
+        putAs("/api/admin/users/admin/email", admin,
+                "{\"email\":\"%s\"}".formatted(newAddress)).andExpect(status().isBadRequest());
+        putAs("/api/admin/users/" + username + "/email", admin,
+                "{\"email\":\"%s\"}".formatted(jsonOf(getAs("/api/auth/me", member)).path("email").asText()))
+                .andExpect(status().isConflict());
+
+        putAs("/api/admin/users/" + username + "/email", admin,
+                "{\"email\":\"%s\",\"reason\":\"Identidad comprobada por videollamada\"}".formatted(newAddress))
+                .andExpect(status().isAccepted());
+        // Nothing moved: the member confirms from the new mailbox, without a session.
+        getAs("/api/auth/me", session).andExpect(jsonPath("$.email").value(oldAddress));
+        OutboundMessage link = awaitMail(newAddress, 1).get(0);
+        assertThat(link.subject()).startsWith("Confirma tu nuevo correo en");
+        OutboundMessage heads = awaitMail(oldAddress, 1).get(0);
+        assertThat(heads.text()).contains("La administración");
+        assertThat(jsonOf(getAs("/api/notifications", session)).path("items").get(0).path("type").asText())
+                .isEqualTo("SECURITY");
+        confirm(tokenIn(link)).andExpect(status().isNoContent());
+        getAs("/api/auth/me", session).andExpect(jsonPath("$.email").value(newAddress));
+        assertThat(auditTrail.findAll()).anyMatch(entry -> entry.getActor().equals("admin")
+                && entry.getAction().equals("email_change_requested")
+                && entry.getDetail().contains("videollamada") && !entry.getDetail().contains(newAddress));
+    }
+
+    @Test
     void theHourlyBudgetStopsAFourthRequest() throws Exception {
         String session = register("insistente");
         String username = jsonOf(getAs("/api/auth/me", session)).path("username").asText();

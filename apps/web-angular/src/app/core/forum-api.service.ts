@@ -465,6 +465,15 @@ export class ForumApi {
     return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}/second-factor`);
   }
 
+  /**
+   * Sends a member the link that moves the account to another mailbox
+   * (ADR 0046), for whoever lost the old one. Administrators only; nothing
+   * changes until the new address opens the link.
+   */
+  staffChangeEmail(username: string, email: string, reason: string): Observable<void> {
+    return this.http.put<void>(`/api/admin/users/${encodeURIComponent(username)}/email`, { email, reason });
+  }
+
   /** Second-factor coverage of everyone with permissions (B-83); permission `admin.audit`. */
   teamSecondFactor(): Observable<TeamSecondFactorRow[]> {
     return this.http.get<TeamSecondFactorRow[]>('/api/admin/users/second-factor');

@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.178.0] — 2026-10-26
+
+### Seguridad
+
+- **Rescate de buzón desde la consola** (S-82, BAJO; ADR 0046). Para quien perdió el buzón y la
+  contraseña: la administración, tras comprobar la identidad por otro canal, anota la nueva
+  dirección y el motivo («Cambiar correo…» en Miembros, con reautenticación) y el foro envía a
+  esa dirección **el mismo enlace** de 24 horas; la cuenta no cambia hasta que el buzón nuevo lo
+  abra, el buzón antiguo y la campana reciben aviso, y el motivo queda en el registro de
+  moderación (`CHANGE_EMAIL`) y en la auditoría. El equipo nunca fija la dirección directamente.
+
+### Perfil
+
+- La tarjeta flotante del miembro muestra los **días en la comunidad** junto a mensajes, hilos,
+  reacciones, seguidores y puntos: la misma cifra que el perfil.
+
 ## [2.177.0] — 2026-10-26
 
 ### Seguridad

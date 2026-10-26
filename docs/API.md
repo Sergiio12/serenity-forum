@@ -72,7 +72,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 **Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
-`DELETE /admin/users/{u}/second-factor`, `PUT /admin/site`, las dos descargas masivas
+`DELETE /admin/users/{u}/second-factor`, `PUT /admin/users/{u}/email`, `PUT /admin/site`, las dos descargas masivas
 (`GET /members/me/export`, `GET /admin/audit/export`; S-57) y `POST /auth/logout-others`
 (S-59; `logout-sessions` no lo necesita porque también mata al que llama) y, desde la 2.171.0, la
 alta y la baja de un segundo factor (`POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`,
@@ -359,6 +359,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400. **Reautenticación** (ADR 0044) |
 | DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037; **reautenticación**, ADR 0044): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
+| PUT    | `/admin/users/{username}/email` | `{email, reason?}`. Envía a un miembro que perdió el buzón el enlace de cambio de correo (ADMIN, nunca sobre una misma; ADR 0046; **reautenticación**, ADR 0044): `202`, enlace de 24 h a la dirección nueva, aviso al buzón actual, notificación `SECURITY`, `CHANGE_EMAIL` en su historial con el motivo y auditoría `email_change_requested`; **la cuenta no cambia hasta que el enlace se abra** (`POST /auth/change-email/confirm`). `400` sin correo saliente o misma dirección; `409` dirección de otra cuenta; `429` más de 3 enlaces por cuenta y hora |
 | GET    | `/admin/users/second-factor` | Cobertura del segundo paso del equipo (permiso `admin.audit`, B-83): toda cuenta ADMIN o STAFF viva más los miembros con algún permiso delegado, como `[{username, role, permissions[], totpEnabled, passkeyCount, lastSeenAt, phishingResistant}]`, las más expuestas primero (sin segundo paso → solo código → código y llave → solo llave) y después por nombre; `403` para el equipo sin ese permiso |
 | POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`) |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (permiso `admin.site`) |

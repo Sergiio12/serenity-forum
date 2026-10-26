@@ -92,6 +92,30 @@
     </div>
   }
 
+  @if (emailDraft(); as target) {
+    <div class="draft-panel email" role="region" [attr.aria-label]="'Cambio de correo para {name}' | t: { name: target }">
+      <h3><app-icon name="mail" [size]="15" /> {{ 'Cambiar el correo de' | t }} {{ target }}</h3>
+      <p class="draft-hint">{{ 'Para quien perdió el buzón. Antes de seguir, comprueba por otro canal que quien lo pide es el titular: la nueva dirección recibirá un enlace de 24 horas, la actual recibirá aviso y la cuenta no cambia hasta que el enlace se abra. Con la dirección nueva podrá recuperar la contraseña.' | t }}</p>
+      <label>
+        {{ 'Nueva dirección de correo' | t }}
+        <input type="email" inputmode="email" maxlength="120" appFocusOnShow autocomplete="off"
+               [value]="emailDraftAddress()" (input)="emailDraftAddress.set($any($event.target).value)" />
+      </label>
+      <label>
+        {{ 'Cómo se comprobó la identidad (queda en el registro de moderación)' | t }}
+        <input type="text" maxlength="300" [placeholder]="'Videollamada, documento, canal habitual…' | t"
+               [value]="emailDraftReason()" (input)="emailDraftReason.set($any($event.target).value)" />
+      </label>
+      <div class="draft-actions">
+        <button class="btn btn-ghost" type="button" (click)="cancelEmailChange()">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-primary" type="button" [appBusy]="sendingEmailLink()" [disabled]="!emailDraftAddress().trim()"
+                (click)="sendEmailLink()">
+          <app-icon name="mail" [size]="13" /> {{ 'Enviar enlace de confirmación' | t }}
+        </button>
+      </div>
+    </div>
+  }
+
   @if (failed().members) {
     <div class="console-failed" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
@@ -189,6 +213,11 @@
                           [appBusy]="resettingFactor() === member.username"
                           (click)="resetSecondFactor(member)">
                     <app-icon name="shield" [size]="12" /> {{ 'Restablecer 2FA…' | t }}
+                  </button>
+                  <button class="row-action" type="button" [attr.title]="'Cambiar la dirección de correo' | t"
+                          [attr.aria-expanded]="emailDraft() === member.username"
+                          (click)="startEmailChange(member.username)">
+                    <app-icon name="mail" [size]="12" /> {{ 'Cambiar correo…' | t }}
                   </button>
                 }
                 @if (!member.staff) {

@@ -2235,5 +2235,15 @@
   "Nueva dirección de correo": "New e-mail address",
   "Nuevo correo": "New e-mail",
   "Te hemos escrito a la nueva dirección: hasta que abras ese enlace, la actual sigue siendo la tuya.": "We have written to the new address: until you open that link, the current one remains yours.",
-  "Tu cuenta sigue con su dirección anterior. Si el enlace ha caducado o cambiaste la contraseña después de pedirlo, vuelve a pedir el cambio desde": "Your account keeps its previous address. If the link expired or you changed your password after asking, request the change again from"
+  "Tu cuenta sigue con su dirección anterior. Si el enlace ha caducado o cambiaste la contraseña después de pedirlo, vuelve a pedir el cambio desde": "Your account keeps its previous address. If the link expired or you changed your password after asking, request the change again from",
+  "Cambiar correo…": "Change e-mail…",
+  "Cambiar el correo de": "Change the e-mail of",
+  "Cambiar la dirección de correo": "Change the e-mail address",
+  "Cambio de correo para {name}": "E-mail change for {name}",
+  "Cómo se comprobó la identidad (queda en el registro de moderación)": "How identity was verified (kept in the moderation log)",
+  "Enlace de cambio de correo enviado": "E-mail change link sent",
+  "Enlace enviado a la nueva dirección de {name}; su cuenta no cambia hasta que lo abra.": "Link sent to the new address of {name}; the account does not change until it is opened.",
+  "No se pudo enviar el enlace de cambio de correo.": "The e-mail change link could not be sent.",
+  "Para quien perdió el buzón. Antes de seguir, comprueba por otro canal que quien lo pide es el titular: la nueva dirección recibirá un enlace de 24 horas, la actual recibirá aviso y la cuenta no cambia hasta que el enlace se abra. Con la dirección nueva podrá recuperar la contraseña.": "For whoever lost the mailbox. Before going on, check through another channel that the person asking is the owner: the new address will receive a 24-hour link, the current one will be told, and the account does not change until the link is opened. With the new address they can recover the password.",
+  "Videollamada, documento, canal habitual…": "Video call, document, usual channel…"
 }

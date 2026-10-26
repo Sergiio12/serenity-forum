@@ -91,6 +91,9 @@
       <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>{{ 'Reacciones' | t }}</span></div>
       <div class="pop-stat"><strong>{{ followersCount }}</strong><span>{{ 'Seguidores' | t }}</span></div>
       <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>{{ 'Puntos' | t }}</span></div>
+      @if (daysInCommunity; as days) {
+        <div class="pop-stat" [attr.title]="'Días en la comunidad' | t"><strong>{{ days }}</strong><span>{{ 'Días' | t }}</span></div>
+      }
     </div>
 
     <div class="pop-actions">

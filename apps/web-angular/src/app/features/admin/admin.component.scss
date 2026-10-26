@@ -50,6 +50,12 @@
     border-left-color: var(--warn);
   }
 
+  /* Un rescate tampoco: el color de la marca. */
+  &.email {
+    border-color: var(--line);
+    border-left-color: var(--accent);
+  }
+
   .draft-field { margin-bottom: 0.7rem; }
 
   .draft-label {

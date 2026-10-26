@@ -49,5 +49,9 @@ clientes existentes; la misma política de pruebas que el resto de cambios de cr
   etiquetas en el panel del equipo.
 - La SPA añade el bloque «Cambiar dirección de correo» en Ajustes › Cuenta y la página del
   enlace (`EmailLinkComponent`, acción `change`).
-- Pendiente: que el equipo pueda cambiar la dirección de una cuenta desde la consola con
-  identidad verificada fuera del foro (sigue siendo una petición al equipo).
+- **Desde la 2.178.0, la consola completa el rescate**: `PUT /api/admin/users/{u}/email`
+  (ADMIN, `@StepUp`, nunca sobre una misma) envía el **mismo enlace** a la dirección que el
+  equipo anota tras comprobar la identidad por otro canal; el motivo queda en el registro de
+  moderación (`CHANGE_EMAIL`) y en la auditoría, el buzón antiguo y la campana se enteran, y la
+  cuenta no cambia hasta que el buzón nuevo abra el enlace. El equipo nunca fija la dirección
+  directamente: el buzón sigue teniendo que demostrarse. Sin relé no existe la acción (`400`).

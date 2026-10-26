@@ -156,6 +156,11 @@ export class AdminComponent {
   readonly deleting = signal('');
   /** Username whose second factor is being cleared, while the call is in flight. */
   readonly resettingFactor = signal('');
+  /** Member whose mailbox the console is about to move (ADR 0046), with the new address and why. */
+  readonly emailDraft = signal<string | null>(null);
+  readonly emailDraftAddress = signal('');
+  readonly emailDraftReason = signal('');
+  readonly sendingEmailLink = signal(false);
 
 
   constructor() {
@@ -384,6 +389,43 @@ export class AdminComponent {
 
   cancelSanction(): void {
     this.draft.set(null);
+  }
+
+  /** Opens the panel that sends a member the link to a new mailbox (ADR 0046). */
+  startEmailChange(username: string): void {
+    this.draft.set(null);
+    this.emailDraft.set(username);
+    this.emailDraftAddress.set('');
+    this.emailDraftReason.set('');
+  }
+
+  cancelEmailChange(): void {
+    this.emailDraft.set(null);
+  }
+
+  /**
+   * The link goes to the new address; the account keeps the old one until
+   * it is opened. The check the software cannot make —that whoever asked is
+   * the owner— happened before this click, and the reason records it.
+   */
+  sendEmailLink(): void {
+    const username = this.emailDraft();
+    const address = this.emailDraftAddress().trim();
+    if (!username || !address || this.sendingEmailLink()) {
+      return;
+    }
+    this.sendingEmailLink.set(true);
+    this.api.staffChangeEmail(username, address, this.emailDraftReason().trim()).subscribe({
+      next: () => {
+        this.sendingEmailLink.set(false);
+        this.emailDraft.set(null);
+        this.toast.success(this.i18n.t('Enlace enviado a la nueva dirección de {name}; su cuenta no cambia hasta que lo abra.', { name: username }));
+      },
+      error: (error) => {
+        this.sendingEmailLink.set(false);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el enlace de cambio de correo.')));
+      },
+    });
   }
 
   /** Opens the granular permission editor for one member. */

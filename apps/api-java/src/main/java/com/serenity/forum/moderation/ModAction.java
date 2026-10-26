@@ -12,6 +12,8 @@ public enum ModAction {
     DELETE_ACCOUNT,
     /** An administrator cleared the TOTP of a locked-out member (ADR 0037). */
     RESET_SECOND_FACTOR,
+    /** An administrator sent a member the link to move the account to another mailbox (ADR 0046). */
+    CHANGE_EMAIL,
     RENAME_THREAD,
     MOVE_THREAD,
     DELETE_THREAD,

@@ -24,6 +24,7 @@ export const ACTION_LABELS: Record<string, string> = {
   PERMISSION_CHANGE: tk('Permisos ajustados'),
   DELETE_ACCOUNT: tk('Cuenta eliminada'),
   RESET_SECOND_FACTOR: tk('Verificación en dos pasos restablecida'),
+  CHANGE_EMAIL: tk('Enlace de cambio de correo enviado'),
   MEMBER_NOTE: tk('Nota del equipo'),
   MEMBER_NOTE_REMOVED: tk('Nota del equipo retirada'),
   RENAME_THREAD: tk('Hilo renombrado'),
@@ -72,6 +73,7 @@ const ACTION_TONES: Record<string, 'danger' | 'warn' | 'calm' | 'info'> = {
   BAN_EXPIRED: 'calm', APPEAL_RESOLVE: 'calm', RESOLVE_REPORT: 'calm', BEST_ANSWER: 'calm',
   CREATE_CATEGORY: 'info', CREATE_FORUM: 'info', UPDATE_FORUM: 'info', CHANGE_ROLE: 'info',
   PERMISSION_CHANGE: 'info', MOVE_THREAD: 'info', RENAME_THREAD: 'info', RESET_SECOND_FACTOR: 'warn',
+  CHANGE_EMAIL: 'warn',
 };
 
 export type ActionTone = 'danger' | 'warn' | 'calm' | 'info' | 'neutral';

@@ -3,6 +3,8 @@ package com.serenity.forum.auth;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.RateLimitedException;
 import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.mail.EmailAddresses;
@@ -11,6 +13,11 @@ import com.serenity.forum.mail.MailDeliveryException;
 import com.serenity.forum.mail.MailTokenService;
 import com.serenity.forum.mail.OutboundMail;
 import com.serenity.forum.mail.OutboundMessage;
+import com.serenity.forum.moderation.ModAction;
+import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.notification.Notice;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.security.RateLimiter;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import com.serenity.forum.user.ForumUser;
@@ -63,13 +70,15 @@ public class EmailChangeService {
     private final RateLimiter limiter;
     private final AccountSecurityMailer securityMail;
     private final EmailDigestService digest;
+    private final ModerationService moderation;
+    private final NotificationService notifications;
     private final String publicBaseUrl;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public EmailChangeService(OutboundMail mail, MailTokenService tokens, UserRepository users,
             PasswordEncoder passwordEncoder, SettingsService settings, SiteConfigService site,
             ServerMessages messages, AuditService audit, RateLimiter limiter, AccountSecurityMailer securityMail,
-            EmailDigestService digest,
+            EmailDigestService digest, ModerationService moderation, NotificationService notifications,
             @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
         this.mail = mail;
         this.tokens = tokens;
@@ -82,6 +91,8 @@ public class EmailChangeService {
         this.limiter = limiter;
         this.securityMail = securityMail;
         this.digest = digest;
+        this.moderation = moderation;
+        this.notifications = notifications;
         this.publicBaseUrl = publicBaseUrl.endsWith("/")
                 ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
     }
@@ -125,6 +136,59 @@ public class EmailChangeService {
         securityMail.tell(user, AccountSecurityMailer.Event.EMAIL_CHANGE_REQUESTED, Instant.now(),
                 EmailAddresses.mask(address));
         return new EmailChangeResponse(true, EmailAddresses.mask(user.getEmail()));
+    }
+
+    /**
+     * The same move started by an administrator for a member who lost both
+     * the mailbox and, usually, the password (ADR 0046): after checking out of
+     * band who is asking, the admin names the new address and the link goes
+     * there; the member confirms it without a session and can then recover
+     * the password at the new mailbox. Never on oneself, never without mail,
+     * 409 for an address another account holds (the console already knows
+     * the addresses it manages). Logged in the moderation trail with the
+     * reason; the old mailbox and the bell hear about it.
+     */
+    @Transactional
+    public void requestByStaff(String adminUsername, String targetUsername, String newEmail, String reason) {
+        ForumUser admin = users.findByUsername(adminUsername)
+                .orElseThrow(() -> new NotFoundException("Usuario", adminUsername));
+        if (!admin.isAdmin()) {
+            throw new ForbiddenException("Solo un administrador puede cambiar el correo de otra cuenta.");
+        }
+        if (admin.getUsername().equalsIgnoreCase(targetUsername)) {
+            throw new BadRequestException("Tu propio correo se cambia desde Ajustes con tu contraseña.");
+        }
+        if (!mail.available()) {
+            throw new BadRequestException("Sin correo saliente no hay forma de que el buzón nuevo confirme que es "
+                    + "suyo; configura el relé antes.");
+        }
+        ForumUser target = users.findByUsernameIgnoreCase(targetUsername)
+                .filter(user -> !user.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Usuario", targetUsername));
+        String address = newEmail.trim();
+        if (address.equalsIgnoreCase(target.getEmail())) {
+            throw new BadRequestException("Esa ya es la dirección de esa cuenta.");
+        }
+        if (users.existsByEmailIgnoreCase(address)) {
+            throw new ConflictException("Ese correo electrónico ya está registrado.");
+        }
+        if (!limiter.tryAcquire("change-email|" + target.getId(), REQUESTS_PER_ACCOUNT_PER_HOUR,
+                Duration.ofHours(1))) {
+            throw new RateLimitedException("Esa cuenta ya tiene varios enlaces de cambio de correo en marcha; "
+                    + "espera una hora.", Duration.ofHours(1));
+        }
+        sendLink(target, address);
+        String note = reason == null || reason.isBlank() ? "" : " Motivo: " + reason.trim();
+        moderation.log(adminUsername, ModAction.CHANGE_EMAIL, "USUARIO", target.getUsername(),
+                "Enlace de cambio de correo enviado a " + EmailAddresses.mask(address) + "." + note);
+        audit.record(adminUsername, "email_change_requested", "Cambio de correo de " + target.getUsername()
+                + " pedido por la administración: enlace enviado a " + EmailAddresses.mask(address)
+                + "; la dirección actual sigue hasta que se abra." + note);
+        securityMail.tell(target, AccountSecurityMailer.Event.EMAIL_CHANGE_REQUESTED_BY_STAFF, Instant.now(),
+                EmailAddresses.mask(address));
+        notifications.notify(target, admin, NotificationType.SECURITY, null, null, Notice.of(
+                "La administración ha enviado a tu nueva dirección el enlace para cambiar el correo de tu cuenta, "
+                        + "a petición tuya. Si no lo pediste, cambia la contraseña ahora y escribe al equipo."));
     }
 
     /**
