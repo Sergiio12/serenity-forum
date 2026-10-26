@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.173.0] — 2026-10-26
+
+### Seguridad
+
+- **La salida Web Push rechaza también los rangos internos que el JDK no marca** (S-77, BAJO).
+  Antes de cada envío el foro resuelve el endpoint que registró el miembro y descarta loopback,
+  enlace local, RFC 1918 y multidifusión; ahora descarta además IPv6 de uso local (`fc00::/7`,
+  el de las redes de contenedores y de los metadatos de instancia IPv6), CGNAT
+  (`100.64.0.0/10`), `198.18.0.0/15`, `192.0.0.0/24`, `0.0.0.0/8` y las direcciones IPv4
+  embebidas en IPv6 (`64:ff9b::/96`, `2002::/16`). Nuevo `security/PrivateNetwork`, único punto
+  para cualquier petición saliente cuyo destino elija un miembro.
+- Revisados sin hallazgo los presupuestos de alta, restablecimiento y verificación de correo
+  (por IP y por cuenta; respuestas uniformes; enlaces de un solo uso).
+
 ## [2.172.0] — 2026-10-26
 
 ### Seguridad

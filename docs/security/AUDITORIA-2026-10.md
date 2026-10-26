@@ -1387,6 +1387,25 @@ coste externo producen.
 | S-75 | MEDIO | **El restablecimiento por correo no dejaba recibo.** `PasswordResetService.confirm` auditaba `password_reset` y cerraba las sesiones, pero no avisaba al dueño. Quien tuviera acceso pasajero al buzón (un portátil compartido, un reenvío olvidado) podía pedir el enlace, cambiar la contraseña y borrar los dos correos; el dueño solo lo notaba al no poder entrar, sin saber cuándo ni por qué. El resto de cambios de credencial ya avisaba. | corregido: `AccountSecurityMailer.Event.PASSWORD_RESET` («Contraseña restablecida en …», sin enlace alguno, nunca un oráculo: los intentos fallidos no envían nada). `PasswordResetFlowTest` exige el segundo correo |
 | S-76 | MEDIO | **Dispositivos push sin techo por cuenta.** `PUT /api/notifications/push/subscription` admitía endpoints HTTPS públicos ilimitados por miembro y cada notificación se convierte en una petición HTTPS por fila (`PushDeliveryService.deliver`). Una cuenta podía registrar miles de «dispositivos» apuntando a un host ajeno y provocar que el foro lo inundara con cada mención que ella misma se procura desde otra cuenta (amplificación con el servidor como origen), además de crecer sin límite en `push_subscription`. Las llaves ya tenían techo (`PasskeyService.MAX_PER_USER = 5`) y las sesiones son JWT sin estado. | corregido: `PushSubscriptionService.MAX_PER_USER = 8`; al entrar el noveno se retira el más antiguo (borrado lógico, rastro intacto). `WebPushFlowTest.anAccountKeepsAtMostEightDevicesAndTheOldestGivesWay` |
 
+## Octogésima cuarta pasada (2026-10-26, v2.173.0): presupuestos de alta y restablecimiento, y la salida HTTPS que elige un miembro
+
+Dos preguntas. Primera, la que dejaba el backlog: ¿alguien puede inundar buzones o enumerar
+cuentas con `register`, `password-reset`, `password-reset/confirm` y `verify-email`? Segunda,
+continuación de S-05/S-76: cuando el foro hace el POST a un endpoint push que registró un
+miembro, ¿qué direcciones resueltas sigue aceptando?
+
+**Presupuestos (sin hallazgo).** Las cuatro rutas pasan por `LoginRateGuard` con clave por IP
+(`register|ip`, `password-reset|ip` compartida entre petición y confirmación, ventana de una
+hora, techo `registerPerHour`); además `PasswordResetService.request` limita a 3 por cuenta y
+hora y `EmailVerificationService.resendLink` a `RESENDS_PER_HOUR` por cuenta. La petición de
+restablecimiento responde 202 siempre (ADR 0036), el enlace va atado al hash que sustituye
+(un solo uso) y el alta repetida devuelve 202 uniforme con remitente configurado (ADR 0035).
+Nada que corregir.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-77 | BAJO | **Rangos internos que las banderas del JDK no conocen.** `WebPushSender.safeEndpoint` resolvía el nombre en el momento del envío y descartaba loopback, enlace local, multidifusión y `isSiteLocalAddress()`; pero esa bandera solo cubre RFC 1918 y el obsoleto `fec0::/10`. Un nombre público que resolviera a IPv6 de uso local (`fc00::/7`, habitual en redes de contenedores y en los metadatos de instancia IPv6 de algún proveedor), a CGNAT (`100.64.0.0/10`), a `198.18.0.0/15`, `192.0.0.0/24`, `0.0.0.0/8` o a direcciones IPv4 embebidas (`64:ff9b::/96`, `2002::/16`) pasaba. SSRF ciega (POST con cuerpo cifrado, sin seguir redirecciones, 5 s, respuesta que el miembro no ve), de ahí la severidad. | corregido: `security/PrivateNetwork.isInternal` reúne banderas del JDK y rangos faltantes; `WebPushSender` la usa en cada envío. `PrivateNetworkTest` (45 casos, dentro y fuera) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

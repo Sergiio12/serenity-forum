@@ -2,6 +2,7 @@ package com.serenity.forum.notification;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.serenity.forum.config.AppProperties;
+import com.serenity.forum.security.PrivateNetwork;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -123,8 +124,7 @@ public class WebPushSender {
         }
         try {
             for (InetAddress address : InetAddress.getAllByName(endpoint.getHost())) {
-                if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-                        || address.isSiteLocalAddress() || address.isMulticastAddress()) {
+                if (PrivateNetwork.isInternal(address)) {
                     return false;
                 }
             }
