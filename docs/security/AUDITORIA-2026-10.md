@@ -1483,6 +1483,22 @@ son lecturas. No procede un presupuesto global de escrituras (decisión reconfir
 |---|---|---|---|
 | S-83 | MEDIO | **El filtro de palabras solo vigilaba los mensajes.** La biografía, la ubicación y la firma (`PUT /api/members/me`) y la sección de presencia (`POST /api/presence/ping`, texto libre de hasta 80 caracteres mostrado en el perfil como «viendo …») se guardaban sin pasar por `WordFilterService`: una palabra que el foro rechaza en una respuesta entraba por la firma, que se imprime bajo cada mensaje del autor, o por el perfil público. | corregido: `UserService.updateProfile` y `PresenceService.ping` aplican `refuseIfMatched` (mismo criterio que el muro: coincidencia ⇒ `400`, equipo exento, el intento cuenta en la regla); `PingRequest.section` queda además limitado a texto llano (`@Pattern`: letras, cifras, espacios y puntuación ligera), con lo que ni etiquetas ni URL llegan al perfil aunque el cliente esté manipulado. `WordFilterFlowTest` (+1) |
 
+## Nonagésima primera pasada (2026-10-26, v2.180.0): el resto de los textos que otros leen
+
+Continuación de S-83: inventario de cada campo de texto que escribe un miembro y leen los demás
+fuera del cuerpo de los mensajes (`@Size` en todos los `*Request` del dominio de miembros).
+
+**Revisado sin hallazgo.** Los textos del equipo (recursos, eventos, categorías, prefijos,
+configuración del sitio, motivos de sanción) no pasan por el filtro porque el equipo está
+exento por diseño. Los mensajes privados tampoco: solo los ven los participantes, que tienen
+bloqueo y denuncia; filtrarlos sería leer correspondencia con reglas pensadas para el espacio
+público (decisión: no). Las denuncias y las apelaciones solo las lee el equipo. Los nombres de
+llave de acceso solo los ve su titular.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-84 | BAJO | **Etiquetas, encuestas y motivo de edición fuera del filtro.** Un miembro puede acuñar una etiqueta nueva (página pública `/etiquetas/{slug}`, nube de etiquetas y aviso a quienes la vigilan), la pregunta y las opciones de una encuesta se imprimen en el hilo, y el motivo de una edición se muestra bajo el mensaje; ninguno de los tres pasaba por `WordFilterService`. | corregido: `ThreadMetadata.attachTags` (creación y `PUT /threads/{id}/tags`), `PollService.create` y `PostService.edit` (`reason`) aplican `refuseIfMatched` con el mismo criterio que el muro (coincidencia ⇒ `400`, nada se crea, equipo exento). `WordFilterFlowTest` (+1: encuesta por pregunta y por opción, etiqueta al crear y al editar, motivo de edición; los casos limpios siguen pasando y la etiqueta nunca llega a `/api/tags`) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

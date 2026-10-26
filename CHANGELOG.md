@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.180.0] — 2026-10-26
+
+### Seguridad
+
+- **El filtro de palabras cubre etiquetas, encuestas y motivos de edición** (S-84, BAJO). Una
+  etiqueta nueva, la pregunta y las opciones de una encuesta y el motivo que acompaña a una
+  edición son textos públicos escritos por el miembro: pasan ahora por las mismas reglas de
+  automoderación que un mensaje (coincidencia ⇒ `400`, nada se crea, el equipo exento). Con esto
+  queda cerrado el inventario de textos que un miembro escribe y los demás leen; los mensajes
+  privados se dejan fuera a propósito (solo los ven sus participantes, que tienen bloqueo y
+  denuncia).
+
 ## [2.179.0] — 2026-10-26
 
 ### Seguridad

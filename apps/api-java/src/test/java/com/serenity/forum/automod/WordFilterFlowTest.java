@@ -120,6 +120,45 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void tagsPollsAndEditReasonsGoThroughTheSameFilter() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String memberToken = login(registerNamed("etiquetado"), "Serenidad123");
+        createFilter(admin, "zarandajametadato", "BLOCK");
+
+        // A poll question or option with the word never opens the thread (S-84).
+        postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Hilo con encuesta filtrada","content":"Mensaje inicial limpio.",
+                 "poll":{"question":"¿Zarandajametadato o no?","options":["Sí","No"]}}
+                """).andExpect(status().isBadRequest());
+        postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Hilo con encuesta filtrada","content":"Mensaje inicial limpio.",
+                 "poll":{"question":"¿Qué prefieres?","options":["zarandajametadato","No"]}}
+                """).andExpect(status().isBadRequest());
+
+        // A coined tag is a public page: refused on creation and on the later edit.
+        postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Hilo con etiqueta filtrada","content":"Mensaje inicial limpio.",
+                 "tags":["calma","Zarandajametadato"]}
+                """).andExpect(status().isBadRequest());
+        long threadId = createThread(memberToken, "desahogo", "Hilo de los metadatos", "Mensaje inicial limpio.");
+        putAs("/api/threads/" + threadId + "/tags", memberToken, "{\"tags\":[\"zarandajametadato\"]}")
+                .andExpect(status().isBadRequest());
+        putAs("/api/threads/" + threadId + "/tags", memberToken, "{\"tags\":[\"calma\"]}")
+                .andExpect(status().isOk());
+        assertThat(jsonOf(getAs("/api/tags", memberToken)).toString()).doesNotContain("zarandajametadato");
+
+        // The edit reason is printed under the message: a match refuses the edit.
+        long postId = jsonOf(getAs("/api/threads/" + threadId, memberToken))
+                .path("posts").path("items").get(0).path("id").asLong();
+        putAs("/api/posts/" + postId, memberToken,
+                "{\"content\":\"Mensaje inicial corregido.\",\"reason\":\"zarandajametadato\"}")
+                .andExpect(status().isBadRequest());
+        putAs("/api/posts/" + postId, memberToken,
+                "{\"content\":\"Mensaje inicial corregido.\",\"reason\":\"una errata\"}")
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void theStaffIsNeverScreened() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         createFilter(admin, "zarandajaequipo", "BLOCK");

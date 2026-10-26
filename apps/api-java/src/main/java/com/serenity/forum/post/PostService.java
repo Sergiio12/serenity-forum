@@ -257,6 +257,11 @@ public class PostService {
         requireAuthorOrStaff(post, editor);
         WriteAccess.requireWritable(editor);
         Optional<WordFilterDecision> verdict = wordFilters.screen(request.content(), editor);
+        if (request.reason() != null && !request.reason().isBlank()) {
+            // The reason is printed under the message and cannot be held
+            // apart from it: a match refuses the edit outright (S-84).
+            wordFilters.refuseIfMatched(request.reason(), editor);
+        }
         boolean hold = false;
         if (verdict.isPresent()) {
             if (verdict.get().action() == WordFilterAction.BLOCK) {

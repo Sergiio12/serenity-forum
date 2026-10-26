@@ -1,5 +1,6 @@
 package com.serenity.forum.poll;
 
+import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -35,9 +36,11 @@ public class PollService {
     private final PollVoteRepository pollVoteRepository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
+    private final WordFilterService wordFilters;
 
     public PollService(PollRepository pollRepository, PollVoteRepository pollVoteRepository,
-            UserRepository userRepository, ModerationService moderationService) {
+            UserRepository userRepository, ModerationService moderationService, WordFilterService wordFilters) {
+        this.wordFilters = wordFilters;
         this.pollRepository = pollRepository;
         this.pollVoteRepository = pollVoteRepository;
         this.userRepository = userRepository;
@@ -72,6 +75,9 @@ public class PollService {
             throw new BadRequestException(
                     "La encuesta necesita entre {0} y {1} opciones distintas.", MIN_OPTIONS, MAX_OPTIONS);
         }
+        // The question and the options are printed in the thread like any
+        // message: same word filter, same exemption for the staff (S-84).
+        wordFilters.refuseIfMatched(question + "\n" + String.join("\n", labels), thread.getAuthor());
         Poll poll = new Poll();
         poll.setThread(thread);
         poll.setQuestion(question);
