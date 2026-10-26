@@ -1,13 +1,21 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.auth.JwtService;
+import com.serenity.forum.auth.StaleTokens;
+import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.support.BaseIntegrationTest;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -18,6 +26,14 @@ class AccessFlowTest extends BaseIntegrationTest {
 
     @Autowired
     private SecurityRejectionHandler rejections;
+    @Autowired
+    private InviteService invites;
+    @Autowired
+    private InviteCodeRepository inviteCodes;
+    @Autowired
+    private JwtService jwt;
+    @Autowired
+    private UserRepository users;
 
     private static final String BODY_PUBLIC = "{\"siteName\":\"Serenity\","
             + "\"tagline\":\"Foro comunitario de salud mental\","
@@ -54,6 +70,35 @@ class AccessFlowTest extends BaseIntegrationTest {
         getAs("/api/admin/audit", login(member, "Serenidad123")).andExpect(status().isForbidden());
         var audit = jsonOf(getAs("/api/admin/audit?page=0&size=10", admin));
         assertThat(audit.path("items").get(0).path("action").asText()).isEqualTo("invite_created");
+    }
+
+    @Test
+    @DisplayName("a code judged usable on a snapshot is judged again under lock before it burns (S-101)")
+    void aSingleUseCodeCannotBeBurnedTwiceByTwoRacingSignUps() {
+        InviteDto minted = invites.create("admin", "carrera", 7);
+        // The first sign-up decides on its snapshot; a second one burns the code meanwhile.
+        InviteCode snapshot = invites.requireUsable(minted.code());
+        invites.consume(inviteCodes.findById(snapshot.getId()).orElseThrow(), "primera");
+
+        assertThatThrownBy(() -> invites.consume(snapshot, "segunda"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("acaba de usarse");
+        InviteCode burned = inviteCodes.findById(snapshot.getId()).orElseThrow();
+        assertThat(burned.getUsedBy()).isEqualTo("primera");
+        assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "invite_used".equals(entry.getAction()) && entry.getDetail().contains(minted.code()))
+                .count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("minting a code asks an old session to re-prove the credentials (S-103)")
+    void mintingAnInviteStepsUp() throws Exception {
+        ForumUser admin = users.findByUsernameIgnoreCase("admin").orElseThrow();
+        String stale = StaleTokens.of(jwt, admin);
+        getAs("/api/admin/invites", stale).andExpect(status().isOk());
+        postAs("/api/admin/invites", stale, "{\"note\":\"x\",\"validDays\":7}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:serenity:problem:step-up-required"));
     }
 
     @Test

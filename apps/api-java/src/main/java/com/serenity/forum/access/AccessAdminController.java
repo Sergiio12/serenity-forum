@@ -61,10 +61,13 @@ public class AccessAdminController {
     }
 
     /**
-     * Mints a single-use registration code. Administrators only.
+     * Mints a single-use registration code. Administrators only, with a
+     * recent proof of credentials: on a private board a code is a door, and
+     * opening one weighs as much as switching the access mode (S-103).
      */
     @PostMapping("/invites")
     @ResponseStatus(HttpStatus.CREATED)
+    @StepUp
     public InviteDto create(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateInviteRequest request) {
         permissions.require(principal.getUsername(), PermissionCatalog.SITE);

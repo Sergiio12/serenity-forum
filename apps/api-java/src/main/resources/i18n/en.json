@@ -58,6 +58,8 @@
   "El correo de tu cuenta en {0} acaba de cambiar a {1}: a partir de ahora los avisos y la recuperación de la contraseña van a esa dirección.": "The e-mail of your account on {0} has just changed to {1}: from now on notices and password recovery go to that address.",
   "El cuerpo de la petición no es un JSON válido.": "The request body is not valid JSON.",
   "El cuerpo de la petición supera el máximo permitido.": "The request body exceeds the allowed maximum.",
+  "El código de invitación acaba de dejar de ser válido.": "The invite code has just stopped being valid.",
+  "El código de invitación acaba de usarse en otro registro.": "The invite code has just been used by another sign-up.",
   "El código de invitación no es válido.": "The invite code is not valid.",
   "El código de invitación ya no se puede usar (usado, retirado o caducado).": "The invite code can no longer be used (used, withdrawn or expired).",
   "El código de segundo factor no es correcto.": "The second-factor code is not correct.",

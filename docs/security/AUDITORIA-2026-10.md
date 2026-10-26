@@ -1761,6 +1761,27 @@ revisadas; borrado con la cuenta; equipo exento del cribado.
 | S-99 | MEDIO | **El diario no se podía borrar sin borrar la cuenta.** `PUT /mood/today` sobrescribía hoy, pero ningún registro de días anteriores podía retirarse y la única vía para vaciar el diario era la baja completa. Para un dato de salud, poder borrarlo es parte de la minimización y del consentimiento. | corregido: `DELETE /mood/today` (hoy, idempotente) y `DELETE /mood` (todo, con `_aud`, por SQL nativo como la baja). Sin anotación en la auditoría a propósito. SPA: «Borrar el de hoy» y «Borrar todo el diario» (confirmación) en el widget. `MoodFlowTest` +1, `home.component.spec` +1 |
 | S-100 | MEDIO | **La nota de la revisora de una señal de apoyo se copiaba al registro de moderación.** `review` escribía «Revisada: VEREDICTO — nota» (hasta 400 caracteres) en `moderation_log`, que se lee con `moderation.audit` —no con `moderation.safety`— y que no caduca: la valoración escrita sobre una persona en crisis salía del perímetro que la protege y sobrevivía a la retención de 180 días de la señal. | corregido: el registro de moderación guarda solo el veredicto; la nota vive en la señal. `SafetySignalFlowTest` comprueba que el registro no contiene la nota y la señal sí |
 
+## Centésima sexta pasada (2026-10-26, v2.193.0): consola de administración (configuración, invitaciones, automoderación)
+
+Revisión de `siteconfig/*`, `access/{AccessAdminController,InviteService,InviteCode}` y
+`automod/WordFilterController`: quién abre y cierra la puerta del foro, y con qué garantías.
+
+**Revisado sin hallazgo**: `GET /site` solo publica lo que la portada necesita (nombre, lema,
+normas, modo, edad mínima, si hay correo y la dirección de contacto del ADR 0037); las tres
+cadenas editables se pintan por interpolación (nunca `innerHTML`); `PUT /admin/site` exige
+`admin.site` y reautenticación y audita el cambio de modo; los textos siguen la regla de parche
+(S-49). Invitaciones: alfabeto de 31 símbolos en 12 posiciones (~59 bits) con `SecureRandom`,
+el registro valida sin quemar, la revocación no toca códigos usados, cada paso queda en el
+rastro. Rastro de auditoría: filtros exactos recortados a 60 caracteres, paginación `limited`,
+exportación con reautenticación. Automoderación: patrones literales (nunca regex), permiso
+`moderation.automod` en las cuatro rutas, ya revisada en S-83/S-84.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-101 | MEDIO | **Dos altas simultáneas podían entrar con la misma invitación de un solo uso.** `requireUsable` decidía sobre una instantánea y `consume` escribía `used_by` sin volver a mirar: en un foro privado, dos registros que llegaran a la vez con el mismo código pasaban los dos (y el segundo pisaba el nombre del primero en la fila). La invitación es la única puerta del modo privado. | corregido: `consume` relee la fila `FOR UPDATE` (`RowLocks`), la juzga de nuevo y, si ya se quemó, lanza 409 «acaba de usarse en otro registro», lo que deshace el alta del que pierde. `AccessFlowTest` reproduce la carrera con una instantánea caducada |
+| S-102 | BAJO | **Un modo de acceso desconocido se guardaba como PUBLIC.** `update` reducía cualquier valor distinto de `PRIVATE` (p. ej. `private` o un error de un cliente) a `PUBLIC`, mientras el rastro de auditoría anotaba el valor pedido: una consola que quisiera cerrar el foro podía dejarlo abierto sin un error visible. | corregido: `@Pattern(PUBLIC|PRIVATE)` en la petición; `SiteConfigFlowTest` comprueba el 400 |
+| S-103 | BAJO | **Acuñar una invitación no pedía reautenticación.** Cambiar el modo de acceso la exige (ADR 0044) pero crear un código —que en modo privado abre la misma puerta a una persona— no: una sesión de administración antigua en un equipo compartido podía fabricar entradas. | corregido: `@StepUp` en `POST /admin/invites` (lista y revocación sin cambio). `AccessFlowTest` comprueba el 403 `step-up-required` con un token viejo; la SPA ya repite la llamada tras el diálogo |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -72,7 +72,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 **Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
-`DELETE /admin/users/{u}/second-factor`, `PUT /admin/users/{u}/email`, `PUT /admin/site`, las dos descargas masivas
+`DELETE /admin/users/{u}/second-factor`, `PUT /admin/users/{u}/email`, `PUT /admin/site`, `POST /admin/invites` (S-103), las dos descargas masivas
 (`GET /members/me/export`, `GET /admin/audit/export`; S-57) y `POST /auth/logout-others`
 (S-59; `logout-sessions` no lo necesita porque también mata al que llama) y, desde la 2.171.0, la
 alta y la baja de un segundo factor (`POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`,
@@ -358,12 +358,12 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
 | GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode, minimumAge, passwordResetAvailable, contactEmail}` (`minimumAge` = 16, ADR 0019: el formulario de alta muestra el mismo número que la API exige; `contactEmail` es la dirección del equipo para quien no puede entrar, `null` si no se configuró, ADR 0037) |
-| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
+| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` (exactamente `PUBLIC` o `PRIVATE`; otro valor → 400, S-102) obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400. **Reautenticación** (ADR 0044) |
 | DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037; **reautenticación**, ADR 0044): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
 | PUT    | `/admin/users/{username}/email` | `{email, reason?}`. Envía a un miembro que perdió el buzón el enlace de cambio de correo (ADMIN, nunca sobre una misma; ADR 0046; **reautenticación**, ADR 0044): `202`, enlace de 24 h a la dirección nueva, aviso al buzón actual, notificación `SECURITY`, `CHANGE_EMAIL` en su historial con el motivo y auditoría `email_change_requested`; **la cuenta no cambia hasta que el enlace se abra** (`POST /auth/change-email/confirm`). `400` sin correo saliente o misma dirección; `409` dirección de otra cuenta; `429` más de 3 enlaces por cuenta y hora |
 | GET    | `/admin/users/second-factor` | Cobertura del segundo paso del equipo (permiso `admin.audit`, B-83): toda cuenta ADMIN o STAFF viva más los miembros con algún permiso delegado, como `[{username, role, permissions[], totpEnabled, passkeyCount, lastSeenAt, phishingResistant}]`, las más expuestas primero (sin segundo paso → solo código → código y llave → solo llave) y después por nombre; `403` para el equipo sin ese permiso |
-| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`) |
+| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`; **reautenticación**, S-103). El código se quema bajo bloqueo de fila al registrarse: dos altas simultáneas con el mismo código, una entra y la otra recibe 409 (S-101) |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (permiso `admin.site`) |
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (permiso `admin.site`)                |
 | GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (permiso `admin.audit`); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |

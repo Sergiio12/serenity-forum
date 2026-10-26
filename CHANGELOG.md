@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.193.0] — 2026-10-26
+
+### Seguridad
+
+- **Una invitación de un solo uso ya no puede entrar dos veces** (S-101, MEDIO, B-136): el código
+  se quema bajo bloqueo de fila y se vuelve a juzgar; de dos altas simultáneas una entra y la otra
+  recibe 409 y se deshace.
+- **El modo de acceso se valida de forma estricta** (S-102, BAJO, B-137): un valor que no sea
+  `PUBLIC` o `PRIVATE` devuelve 400 en vez de abrir el foro.
+- **Acuñar una invitación pide reautenticación** (S-103, BAJO, B-137), como cambiar el modo de
+  acceso; la consola repite la llamada tras el diálogo.
+- Centésima sexta pasada: configuración del foro, invitaciones, rastro de auditoría y
+  automoderación revisados sin más hallazgos.
+
 ## [2.192.0] — 2026-10-26
 
 ### Seguridad
