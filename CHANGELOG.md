@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.187.0] — 2026-10-26
+
+### Seguridad
+
+- **El rastro de seguridad deja de guardar la dirección del acceso nuevo** (S-90, BAJO, B-129):
+  `login_new_address` anota la red (`/24` o `/48`) en lugar de la IP completa, que solo llega al
+  titular por campana y correo; el historial de accesos caduca a los 90 días y la baja lo borra,
+  pero el rastro es para siempre. `LoginIpMaintenance` caduca con la misma ventana las filas
+  antiguas que aún la llevaban.
+- Nonagésima novena pasada: exportación de datos, petición y cancelación de baja y tumba revisadas
+  sin más hallazgos.
+
 ## [2.186.1] — 2026-10-26
 
 ### Seguridad

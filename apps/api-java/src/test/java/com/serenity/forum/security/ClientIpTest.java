@@ -91,4 +91,18 @@ class ClientIpTest {
         request.addHeader("X-Forwarded-For", forwarded);
         return request;
     }
+    @Test
+    void theNetworkKeepsTheBlockAndDropsTheHost() {
+        assertThat(ClientIp.network("203.0.113.9")).isEqualTo("203.0.113.0/24");
+        assertThat(ClientIp.network("2001:db8:85a3:8d3:1319:8a2e:370:7348")).isEqualTo("2001:db8:85a3::/48");
+        assertThat(ClientIp.network("2001:db8::1")).isEqualTo("2001:db8:0::/48");
+        assertThat(ClientIp.network("::1")).isEqualTo("0:0:0::/48");
+        assertThat(ClientIp.network("::ffff:198.51.100.77")).isEqualTo("198.51.100.0/24");
+        assertThat(ClientIp.network("2001:db8::1:2:3:4:5:6:7")).as("too many groups").isEqualTo("?");
+        assertThat(ClientIp.network("2001:db8")).as("too few groups without ::").isEqualTo("?");
+        assertThat(ClientIp.network("::ffff:300.1.1.1")).isEqualTo("?");
+        assertThat(ClientIp.network("a:b::c::d")).isEqualTo("?");
+        assertThat(ClientIp.network("localhost")).isEqualTo("?");
+        assertThat(ClientIp.network(null)).isEqualTo("?");
+    }
 }

@@ -6,6 +6,7 @@ import com.serenity.forum.access.AuditService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.security.ClientIp;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserLoginIpRepository;
 import org.springframework.stereotype.Service;
@@ -53,7 +54,9 @@ public class NewAddressAlert {
                 "Se ha iniciado sesión en tu cuenta desde una dirección nueva ({0}). Si no has sido tú, cambia la "
                         + "contraseña y cierra las demás sesiones desde Ajustes.", clientIp));
         securityMail.tell(user, AccountSecurityMailer.Event.NEW_SIGN_IN, Instant.now(), clientIp);
-        audit.record(username, "login_new_address", "Inicio de sesión desde una dirección no vista antes: " + clientIp);
+        // The trail is kept for good: it records the network, never the address (S-90).
+        audit.record(username, "login_new_address",
+                "Inicio de sesión desde una dirección no vista antes, en la red " + ClientIp.network(clientIp));
         return true;
     }
 }

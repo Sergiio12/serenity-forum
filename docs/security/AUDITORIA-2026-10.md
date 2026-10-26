@@ -1634,6 +1634,25 @@ puede inyectar propiedades ajenas desde título, lugar o descripción; sale con 
 
 Sin tabla de hallazgos: no se abre identificador nuevo.
 
+## Nonagésima novena pasada (2026-10-26, v2.187.0): exportación, baja y lo que sobrevive a la baja
+
+Revisión de `export/*` (`GET /members/me/export`, ADR 0013) y de `user/{AccountDeletionService,
+AccountErasureService, PersonalDataEraser}` (ADR 0018), siguiendo cada dato personal hasta el sitio
+donde se queda.
+
+**Revisado sin hallazgo** en la exportación (solo lo propio: mensajes privados por autor, marcadores
+visibles, denuncias y apelaciones sin la nota del equipo, sin IPs ni push a propósito; tope 5000 por
+sección, 3 descargas al día, `@StepUp`); en la petición de baja (contraseña y segundo factor,
+`checkLogin` contra la fuerza bruta de la contraseña desde una sesión robada, cuentas del equipo
+excluidas, correo al titular); en la cancelación (solo sesión: quedarse debe ser más fácil que irse);
+y en la tumba (V15, sesiones revocadas, las 14 tablas personales y sus `_aud` en SQL nativo, señales
+de bienestar, avatar). El cambio de correo pendiente vive en un token firmado, no en una tabla, así
+que no deja dirección nueva por borrar.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-90 | BAJO | **El rastro guardaba para siempre la dirección del aviso de acceso nuevo.** S-55 (B-84) escribió `login_new_address` con la IP completa en `audit_log`, una tabla sin retención: la dirección sobrevivía a los 90 días de `user_login_ips` (S-17 dejó dicho que la retención debía alcanzar a las copias) y a la baja de la cuenta, que borra `last_ip` y el historial pero no el rastro. Quien revisa el rastro no necesita el host: necesita saber que hubo un acceso desde fuera y, como mucho, desde qué red. | corregido: el aviso anota la red (`ClientIp.network`: `/24` en IPv4, `/48` en IPv6, analizado a mano sin resolver nombres) y nunca la dirección; la dirección completa sigue llegando al titular por campana y correo, que sí caducan. `LoginIpMaintenance` reescribe cada hora las filas anteriores a v2.187.0 que pasen de 90 días («dirección caducada») con la misma ventana que el historial. `ClientIpTest` +1 (once formas de dirección), `NewAddressAlertTest` (el rastro lleva la red y no la dirección), `LoginIpMaintenanceTest` (nuevo: la vieja caduca, la reciente y la nueva redacción quedan, idempotente) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
