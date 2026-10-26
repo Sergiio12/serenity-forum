@@ -163,6 +163,35 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(postOf(component, 5).reactions).toEqual([{ type: 'LOVE', count: 4 }]);
   });
 
+  it('el pie pone «Me gusta» a la derecha junto a «Responder» y las herramientas a la izquierda (U-82)', () => {
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const foot = root.querySelector('.post-foot') as HTMLElement;
+    const tools = foot.querySelector('.post-tools') as HTMLElement;
+    const primary = foot.querySelector('.post-primary') as HTMLElement;
+    // Left: the «…» menu, the quotes; right: thanks, like, picker, reply — in that order.
+    expect(tools.querySelector('.menu-anchor')).not.toBeNull();
+    expect(tools.querySelector('[title="Citar mensaje"]')).not.toBeNull();
+    expect(tools.querySelector('.like-btn')).toBeNull();
+    const order = Array.from(primary.querySelectorAll('button')).map((button) => button.className.split(' ')[0]);
+    expect(order).toEqual(['thanks-btn', 'like-btn', 'picker-btn', 'post-action']);
+    expect(foot.children[0]).toBe(tools);
+    expect(foot.children[1]).toBe(primary);
+
+    // «Me gusta» reacts LIKE directly and lights up when it is the viewer's reaction.
+    const like = primary.querySelector('.like-btn') as HTMLButtonElement;
+    expect(like.getAttribute('aria-pressed')).toBe('false');
+    like.click();
+    fixture.detectChanges();
+    const request = http.expectOne('/api/posts/5/react');
+    expect(request.request.body).toEqual({ type: 'LIKE' });
+    request.flush({ reactionScore: 1, myReaction: 'LIKE', reactions: [{ type: 'LIKE', count: 1 }] });
+    fixture.detectChanges();
+    expect(like.getAttribute('aria-pressed')).toBe('true');
+    expect(like.textContent).toContain('Te gusta');
+    expect(tools.querySelector('.reaction-chip')).not.toBeNull();
+  });
+
   it('repetir la misma reacción la retira y poda el contador a cero', () => {
     const component = create();
     // Estado inicial: ya había reaccionado con LIKE.

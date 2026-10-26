@@ -428,6 +428,29 @@ describe('ProfileComponent', () => {
     expect(block.querySelector('.show-all')!.textContent!.trim()).toBe('2');
   });
 
+  it('el dueño del muro puede eliminar lo que otros le escriben pero no editarlo; «Me gusta» va a la derecha junto a «Comentar» (S-95, U-82)', () => {
+    // nube_tinta looks at their own wall; the post was written by apuntes_y_cafe.
+    TestBed.inject(AuthStore).updateUser({ username: 'nube_tinta', role: 'MEMBER' } as SelfUser);
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const post = wallPost(1, '¡Qué bonito escribes!');
+    expect(wall().canDelete(post)).toBe(true);
+    expect(wall().canEdit(post)).toBe(false);
+    expect(wall().canReport(post)).toBe(true);
+
+    const foot = root.querySelector('.wall-post .wall-foot') as HTMLElement;
+    const left = foot.querySelector('.foot-left') as HTMLElement;
+    const right = foot.querySelector('.foot-right') as HTMLElement;
+    const labels = (zone: HTMLElement) => Array.from(zone.querySelectorAll('button')).map((b) => b.textContent!.trim());
+    expect(labels(left)).toEqual(['Eliminar', 'Denunciar']);
+    expect(labels(right)).toEqual(['Me gusta', 'Comentar']);
+
+    // Somebody else's wall: only your own words can be removed.
+    TestBed.inject(AuthStore).updateUser({ username: 'paso_a_paso', role: 'MEMBER' } as SelfUser);
+    expect(wall().canDelete(post)).toBe(false);
+    expect(wall().canDelete({ ...wallPost(2, 'mío'), author: card('paso_a_paso') })).toBe(true);
+  });
+
   it('el menú de moderación devuelve el foco a su botón al cerrarse y el diálogo de aviso lo hereda como origen', () => {
     TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     const component = create();

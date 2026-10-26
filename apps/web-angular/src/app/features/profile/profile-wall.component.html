@@ -46,11 +46,9 @@
         }
 
         <footer class="wall-foot">
+          <!-- Izquierda: edición, borrado y denuncia; derecha: «Me gusta» junto a «Comentar». -->
           <div class="foot-left">
             <span class="when">{{ xenDate(post.createdAt) }}</span>
-            <button class="foot-action" type="button" [class.liked]="post.likedByMe" (click)="like(post)">
-              <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
-            </button>
             @if (canEdit(post) && editingPostId() !== post.id) {
               <button class="foot-action" type="button" [id]="'wall-edit-' + post.id" (click)="startPostEdit(post)">
                 <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
@@ -67,9 +65,14 @@
               </button>
             }
           </div>
-          <button class="foot-action" type="button" (click)="openComment(post)">
-            <app-icon name="reply" [size]="12" /> {{ 'Comentar' | t }}
-          </button>
+          <div class="foot-right">
+            <button class="foot-action" type="button" [class.liked]="post.likedByMe" (click)="like(post)">
+              <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
+            </button>
+            <button class="foot-action" type="button" (click)="openComment(post)">
+              <app-icon name="reply" [size]="12" /> {{ 'Comentar' | t }}
+            </button>
+          </div>
         </footer>
 
         @if (hiddenComments(post) > 0) {

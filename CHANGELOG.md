@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.190.0] — 2026-10-26
+
+### Seguridad
+
+- **La dueña del perfil puede retirar lo que otras personas escriben en su muro** (S-95, MEDIO,
+  B-132): borrar sí, editar no; no cuenta como moderación. Hasta ahora solo la autora o el equipo
+  podían hacerlo.
+- **El «me gusta» del muro respeta «ignorar» y el aislamiento** (S-96, BAJO): quien está ignorada
+  por la dueña o la autora, o aislada de la autora, no puede dejarlo (sí retirarlo); el aviso llega
+  a quien escribió la publicación, no a la dueña del muro.
+- Centésima segunda pasada: escritura, comentarios, edición y lectura del muro revisados sin más
+  hallazgos.
+
+### Interfaz
+
+- **Pie de los mensajes reordenado** (U-82): en el hilo, herramientas y reacciones a la izquierda
+  (menú, Solución, Citar, fichas, puntuación, «Quién reaccionó») y acciones principales a la
+  derecha: Gracias · Me gusta · Otras reacciones · Responder. «Me gusta» es ahora un botón directo
+  (antes solo existía dentro del selector). En el muro, «Me gusta» pasa a la derecha junto a
+  «Comentar»; Editar, Eliminar y Denunciar quedan a la izquierda. Verificado en escritorio y móvil.
+
 ## [2.189.0] — 2026-10-26
 
 ### Seguridad

@@ -129,9 +129,13 @@ public class ProfilePostService {
             stores.likes().delete(existing.get());
             post.setLikeCount(Math.max(0, post.getLikeCount() - 1));
         } else {
+            requireMayLike(user, post.getAuthor(), post.getOwner());
             stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
-            notificationService.notifyOncePer(post.getOwner(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
+            // The bell rings for whoever wrote the words, not for the wall they
+            // are on (S-96): a like on your note in somebody else's profile is
+            // yours to hear about.
+            notificationService.notifyOncePer(post.getAuthor(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
                     Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
@@ -185,6 +189,7 @@ public class ProfilePostService {
             stores.commentLikes().delete(existing.get());
             comment.setLikeCount(Math.max(0, comment.getLikeCount() - 1));
         } else {
+            requireMayLike(user, comment.getAuthor(), comment.getPost().getOwner());
             stores.commentLikes().save(new ProfilePostCommentLike(comment, user, Instant.now()));
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
@@ -220,16 +225,20 @@ public class ProfilePostService {
     }
 
     /**
-     * Removes a profile post: its author or a staff member. Staff deletions
-     * are audited in the moderation log.
+     * Removes a profile post: its author, the member whose wall it sits on
+     * (S-95: your profile is your space, and taking something down from it
+     * must not depend on reporting it first) or a staff member. Only staff
+     * deletions are logged as moderation.
      */
     @Transactional
     public void delete(long postId, String requesterUsername) {
         ProfilePost post = requirePost(postId);
         ForumUser requester = userService.requireUser(requesterUsername);
         boolean isAuthor = post.getAuthor().getId().equals(requester.getId());
-        if (!isAuthor && !requester.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
+        boolean isOwner = post.getOwner().getId().equals(requester.getId());
+        if (!isAuthor && !isOwner && !requester.isStaff()) {
+            throw new ForbiddenException(
+                    "Solo el autor, el dueño del perfil o el equipo pueden eliminar esta publicación.");
         }
         // Content is flagged, not removed: the post and its comments hide at one
         // shared instant, and the reports that pointed here render as deleted
@@ -244,11 +253,27 @@ public class ProfilePostService {
             comment.markDeleted(actor, moment);
         }
         stores.likes().deleteByPostId(postId);
-        if (!isAuthor) {
+        if (!isAuthor && !isOwner) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
         }
         audit.record(requesterUsername, "record_deleted", "Publicación de muro " + postId + " borrada");
+    }
+
+    /**
+     * A like is a small knock on somebody's door (S-96): members the author
+     * or the wall owner ignores, and members staff isolated from the author,
+     * cannot leave one. One sentence for every case, so nobody learns which
+     * door is closed. Liking your own words is pointless but harmless.
+     */
+    private void requireMayLike(ForumUser user, ForumUser author, ForumUser owner) {
+        if (author.getId().equals(user.getId())) {
+            return;
+        }
+        if (isolationService.blocks(user, author) || settingsService.turnsAway(author, user)
+                || settingsService.turnsAway(owner, user)) {
+            throw new ForbiddenException("No puedes reaccionar a esta publicación.");
+        }
     }
 
     private ProfilePost requirePost(long postId) {

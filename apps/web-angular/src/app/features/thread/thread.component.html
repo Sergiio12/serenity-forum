@@ -177,51 +177,127 @@
             }
 
             <div class="post-foot">
-              <div class="reaction-zone">
-                @for (reaction of post.reactions; track reaction.type) {
-                  <button class="reaction-chip" type="button"
-                          [class]="'reaction-chip r-' + reaction.type"
-                          [class.mine]="post.myReaction === reaction.type"
-                          [attr.aria-label]="(labelOf(reaction.type) | t) + ': ' + reaction.count"
-                          [attr.aria-pressed]="post.myReaction === reaction.type"
-                          [title]="labelOf(reaction.type) | t"
-                          (click)="react(post, reaction.type)">
-                    <app-icon [name]="iconOf(reaction.type)" [size]="13" />
-                    {{ reaction.count }}
+              <!-- Izquierda: herramientas y moderación; derecha: gracias, me gusta y responder. -->
+              <div class="post-tools">
+                @if (auth.isAuthenticated()) {
+                  <span class="menu-anchor">
+                    <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
+                            [class.active]="menuFor() === post.id"
+                            [attr.aria-expanded]="menuFor() === post.id"
+                            aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
+                      <app-icon name="ellipsis" [size]="15" />
+                    </button>
+                    @if (menuFor() === post.id) {
+                      <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
+                        @if (canManage(post) && editingPostId() !== post.id) {
+                          <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
+                            <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
+                          </button>
+                        }
+                        @if (canManage(post) && editingPostId() !== post.id) {
+                          <button role="menuitem" type="button" class="danger" (click)="removePost(post)">
+                            <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
+                          </button>
+                        }
+                        <button role="menuitem" type="button" (click)="sharePost(post); closePostMenu()">
+                          <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
+                        </button>
+                        @if (auth.canModerateContent()) {
+                          <button role="menuitem" type="button" (click)="togglePin(post); closePostMenu()">
+                            <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
+                          </button>
+                          <button role="menuitem" type="button" (click)="openWarn(post)">
+                            <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
+                          </button>
+                          <button role="menuitem" type="button" (click)="flagSpam(post); closePostMenu()">
+                            <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
+                          </button>
+                          @if (t.bestAnswerPostId !== null) {
+                            <button role="menuitem" type="button" (click)="clearSolution(); closePostMenu()">
+                              <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
+                            </button>
+                          }
+                        }
+                        @if (reportingPostId() !== post.id && !post.author.staff
+                             && auth.user()?.username !== post.author.username) {
+                          <button role="menuitem" type="button" class="danger" (click)="askReport(post); closePostMenu()">
+                            <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
+                          </button>
+                        }
+                      </span>
+                    }
+                  </span>
+                }
+                @if (canSolve(post)) {
+                  <button class="post-action solve" type="button" (click)="markSolution(post)"
+                          [attr.title]="'Marcar como solución' | t">
+                    <app-icon name="check" [size]="14" />
+                    <span class="hide-mobile">{{ 'Solución' | t }}</span>
                   </button>
                 }
-                @if (post.reactions.length > 0) {
-                  <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
-                }
                 @if (auth.isAuthenticated()) {
+                  <button class="post-action" type="button" (click)="quotePost(post)" [attr.title]="'Citar mensaje' | t">
+                    <app-icon name="quote" [size]="14" />
+                  </button>
+                  <button class="post-action" type="button" (click)="toggleQuoted(post)"
+                          [class.active]="multiQuote.has(post.id)"
+                          [title]="multiQuote.has(post.id) ? ('Quitar de la cita múltiple' | t) : ('Añadir a cita múltiple' | t)"
+                          [attr.aria-pressed]="multiQuote.has(post.id)">
+                    <app-icon name="plus" [size]="14" />
+                  </button>
+                }
+                <div class="reaction-zone">
+                  @for (reaction of post.reactions; track reaction.type) {
+                    <button class="reaction-chip" type="button"
+                            [class]="'reaction-chip r-' + reaction.type"
+                            [class.mine]="post.myReaction === reaction.type"
+                            [attr.aria-label]="(labelOf(reaction.type) | t) + ': ' + reaction.count"
+                            [attr.aria-pressed]="post.myReaction === reaction.type"
+                            [title]="labelOf(reaction.type) | t"
+                            (click)="react(post, reaction.type)">
+                      <app-icon [name]="iconOf(reaction.type)" [size]="13" />
+                      {{ reaction.count }}
+                    </button>
+                  }
+                  @if (post.reactions.length > 0) {
+                    <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
+                    <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
+                            [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t"
+                            [attr.aria-label]="'Quién reaccionó' | t">
+                      <app-icon name="users" [size]="13" /> <span class="hide-mobile">{{ 'Quién reaccionó' | t }}</span>
+                    </button>
+                  }
+                  @if (!auth.isAuthenticated() && (post.thanksCount ?? 0) > 0) {
+                    <span class="thanks-summary" [attr.title]="'Agradecimientos recibidos' | t">
+                      <app-icon name="star" [size]="13" /> {{ '{n} gracias' | t: { n: post.thanksCount } }}
+                    </span>
+                  }
+                </div>
+              </div>
+              @if (auth.isAuthenticated()) {
+                <div class="post-primary">
                   <button class="thanks-btn" type="button" [class.thanked]="post.thankedByMe === true"
                           [attr.aria-pressed]="post.thankedByMe === true"
                           [attr.aria-label]="post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)"
                           [title]="post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)"
                           (click)="toggleThanks(post)">
                     <app-icon name="star" [size]="13" />
-                    {{ post.thankedByMe ? ('Gracias' | t) : ('Dar las gracias' | t) }}
+                    <span class="hide-mobile">{{ post.thankedByMe ? ('Gracias' | t) : ('Dar las gracias' | t) }}</span>
                     @if ((post.thanksCount ?? 0) > 0) {
                       <span>{{ post.thanksCount }}</span>
                     }
                   </button>
-                } @else if ((post.thanksCount ?? 0) > 0) {
-                  <span class="thanks-summary" [attr.title]="'Agradecimientos recibidos' | t">
-                    <app-icon name="star" [size]="13" /> {{ '{n} gracias' | t: { n: post.thanksCount } }}
-                  </span>
-                }
-                @if (post.reactions.length > 0) {
-                  <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
-                          [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t"
-                          [attr.aria-label]="'Quién reaccionó' | t">
-                    <app-icon name="users" [size]="13" /> <span class="hide-mobile">{{ 'Quién reaccionó' | t }}</span>
-                  </button>
-                }
-                @if (auth.isAuthenticated()) {
                   <span class="picker-anchor">
+                    <button class="like-btn" type="button" [class.mine]="post.myReaction === 'LIKE'"
+                            [attr.aria-pressed]="post.myReaction === 'LIKE'"
+                            [title]="post.myReaction === 'LIKE' ? ('Retirar el me gusta' | t) : ('Me gusta' | t)"
+                            (click)="react(post, 'LIKE')">
+                      <app-icon name="thumb-up" [size]="14" />
+                      <span>{{ post.myReaction === 'LIKE' ? ('Te gusta' | t) : ('Me gusta' | t) }}</span>
+                    </button>
                     <button class="picker-btn" type="button" (click)="togglePicker(post)"
                             [attr.aria-expanded]="reactionPickerFor() === post.id"
-                            [attr.aria-label]="'Añadir reacción' | t">
+                            [attr.aria-label]="'Añadir reacción' | t" [attr.title]="'Otras reacciones' | t">
                       <app-icon name="smile-plus" [size]="15" />
                     </button>
                     @if (reactionPickerFor() === post.id) {
@@ -238,75 +314,11 @@
                       </span>
                     }
                   </span>
-                }
-              </div>
-              @if (canSolve(post)) {
-                <button class="post-action solve" type="button" (click)="markSolution(post)"
-                        [attr.title]="'Marcar como solución' | t">
-                  <app-icon name="check" [size]="14" />
-                  <span class="hide-mobile">{{ 'Solución' | t }}</span>
-                </button>
-              }
-              @if (auth.isAuthenticated()) {
-                <button class="post-action" type="button" (click)="quotePost(post)" [attr.title]="'Citar mensaje' | t">
-                  <app-icon name="quote" [size]="14" />
-                </button>
-                <button class="post-action" type="button" (click)="toggleQuoted(post)"
-                        [class.active]="multiQuote.has(post.id)"
-                        [title]="multiQuote.has(post.id) ? ('Quitar de la cita múltiple' | t) : ('Añadir a cita múltiple' | t)"
-                        [attr.aria-pressed]="multiQuote.has(post.id)">
-                  <app-icon name="plus" [size]="14" />
-                </button>
-                <button class="post-action" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
-                  <app-icon name="reply" [size]="14" />
-                </button>
-                <span class="menu-anchor">
-                  <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
-                          [class.active]="menuFor() === post.id"
-                          [attr.aria-expanded]="menuFor() === post.id"
-                          aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
-                    <app-icon name="ellipsis" [size]="15" />
+                  <button class="post-action reply-btn" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
+                    <app-icon name="reply" [size]="14" />
+                    <span>{{ 'Responder' | t }}</span>
                   </button>
-                  @if (menuFor() === post.id) {
-                    <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
-                      @if (canManage(post) && editingPostId() !== post.id) {
-                        <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
-                          <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
-                        </button>
-                      }
-                      @if (canManage(post) && editingPostId() !== post.id) {
-                        <button role="menuitem" type="button" class="danger" (click)="removePost(post)">
-                          <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
-                        </button>
-                      }
-                      <button role="menuitem" type="button" (click)="sharePost(post); closePostMenu()">
-                        <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
-                      </button>
-                      @if (auth.canModerateContent()) {
-                        <button role="menuitem" type="button" (click)="togglePin(post); closePostMenu()">
-                          <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
-                        </button>
-                        <button role="menuitem" type="button" (click)="openWarn(post)">
-                          <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
-                        </button>
-                        <button role="menuitem" type="button" (click)="flagSpam(post); closePostMenu()">
-                          <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
-                        </button>
-                        @if (t.bestAnswerPostId !== null) {
-                          <button role="menuitem" type="button" (click)="clearSolution(); closePostMenu()">
-                            <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
-                          </button>
-                        }
-                      }
-                      @if (reportingPostId() !== post.id && !post.author.staff
-                           && auth.user()?.username !== post.author.username) {
-                        <button role="menuitem" type="button" class="danger" (click)="askReport(post); closePostMenu()">
-                          <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
-                        </button>
-                      }
-                    </span>
-                  }
-                </span>
+                </div>
               }
             </div>
           </div>

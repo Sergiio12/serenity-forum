@@ -71,12 +71,13 @@ class SocialFloodTest extends BaseIntegrationTest {
         String owner = registerNamed("floodwallowner");
         String ownerToken = login(owner, "Serenidad123");
         String visitor = login(registerNamed("floodwallfan"), "Serenidad123");
-        long postId = jsonOf(postAs("/api/members/" + owner + "/wall", visitor,
+        // The owner writes on their own wall: the like rings for the author of the words (S-96).
+        long postId = jsonOf(postAs("/api/members/" + owner + "/wall", ownerToken,
                 "{\"body\":\"Un saludo para medir los me gusta repetidos en el muro.\"}")).path("id").asLong();
-        long comments = jsonOf(postAs("/api/profile-posts/" + postId + "/comments", ownerToken,
-                "{\"body\":\"Gracias por pasarte.\"}")).path("comments").size();
+        long comments = jsonOf(postAs("/api/profile-posts/" + postId + "/comments", visitor,
+                "{\"body\":\"Gracias por escribir.\"}")).path("comments").size();
         assertThat(comments).isEqualTo(1);
-        long afterWrite = unread(ownerToken); // the wall post itself
+        long afterWrite = unread(ownerToken); // the comment
 
         for (int i = 0; i < 3; i++) {
             postAs("/api/profile-posts/" + postId + "/like", visitor, null).andExpect(status().isOk());

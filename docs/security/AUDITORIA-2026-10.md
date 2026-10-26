@@ -1687,6 +1687,22 @@ con `messageCount` real.
 | S-93 | MEDIO | **Quien abandonaba una conversación seguía leyéndola.** «Abandonar» retiraba a la persona de la lista de participantes que ven las demás y le cerraba la escritura, pero `GET /conversations/{id}` seguía entregándole toda la historia, incluida la posterior a su marcha: las demás creían hablar sin ella (la SPA ya no la mostraba) mientras ella podía volver por la URL o el enlace de un aviso antiguo y leer todo. En una comunidad donde la gente se abre en privado, la expectativa de «se ha ido» tiene que cumplirse. | corregido: la lectura de quien abandonó se corta en `leftAt` (`findWindowNewestFirstUntil` y recuento acotado); la historia previa se conserva, como promete la SPA, cuyo diálogo ahora lo dice con precisión («lo dicho hasta ahora, no lo que se diga después»). `ConversationFlowTest` +1 (la que se fue ve 1 mensaje y `messageCount` 1; la que se queda, 2) |
 | S-94 | BAJO | **El aislamiento no alcanzaba a las conversaciones ya abiertas.** El equipo aísla a una persona de otra («no puede interactuar con su perfil»: reacciones, gracias, muro, nuevas conversaciones), pero una conversación privada abierta antes del aislamiento seguía aceptando sus respuestas: la vía más directa quedaba fuera de la sanción. | corregido: `requireStillWelcome` rehúsa la respuesta con la misma frase genérica de «ignorar» cuando el equipo aisló a la autora de cualquier participante que siga dentro; el sentido es el de la sanción (la otra parte sí puede contestar). `ConversationFlowTest` +1 |
 
+## Centésima segunda pasada (2026-10-26, v2.190.0): muro del perfil
+
+Revisión de `profilepost/*`: escritura, edición, borrado, «me gusta» en publicaciones y comentarios,
+menciones y qué alcanza al muro cuando cambia la relación entre sus personas.
+
+**Revisado sin hallazgo** en la escritura (política «quién escribe en mi muro», aislamiento,
+`WriteAccess`, filtro de palabras, presupuesto de 30/h, menciones hacia quien ignora descartadas
+por `notify`), en el comentario (S-35: una frase genérica para aislamiento e «ignorar» de autora o
+dueña), en la edición (solo autora o equipo, filtro de palabras, registro de moderación) y en la
+lectura (muro público, borrados ocultos con sus comentarios, paginación acotada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-95 | MEDIO | **La dueña del perfil no podía retirar lo que otras personas escribían en su muro.** `DELETE /profile-posts/{id}` solo aceptaba a la autora o al equipo: ante una publicación hiriente en su propio perfil, la persona debía denunciar y esperar, o ignorar a la autora (que no borra lo ya escrito). En una comunidad de salud mental el perfil es el espacio más personal, y el control sobre él no puede depender de un tercero. | corregido: la dueña del muro puede borrar (no editar) cualquier publicación de su perfil; no se anota como moderación (no lo es), sí en `record_deleted`. SPA: «Eliminar» visible en el propio muro; «Editar» sigue siendo de la autora. `ProfilePostFlowTest` +1 (la dueña borra, no edita, el historial de la autora queda vacío); `profile.component.spec` +1 |
+| S-96 | BAJO | **El «me gusta» del muro ignoraba «ignorar» y el aislamiento, y sonaba a quien no era.** Una persona ignorada por la dueña o aislada de la autora podía seguir dejando su nombre bajo las publicaciones («A X le gusta esto») y sonar la campana cada 24 h; además el aviso iba a la dueña del muro aunque las palabras fueran de otra persona (la autora no se enteraba, la dueña recibía «le gusta tu publicación» por algo que no escribió). | corregido: `requireMayLike` rehúsa (una misma frase) cuando la autora o la dueña ignoran a quien reacciona o el equipo la aisló de la autora; retirar un «me gusta» previo sigue permitido; el aviso va a la autora. Mismo guardián para los «me gusta» de comentarios. `ProfilePostFlowTest` +1 |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

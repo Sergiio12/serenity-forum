@@ -210,12 +210,60 @@
   white-space: pre-wrap;
 }
 
+/* Pie del mensaje: a la izquierda las herramientas (menú «…», solución,
+   citas) y los contadores de reacción; a la derecha, pegadas a «Responder»,
+   las acciones que una lectora usa a cada rato: gracias y «Me gusta». */
+.post-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.post-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
 .reaction-zone {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* «Me gusta» directo: un pulgar con texto, encendido cuando la reacción es la propia. */
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 8px;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { color: var(--accent); background: var(--accent-soft); }
+
+  &.mine {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+}
+
+.reply-btn { font-weight: 600; }
 
 /* Los contadores de reacción son botones de la misma barra que «Dar las
    gracias»: 30 px de alto y el mismo radio (U-38; antes píldoras de 23 px,
@@ -712,7 +760,7 @@
 .post-menu {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  left: 0;
   z-index: 40;
   display: grid;
   min-width: 230px;
@@ -767,30 +815,20 @@
 
   .hide-mobile { display: none; }
 
-  /* Pie del mensaje en móvil, en DOS filas: arriba los contadores, «Dar las
-     gracias», el selector y «quién reaccionó» (solo icono: conserva título y
-     nombre accesible); abajo la puntuación a la izquierda y las acciones a la
-     derecha. La zona de reacciones se disuelve (display: contents) para que
-     la puntuación pueda cambiar de fila; el salto lo pone un pseudoelemento. */
+  /* Pie del mensaje en móvil, en DOS filas: arriba las herramientas y los
+     contadores («quién reaccionó» solo icono: conserva título y nombre
+     accesible); abajo, a la derecha, gracias, «Me gusta» y «Responder». */
   .post-foot {
     flex-wrap: wrap;
     row-gap: 0.35rem;
-
-    &::before { content: ''; flex-basis: 100%; height: 0; order: 2; }
   }
 
-  .reaction-zone {
-    display: contents;
-
-    > * { order: 1; }
-    .score { order: 3; }
-  }
+  .post-tools { flex-basis: 100%; }
 
   .reactors-btn { gap: 0; }
 
-  .post-foot > :not(.reaction-zone) { order: 4; }
-  /* Las acciones a la derecha haya o no puntuación (en un mensaje sin reacciones no la hay). */
-  .post-foot > .reaction-zone + * { margin-inline-start: auto; }
+  /* Gracias, «Me gusta» y «Responder» en su propia fila, a la derecha. */
+  .post-primary { margin-inline-start: auto; }
 }
 
 /* Sensitive content cover: message hidden until the reader opts in. */

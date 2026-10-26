@@ -210,11 +210,17 @@
   flex-wrap: wrap;
 }
 
-.foot-left {
+.foot-left,
+.foot-right {
   display: flex;
   align-items: center;
   gap: 2px;
   flex-wrap: wrap;
+}
+
+.foot-right { margin-inline-start: auto; }
+
+.foot-left {
 
   .when {
     color: var(--text-faint);

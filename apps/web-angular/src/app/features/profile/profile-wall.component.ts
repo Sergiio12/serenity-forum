@@ -170,14 +170,15 @@ export class ProfileWallComponent implements OnChanges {
     });
   }
 
-  /** True when the reader can delete the wall post (author or staff). */
+  /** True when the reader can delete the wall post: its author, the wall owner (S-95) or the staff. */
   canDelete(post: ProfilePost): boolean {
-    return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
+    const viewer = this.auth.user()?.username;
+    return this.auth.isStaff() || post.author.username === viewer || this.username() === viewer;
   }
 
-  /** Same rule as deletion: the author or the staff. */
+  /** Editing stays with the author or the staff: the owner removes, never rewrites, other people's words. */
   canEdit(post: ProfilePost): boolean {
-    return this.canDelete(post);
+    return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
   }
 
   /** The team cannot be reported and nobody reports their own content. */
