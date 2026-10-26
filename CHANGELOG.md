@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.189.0] — 2026-10-26
+
+### Seguridad
+
+- **Quien abandona una conversación deja de leerla** (S-93, MEDIO, B-131): la historia que ve se
+  congela en el momento de irse; lo que las demás personas escriban después no le llega ni por la
+  URL ni por un aviso antiguo. La historia previa se conserva.
+- **El aislamiento alcanza a las conversaciones ya abiertas** (S-94, BAJO): la persona aislada no
+  puede seguir respondiendo en una conversación privada anterior a la sanción; recibe la misma
+  frase genérica que «ignorar». La otra parte sí puede contestar.
+- Centésima primera pasada: apertura, pertenencia, políticas de privacidad y tope de mensajes
+  revisados sin más hallazgos.
+
+### Interfaz
+
+- El diálogo de «Abandonar conversación» dice exactamente qué se conserva: lo dicho hasta ahora, no
+  lo que se diga después (es/en).
+
 ## [2.188.0] — 2026-10-26
 
 ### Seguridad

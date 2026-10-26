@@ -212,11 +212,11 @@ por qué.
 | ------ | -------------------------- | ------------------------------------------- |
 | GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
-| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`) |
+| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`). Quien la abandonó ve la historia congelada en el momento de irse: ni `messages` ni `messageCount` incluyen lo escrito después (S-93) |
 | POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |
-| POST   | `/conversations/{id}/leave`| Abandonar                                   |
+| POST   | `/conversations/{id}/leave`| Abandonar: no se recibe ni se lee nada posterior; la historia previa se conserva |
 
 ## Notificaciones, menciones, social
 

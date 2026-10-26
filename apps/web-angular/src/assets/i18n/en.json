@@ -370,7 +370,7 @@
   "Dejar de vigilar": "Unwatch",
   "Dejar de vigilar la etiqueta «{tag}»": "Unwatch the tag “{tag}”",
   "Dejar de vigilar «{title}»": "Unwatch “{title}”",
-  "Dejarás de recibir mensajes de «{title}», aunque podrás seguir leyendo la historia.": "You'll stop receiving messages from “{title}”, though you can keep reading the history.",
+  "Dejarás de recibir mensajes de «{title}»; podrás seguir leyendo lo dicho hasta ahora, no lo que se diga después.": "You'll stop receiving messages from “{title}”; you can keep reading what was said so far, not what is said afterwards.",
   "Denuncia #{id}": "Report #{id}",
   "Denuncia descartada": "Report dismissed",
   "Denuncia enviada. El equipo la revisará pronto.": "Report sent. The team will review it soon.",

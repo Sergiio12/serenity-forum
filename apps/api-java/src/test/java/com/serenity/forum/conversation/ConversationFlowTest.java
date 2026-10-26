@@ -154,6 +154,60 @@ class ConversationFlowTest extends BaseIntegrationTest {
         getAs("/api/conversations/" + conversationId, memberToken).andExpect(status().isOk());
     }
 
+    @Test
+    void whoeverLeavesKeepsTheHistoryButNotWhatIsSaidAfterwards() throws Exception {
+        String leaver = registerNamed("dmleaver");
+        String leaverToken = login(leaver, "Serenidad123");
+        String stayer = registerNamed("dmstayer");
+        String stayerToken = login(stayer, "Serenidad123");
+
+        long conversationId = jsonOf(postAs("/api/conversations", leaverToken, """
+                {"title":"Antes de irme","recipients":["%s"],"message":"Hasta aquí llego, cuidaos."}"""
+                .formatted(stayer))).path("id").asLong();
+        postAs("/api/conversations/" + conversationId + "/leave", leaverToken, null).andExpect(status().isNoContent());
+        Thread.sleep(5);
+        postAs("/api/conversations/" + conversationId + "/messages", stayerToken,
+                "{\"body\":\"Ya se ha ido; ahora hablamos tranquilos.\"}").andExpect(status().isOk());
+
+        // The one who left reads the history as it was, and the count says so (S-93).
+        var frozen = jsonOf(getAs("/api/conversations/" + conversationId, leaverToken));
+        assertThat(frozen.path("messages")).hasSize(1);
+        assertThat(frozen.path("messageCount").asLong()).isEqualTo(1);
+        assertThat(frozen.toString()).doesNotContain("hablamos tranquilos");
+        // The ones who stayed see everything.
+        var live = jsonOf(getAs("/api/conversations/" + conversationId, stayerToken));
+        assertThat(live.path("messages")).hasSize(2);
+        assertThat(live.path("messageCount").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    void anIsolationReachesTheConversationsAlreadyOpen() throws Exception {
+        String isolated = registerNamed("dmisolated");
+        String isolatedToken = login(isolated, "Serenidad123");
+        String target = registerNamed("dmtarget");
+        String targetToken = login(target, "Serenidad123");
+        String admin = demoToken("admin");
+
+        long conversationId = jsonOf(postAs("/api/conversations", isolatedToken, """
+                {"title":"Seguimos por aquí","recipients":["%s"],"message":"¿Te parece si hablamos en privado?"}"""
+                .formatted(target))).path("id").asLong();
+        postAs("/api/moderation/users/" + isolated + "/isolate", admin,
+                "{\"target\":\"" + target + "\",\"reason\":\"Tensión recurrente entre ambos\"}")
+                .andExpect(status().isOk());
+
+        // Opening a new conversation was already refused; the existing one must be too (S-94).
+        postAs("/api/conversations", isolatedToken, """
+                {"title":"Otra vez","recipients":["%s"],"message":"hola"}""".formatted(target))
+                .andExpect(status().isForbidden());
+        postAs("/api/conversations/" + conversationId + "/messages", isolatedToken, "{\"body\":\"sigo aquí\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("No puedes escribir en esta conversación: alguna de las "
+                        + "personas no acepta tus mensajes."));
+        // The isolation is directional: the other side may still answer.
+        postAs("/api/conversations/" + conversationId + "/messages", targetToken, "{\"body\":\"prefiero no\"}")
+                .andExpect(status().isOk());
+    }
+
     private String demoToken(String username) throws Exception {
         return login(username, DEMO_PASSWORD);
     }

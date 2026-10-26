@@ -16,6 +16,7 @@ import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,16 +130,24 @@ public class ConversationService {
      */
     @Transactional(readOnly = true)
     public ConversationDetailDto detail(String viewerUsername, long conversationId) {
-        requireMembership(viewerUsername, conversationId);
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-        List<ConversationMessage> newestFirst = messageRepository.findWindowNewestFirst(conversationId,
-                PageRequest.of(0, MAX_MESSAGES_SHOWN));
+        // Somebody who left keeps what they had read, not what the others said afterwards (S-93).
+        Instant until = participant.getLeftAt();
+        Pageable window = PageRequest.of(0, MAX_MESSAGES_SHOWN);
+        List<ConversationMessage> newestFirst = until == null
+                ? messageRepository.findWindowNewestFirst(conversationId, window)
+                : messageRepository.findWindowNewestFirstUntil(conversationId, until, window);
         List<ConversationMessage> messages = new ArrayList<>(newestFirst);
         Collections.reverse(messages);
-        long total = messages.size() < MAX_MESSAGES_SHOWN
-                ? messages.size()
-                : messageRepository.countByConversationId(conversationId);
+        long total;
+        if (messages.size() < MAX_MESSAGES_SHOWN) {
+            total = messages.size();
+        } else {
+            total = until == null ? messageRepository.countByConversationId(conversationId)
+                    : messageRepository.countByConversationIdAndCreatedAtLessThanEqual(conversationId, until);
+        }
         return toDetail(conversation, messages, total);
     }
 
@@ -181,14 +190,21 @@ public class ConversationService {
     }
 
     /**
-     * An existing conversation is no shortcut around being ignored: when any
-     * other participant still in it ignores the author, the reply is refused.
+     * An existing conversation is no shortcut around being ignored or around
+     * an isolation (S-94): when any other participant still in it ignores the
+     * author, or the team isolated the author from them, the reply is refused
+     * with the one generic sentence.
      */
     private void requireStillWelcome(ForumUser author, long conversationId) {
         for (ConversationParticipant other : participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversationId)) {
-            Long otherId = other.getUser().getId();
-            if (!otherId.equals(author.getId()) && ignores.existsByIgnorerIdAndIgnoredId(otherId, author.getId())) {
+            ForumUser otherUser = other.getUser();
+            Long otherId = otherUser.getId();
+            if (otherId.equals(author.getId())) {
+                continue;
+            }
+            if (ignores.existsByIgnorerIdAndIgnoredId(otherId, author.getId())
+                    || isolationService.blocks(author, otherUser)) {
                 throw new ForbiddenException(
                         "No puedes escribir en esta conversación: alguna de las personas no acepta tus mensajes.");
             }

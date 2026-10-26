@@ -171,7 +171,7 @@ export class ConversationDetailComponent implements OnInit {
     }
     const confirmed = await this.confirm.confirm({
       title: this.i18n.t('Abandonar conversación'),
-      message: this.i18n.t('Dejarás de recibir mensajes de «{title}», aunque podrás seguir leyendo la historia.', { title: conversation.title }),
+      message: this.i18n.t('Dejarás de recibir mensajes de «{title}»; podrás seguir leyendo lo dicho hasta ahora, no lo que se diga después.', { title: conversation.title }),
       confirmLabel: this.i18n.t('Abandonar'),
       danger: true,
     });

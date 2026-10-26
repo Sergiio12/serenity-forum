@@ -1670,6 +1670,23 @@ relacionadas (`ADMIN`, sin IP cruda, solo tarjeta pública + conteo de accesos c
 | S-91 | MEDIO | **La puerta de sanción nombraba a quien sancionó y a quien revisa la apelación.** S-36 quitó el nombre del moderador de los avisos de sanción y veredicto para cortar la cadena de represalia, pero `GET /me/sanction` seguía devolviendo `issuedByUsername` y, como la apelación se asigna de oficio a quien sancionó, `appeal.assignedToUsername`; la SPA los imprimía a la persona suspendida («Emitida por @…», «La está mirando @…»). Una persona enfadada y expulsada tenía el nombre exacto al que dirigirse desde otra cuenta o fuera del foro. | corregido: `sanctionViewFor` responde `issuedByUsername` nulo y la apelación pasa por `AppealDto.forTheMember` (sin asignada); `POST /appeals` devuelve esa misma copia; la consola del equipo conserva ambos nombres. SPA: «Emitida por: El equipo de moderación» y «El equipo la tiene en su cola…». `Moderation2FlowTest` (la persona sancionada no ve nombres; el equipo sí) y `sanction-gate.component.spec` +1 (la puerta nunca imprime «Eva») |
 | S-92 | BAJO | **La consulta de cuentas relacionadas no decía quién la hizo.** `related_accounts_checked` se anotaba con la cuenta consultada como actor y «El equipo consultó…» de detalle: la lectura más intrusiva de la consola (correlación por direcciones de acceso) no dejaba en el rastro qué administradora la ejecutó, y una consulta de una cuenta inexistente firmaba el rastro con un nombre arbitrario de la URL. | corregido: actor = administradora autenticada; detalle «Consultó posibles cuentas relacionadas de {cuenta}» (o «una cuenta inexistente»). `SessionIntegrityFlowTest` comprueba actor y detalle |
 
+## Centésima primera pasada (2026-10-26, v2.189.0): mensajería privada
+
+Revisión de `conversation/*`: apertura, lectura, respuesta, marcado de lectura y abandono, y qué
+alcanza a una conversación ya abierta cuando cambia la relación entre sus personas.
+
+**Revisado sin hallazgo** en la apertura (1–5 destinatarios únicos, sin una misma, sin cuentas
+dadas de baja —`findByUsername` excluye la tumba—, política de mensajes privados e «ignorar» de la
+destinataria, aislamiento, `WriteAccess` para silencio y suspensión), en la pertenencia
+(`requireMembership` → `404` para quien no participa, también en lectura, marcado y abandono), en la
+respuesta tras «ignorar» (S-31: una conversación abierta no es atajo) y en el tope de 200 mensajes
+con `messageCount` real.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-93 | MEDIO | **Quien abandonaba una conversación seguía leyéndola.** «Abandonar» retiraba a la persona de la lista de participantes que ven las demás y le cerraba la escritura, pero `GET /conversations/{id}` seguía entregándole toda la historia, incluida la posterior a su marcha: las demás creían hablar sin ella (la SPA ya no la mostraba) mientras ella podía volver por la URL o el enlace de un aviso antiguo y leer todo. En una comunidad donde la gente se abre en privado, la expectativa de «se ha ido» tiene que cumplirse. | corregido: la lectura de quien abandonó se corta en `leftAt` (`findWindowNewestFirstUntil` y recuento acotado); la historia previa se conserva, como promete la SPA, cuyo diálogo ahora lo dice con precisión («lo dicho hasta ahora, no lo que se diga después»). `ConversationFlowTest` +1 (la que se fue ve 1 mensaje y `messageCount` 1; la que se queda, 2) |
+| S-94 | BAJO | **El aislamiento no alcanzaba a las conversaciones ya abiertas.** El equipo aísla a una persona de otra («no puede interactuar con su perfil»: reacciones, gracias, muro, nuevas conversaciones), pero una conversación privada abierta antes del aislamiento seguía aceptando sus respuestas: la vía más directa quedaba fuera de la sanción. | corregido: `requireStillWelcome` rehúsa la respuesta con la misma frase genérica de «ignorar» cuando el equipo aisló a la autora de cualquier participante que siga dentro; el sentido es el de la sanción (la otra parte sí puede contestar). `ConversationFlowTest` +1 |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
