@@ -18,7 +18,7 @@
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 >
 > **Estado a 2026-10-26 (v2.184.0)**, para quien llegue aquí buscando cifras: 57
-> migraciones (H2 y dialecto PostgreSQL), 677 pruebas Java, 947 pruebas Jest en 144
+> migraciones (H2 y dialecto PostgreSQL), 677 pruebas Java, 946 pruebas Jest en 144
 > suites, 2216 claves i18n en 75/75 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
 > `docs/security/AUDITORIA-2026-10.md` (S-01…S-87); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
