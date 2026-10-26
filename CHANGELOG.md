@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.192.0] — 2026-10-26
+
+### Seguridad
+
+- **El diario de ánimo no guarda versiones de la nota** (S-98, MEDIO, B-134): `mood` y `note` dejan
+  de auditarse; la revisión solo conserva quién y cuándo. Las copias anteriores se retirarían con
+  una migración V58 pendiente de decisión.
+- **El diario se puede borrar** (S-99, MEDIO, B-134): `DELETE /mood/today` y `DELETE /mood`
+  (historial incluido, sin anotación en la auditoría).
+- **La nota de revisión de una señal de apoyo ya no se copia al registro de moderación** (S-100,
+  MEDIO, B-135): el registro guarda el veredicto; la nota queda en la señal, dentro del permiso de
+  señales y de su retención de 180 días.
+- Centésima quinta pasada: perímetro del diario y de las señales revisado sin más hallazgos.
+
+### Interfaz
+
+- Widget de ánimo: «Borrar el de hoy» y «Borrar todo el diario» (con confirmación) (U-84).
+
+### Mantenimiento
+
+- El diario de ánimo pasa a su propio servicio HTTP (`MoodApi`, con su spec de contrato);
+  `ForumApi` vuelve a caber en el límite del guard.
+
 ## [2.191.1] — 2026-10-26
 
 ### Seguridad

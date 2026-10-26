@@ -2275,5 +2275,11 @@
   "El equipo la tiene en su cola; te avisaremos con la decisión.": "The team has it in its queue; we will let you know the decision.",
   "Retirar el me gusta": "Remove like",
   "Otras reacciones": "Other reactions",
-  "La escribió {name} en tu muro. Desaparecerá de tu perfil y no se puede recuperar.": "{name} wrote it on your wall. It will disappear from your profile and cannot be recovered."
+  "La escribió {name} en tu muro. Desaparecerá de tu perfil y no se puede recuperar.": "{name} wrote it on your wall. It will disappear from your profile and cannot be recovered.",
+  "Borrar el de hoy": "Remove today's",
+  "Borrar todo el diario": "Delete the whole journal",
+  "Borrar todo el diario de ánimo": "Delete the whole mood journal",
+  "Se borrarán todos tus registros y notas, también su historial. Nadie más los ve ni los verá; esta acción no se puede deshacer.": "All your check-ins and notes will be deleted, history included. Nobody else sees them or ever will; this cannot be undone.",
+  "Borrar el diario": "Delete the journal",
+  "Diario de ánimo borrado.": "Mood journal deleted."
 }

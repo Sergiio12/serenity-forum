@@ -1,5 +1,8 @@
 package com.serenity.forum.mood;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -30,6 +33,9 @@ public class MoodService {
 
     private final MoodEntryRepository moodRepository;
     private final UserRepository userRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public MoodService(MoodEntryRepository moodRepository, UserRepository userRepository) {
         this.moodRepository = moodRepository;
@@ -72,6 +78,36 @@ public class MoodService {
         entry.setNote(cleanNote);
         moodRepository.save(entry);
         return summary(username);
+    }
+
+    /**
+     * Removes today's check-in, if any, and returns the fresh overview. The
+     * journal belongs to the member: what was written today can be unwritten
+     * today (S-99).
+     */
+    @Transactional
+    public MoodSummaryDto deleteToday(String username) {
+        ForumUser user = requireUser(username);
+        moodRepository.findByUserIdAndEntryDate(user.getId(), LocalDate.now(ZONE)).ifPresent(moodRepository::delete);
+        return summary(username);
+    }
+
+    /**
+     * Erases the whole journal of the member, revision rows included (S-99):
+     * the same native path the account erasure takes, so that no copy of a
+     * note survives the member's decision. Nothing is written to the audit
+     * trail on purpose: that a member emptied their journal is itself
+     * sensitive, and the staff has no business knowing.
+     */
+    @Transactional
+    public void clearJournal(String username) {
+        ForumUser user = requireUser(username);
+        entityManager.flush();
+        entityManager.createNativeQuery("delete from mood_entries_aud where user_id = ?1")
+                .setParameter(1, user.getId()).executeUpdate();
+        entityManager.createNativeQuery("delete from mood_entries where user_id = ?1")
+                .setParameter(1, user.getId()).executeUpdate();
+        entityManager.clear();
     }
 
     /**

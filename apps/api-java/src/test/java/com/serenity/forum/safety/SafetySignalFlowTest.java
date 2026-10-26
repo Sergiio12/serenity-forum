@@ -98,11 +98,14 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
                 {"outcome":"NO_ACTION"}
                 """).andExpect(status().isForbidden());
 
-        // The moderation log and the security trail kept the decision.
+        // The moderation log and the security trail kept the decision — never the reviewer's note,
+        // which lives on the signal alone, inside the safety perimeter and its retention (S-100).
         JsonNode log = jsonOf(getAs("/api/moderation/log", staffToken));
         List<String> actions = new ArrayList<>();
         log.path("items").forEach(item -> actions.add(item.path("action").asText()));
         assertThat(actions).contains("SAFETY_REVIEWED");
+        assertThat(log.toString()).doesNotContain("recursos de ayuda");
+        assertThat(reviewed.path("reviewNote").asText()).contains("recursos de ayuda");
         assertThat(auditTrail.findAll()).extracting(entry -> entry.getAction())
                 .contains("safety_signal_opened", "safety_signal_reviewed");
 

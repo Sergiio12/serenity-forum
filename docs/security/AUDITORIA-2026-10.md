@@ -1742,10 +1742,30 @@ Endurecimiento sin hallazgo: la consulta de mensajes añade `t.awaiting_review =
 redundante por el invariante anterior; evita que una vía futura aflore un mensaje de un hilo que la
 comunidad aún no puede leer).
 
+## Centésima quinta pasada (2026-10-26, v2.192.0): diario de ánimo y señales de apoyo
+
+Revisión de `mood/*` (el dato más íntimo de la aplicación) y `safety/*` (quién ve las señales,
+qué se copia dónde y cuánto dura).
+
+**Revisado sin hallazgo** en el diario: solo `/mood/me` y `/mood/today` del propio miembro
+(`journalsAreStrictlyPrivate`), fuera de la tarjeta, del perfil, de la búsqueda y de los paneles
+de administración (`RecordEntity` no lo lista), presente en «Mis datos» y borrado con la cuenta
+junto a su `_aud`. En las señales: cola, resumen e historial por miembro tras `moderation.safety`,
+léxico tras `moderation.automod`; el rastro de auditoría anota el hecho sin los términos; la
+campana del equipo no reitera mientras haya una señal abierta; retención de 180 días para las
+revisadas; borrado con la cuenta; equipo exento del cribado.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-98 | MEDIO | **Cada versión de la nota del diario quedaba en `mood_entries_aud`.** `MoodEntry` estaba auditada por completo: reescribir la nota de hoy (por ejemplo para quitar algo que la persona no quiere conservar) dejaba el texto anterior en la tabla de revisiones, que nadie lee y que solo desaparecía con la cuenta. Es el mismo patrón que S-17 en una tabla aún más sensible. | corregido: `mood` y `note` pasan a `@NotAudited`; la revisión conserva quién y cuándo. Las copias ya existentes en `mood_entries_aud.mood/note` solo se eliminan con una migración (V58, decisión del propietario, ver «Pendiente»). `MoodFlowTest` comprueba que las revisiones nuevas llevan la nota a `null` |
+| S-99 | MEDIO | **El diario no se podía borrar sin borrar la cuenta.** `PUT /mood/today` sobrescribía hoy, pero ningún registro de días anteriores podía retirarse y la única vía para vaciar el diario era la baja completa. Para un dato de salud, poder borrarlo es parte de la minimización y del consentimiento. | corregido: `DELETE /mood/today` (hoy, idempotente) y `DELETE /mood` (todo, con `_aud`, por SQL nativo como la baja). Sin anotación en la auditoría a propósito. SPA: «Borrar el de hoy» y «Borrar todo el diario» (confirmación) en el widget. `MoodFlowTest` +1, `home.component.spec` +1 |
+| S-100 | MEDIO | **La nota de la revisora de una señal de apoyo se copiaba al registro de moderación.** `review` escribía «Revisada: VEREDICTO — nota» (hasta 400 caracteres) en `moderation_log`, que se lee con `moderation.audit` —no con `moderation.safety`— y que no caduca: la valoración escrita sobre una persona en crisis salía del perímetro que la protege y sobrevivía a la retención de 180 días de la señal. | corregido: el registro de moderación guarda solo el veredicto; la nota vive en la señal. `SafetySignalFlowTest` comprueba que el registro no contiene la nota y la señal sí |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
 | --- | --- | --- |
+| S-98 | Migración **V58** (pendiente de decisión del propietario): `ALTER TABLE mood_entries_aud DROP COLUMN mood, DROP COLUMN note` para retirar las copias de notas anteriores a v2.192.0, como hizo V55 con `users_aud`. Hasta entonces esas copias solo se van con la cuenta o con `DELETE /mood` | `db/migration`, ADR 0034 |
 | B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |

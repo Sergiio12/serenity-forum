@@ -159,6 +159,17 @@
                 <span class="mood-dot" [class]="'mood-' + day.mood" [title]="day.date"></span>
               }
             </div>
+            <!-- The journal is the member's: today can be unwritten, everything can go (S-99). -->
+            <div class="mood-manage">
+              @if (mood()?.today) {
+                <button class="mood-forget" type="button" (click)="forgetMoodToday()" [disabled]="moodBusy()">
+                  {{ 'Borrar el de hoy' | t }}
+                </button>
+              }
+              <button class="mood-forget danger" type="button" (click)="clearMoodJournal()" [disabled]="moodBusy()">
+                {{ 'Borrar todo el diario' | t }}
+              </button>
+            </div>
           }
         </div>
       </section>

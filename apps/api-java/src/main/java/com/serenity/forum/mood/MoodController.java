@@ -1,11 +1,14 @@
 package com.serenity.forum.mood;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.serenity.forum.mood.MoodDtos.MoodSummaryDto;
@@ -52,5 +55,18 @@ public class MoodController {
     public MoodSummaryDto today(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CheckInRequest request) {
         return moodService.saveToday(principal.getUsername(), request.mood(), request.note());
+    }
+
+    /** Removes today's check-in and returns the fresh overview (S-99). */
+    @DeleteMapping("/today")
+    public MoodSummaryDto forgetToday(@AuthenticationPrincipal UserDetails principal) {
+        return moodService.deleteToday(principal.getUsername());
+    }
+
+    /** Erases the whole journal of the caller, history included (S-99). */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clear(@AuthenticationPrincipal UserDetails principal) {
+        moodService.clearJournal(principal.getUsername());
     }
 }

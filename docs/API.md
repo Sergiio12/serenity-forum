@@ -276,7 +276,9 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
 | GET    | `/mood/me`            | Resumen del diario de quien pregunta: hoy, rachas y últimos días. Nadie más lo ve; sale en la exportación de datos propios |
-| PUT    | `/mood/today`         | Crea o sustituye el registro de hoy `{mood 1..5, note? ≤500}`; devuelve el mismo resumen |
+| PUT    | `/mood/today`         | Crea o sustituye el registro de hoy `{mood 1..5, note? ≤500}`; devuelve el mismo resumen. Ni el ánimo ni la nota se guardan en `mood_entries_aud` (S-98): la revisión solo sabe quién y cuándo |
+| DELETE | `/mood/today`         | Borra el registro de hoy, si lo hay; idempotente, devuelve el resumen (S-99) |
+| DELETE | `/mood`               | Borra el diario entero con su historial de revisiones; `204`. No deja rastro en la auditoría: que alguien vació su diario es, en sí, un dato sensible (S-99) |
 
 ## Trofeos y estadísticas
 

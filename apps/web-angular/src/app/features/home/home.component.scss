@@ -702,6 +702,16 @@
   color: var(--brand); font-weight: 600; font-size: 0.8rem;
 }
 .mood-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.mood-manage {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.2rem;
+}
+.mood-forget {
+  border: none; background: transparent; padding: 0; cursor: pointer;
+  color: var(--text-faint); font-size: 0.75rem; text-decoration: underline; text-underline-offset: 2px;
+  &:hover, &:focus-visible { color: var(--text); }
+  &.danger:hover, &.danger:focus-visible { color: var(--danger); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
 .mood-dot {
   width: 10px; height: 10px; border-radius: 100% 0 100% 0; background: var(--border);
   &.mood-1 { background: #64748b; }
