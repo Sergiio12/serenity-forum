@@ -103,6 +103,38 @@ class PollFlowTest extends BaseIntegrationTest {
         assertThat(log.path("items").get(0).path("action").asText()).isEqualTo("CLOSE_POLL");
     }
 
+    @Test
+    void thePollOfAThreadInQuarantineDoesNotExistForTheRestOfTheForum() throws Exception {
+        String admin = demoToken("admin");
+        long filterId = jsonOf(postAs("/api/admin/word-filters", admin,
+                "{\"pattern\":\"zarandajaencuestarevision\",\"action\":\"QUARANTINE\"}")).path("id").asLong();
+        try {
+            String authorToken = login(registerNamed("encuestada"), "Serenidad123");
+            var held = jsonOf(postAs("/api/categories/off-topic/threads", authorToken, """
+                    {"title":"Duda zarandajaencuestarevision","content":"Contenido del hilo con encuesta",
+                     "poll":{"question":"¿Qué te ayuda más?","options":["Hablar","Caminar"]}}
+                    """).andExpect(status().isCreated()));
+            assertThat(held.path("awaitingReview").asBoolean()).isTrue();
+            long threadId = held.path("id").asLong();
+            long optionId = held.path("poll").path("options").get(0).path("id").asLong();
+
+            // Another member sees neither the thread nor, through the vote, its poll (S-89).
+            String otherToken = login(registerNamed("curiosa"), "Serenidad123");
+            getAs("/api/threads/" + threadId, otherToken).andExpect(status().isNotFound());
+            postAs("/api/threads/" + threadId + "/poll/vote", otherToken, "{\"optionId\":" + optionId + "}")
+                    .andExpect(status().isNotFound());
+            postAs("/api/threads/" + threadId + "/poll/close", otherToken, null).andExpect(status().isNotFound());
+
+            // The author follows their own thread and may vote; the staff reviews it in place.
+            postAs("/api/threads/" + threadId + "/poll/vote", authorToken, "{\"optionId\":" + optionId + "}")
+                    .andExpect(status().isOk());
+            assertThat(jsonOf(getAs("/api/threads/" + threadId, admin)).path("poll").path("totalVotes").asLong())
+                    .isEqualTo(1);
+        } finally {
+            deleteAs("/api/admin/word-filters/" + filterId, admin).andExpect(status().isNoContent());
+        }
+    }
+
     // ---- helpers -------------------------------------------------------
 
     private long createThreadWithPoll(String token, String question, String optionsJson) throws Exception {

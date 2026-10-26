@@ -1,8 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { AuthStore } from './auth-store';
+import { FeedbackService } from './feedback.service';
 import { ForumApi } from './forum-api.service';
+import { I18nService } from './i18n/i18n.service';
 import { MemberCard, MemberProfile } from './models/api.models';
+import { problemMessage } from './problem-detail';
 
 /**
  * Snapshot rendered by the member hover-card outlet: who is shown, the data
@@ -42,6 +45,8 @@ const CACHE_TTL_MS = 3 * 60 * 1000;
 export class MemberCardService {
   private readonly api = inject(ForumApi);
   private readonly auth = inject(AuthStore);
+  private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
   /**
    * Profiles by username, stamped with the session they were read in: a profile
    * is relative to its viewer («Te sigue», the follow button, the sanction chips
@@ -142,6 +147,9 @@ export class MemberCardService {
           this.popup.set({ ...current, profile: updated });
         }
       },
+      // A refusal used to vanish into the console: the button did not move and
+      // nobody said why. The API's own reason shows, or the generic one.
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo actualizar el seguimiento.'))),
     });
   }
 

@@ -454,9 +454,10 @@ export class ProfileComponent implements OnInit {
     const request = wasFollowing ? this.api.unfollowUser(username) : this.api.followUser(username);
     request.subscribe({
       next: () => undefined,
-      error: () => {
+      error: (error) => {
         this.profile.set(previous);
-        this.toast.error(this.i18n.t('No se pudo actualizar el seguimiento.'));
+        // The API says why when it refuses (the member turned you away, S-88).
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo actualizar el seguimiento.')));
       },
     });
   }

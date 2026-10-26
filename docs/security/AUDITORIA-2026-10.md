@@ -1601,6 +1601,20 @@ quedarse en una caché compartida. El latido de presencia ya se revisó en la pa
 |---|---|---|---|
 | S-88 | BAJO | **Seguir era la única puerta que ignorar no cerraba.** Quien había sido ignorado podía seguir a la persona que le ignoraba: la campana ya callaba (S-31), pero su nombre aparecía en la lista pública de seguidores de esa persona y el seguimiento previo sobrevivía al «ignorar». En una comunidad de apoyo, «no puede interactuar contigo» (README) debe incluir no colgarse de tu perfil. | corregido: `FollowService.follow` responde `403` con el texto genérico «No puedes seguir a este miembro.» cuando la persona seguida ignora a quien sigue; `IgnoreService.ignore` retira el seguimiento que esa persona ya tuviera. `IgnoreReachFlowTest` ampliado (seguimiento previo desaparece, el nuevo se rehúsa, una tercera persona sí puede) |
 
+## Nonagésima séptima pasada (2026-10-26, v2.186.0): las encuestas
+
+Revisión de `PollService` (creación, voto, cierre, recuento) y de sus dos rutas bajo `/threads/{id}/poll`.
+
+**Revisado sin hallazgo** en creación (pregunta 3–200, 2–10 opciones de ≤120 sin repetir, filtro de
+palabras con la exención del equipo, S-84), en el voto doble (restricción única `(poll_id, user_id)`
+y el `409` genérico del manejador para la carrera), en la suspensión (`SanctionWriteInterceptor`
+cierra el voto con el resto de escrituras; el silencio no lo cierra, por regla) y en el cierre (autor
+o equipo, con asiento en el diario cuando es el equipo).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-89 | BAJO | **La encuesta no seguía la visibilidad de su hilo.** Un hilo cuya apertura espera en la cuarentena «no existe» para nadie salvo su autor y el equipo (`GET /threads/{id}` → `404`), pero `POST /threads/{id}/poll/vote` con un id adivinado lo alcanzaba: dejaba votar en contenido aún no publicado y devolvía pregunta, opciones y recuento. El borrado sí se comprobaba, aunque también para el equipo, que en la página sí lo ve. | corregido: `requireVisible` en voto y cierre con la misma regla que la página del hilo (borrado → `404` salvo equipo; en cuarentena → `404` salvo autor y equipo). `PollFlowTest` +1 (otra persona `404` en voto y cierre; la autora vota; el equipo ve el recuento) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

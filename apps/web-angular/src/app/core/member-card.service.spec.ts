@@ -1,8 +1,10 @@
 import { WritableSignal, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError, Subject } from 'rxjs';
 
 import { AuthStore } from './auth-store';
+import { FeedbackService } from './feedback.service';
 import { ForumApi } from './forum-api.service';
 import { MemberCard, MemberProfile } from './models/api.models';
 import { MemberCardService } from './member-card.service';
@@ -64,6 +66,7 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
   let service: MemberCardService;
   let profileCalls: string[];
   let profileFail: boolean;
+  let followFail: HttpErrorResponse | null;
   let followCalls: string[];
   let unfollowCalls: string[];
   let sessionEpoch: WritableSignal<number>;
@@ -75,6 +78,7 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
   beforeEach(() => {
     profileCalls = [];
     profileFail = false;
+    followFail = null;
     sessionEpoch = signal(0);
     followCalls = [];
     unfollowCalls = [];
@@ -92,7 +96,7 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
             },
             followUser: (username: string) => {
               followCalls.push(username);
-              return of({});
+              return followFail ? throwError(() => followFail) : of({});
             },
             unfollowUser: (username: string) => {
               unfollowCalls.push(username);
@@ -366,5 +370,23 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
     expect(unfollowCalls).toEqual(['nube_tinta']);
     expect(service.popup()!.profile!.viewerFollows).toBe(false);
     expect(service.popup()!.profile!.followersCount).toBe(2);
+  });
+
+  it('si la API rehúsa el seguimiento, la tarjeta no cambia y el motivo se anuncia (S-88)', () => {
+    followFail = new HttpErrorResponse({
+      status: 403,
+      error: { detail: 'No puedes seguir a este miembro.' },
+    });
+    const toast = TestBed.inject(FeedbackService);
+    const errors: string[] = [];
+    jest.spyOn(toast, 'error').mockImplementation((message: string) => { errors.push(message); });
+    service.openPinned('nube_tinta', anchor());
+
+    service.toggleFollow();
+
+    expect(followCalls).toEqual(['nube_tinta']);
+    expect(service.popup()!.profile!.viewerFollows).toBe(false);
+    expect(service.popup()!.profile!.followersCount).toBe(2);
+    expect(errors).toEqual(['No puedes seguir a este miembro.']);
   });
 });

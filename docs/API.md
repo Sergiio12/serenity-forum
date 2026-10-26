@@ -146,7 +146,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro (`moderation.posts`; sin filtros de palabras: quien modera está exento) |
 | DELETE | `/threads/{id}`                     | Borrado lógico (`moderation.posts`)             |
 | POST   | `/threads/{id}/restore`             | Restaurar borrado (`moderation.posts`); por id numérico o clave pública |
-| POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta                       |
+| POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta. La encuesta sigue la visibilidad del hilo (S-89): hilo borrado → `404` salvo equipo; hilo en cuarentena → `404` salvo autor y equipo |
 | POST   | `/threads/{id}/watch`               | Vigilar/ dejar de vigilar                       |
 | POST   | `/threads/{id}/bookmark`            | Marcador                                        |
 

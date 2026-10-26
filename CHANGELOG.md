@@ -4,7 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
-## [2.185.0] — 2026-10-26
+## [2.186.0] — 2026-10-26
+
+### Seguridad
+
+- **La encuesta sigue la visibilidad de su hilo** (S-89, BAJO): votar o cerrar la encuesta de un hilo
+  en cuarentena responde `404` a quien no sea su autor ni del equipo, como la propia página del hilo;
+  antes un id adivinado permitía votar y leer pregunta, opciones y recuento de contenido aún no
+  publicado. El borrado se trata igual que en la página (el equipo sí lo alcanza).
+
+### Interfaz
+
+- Cuando la API rehúsa un seguimiento (S-88), el perfil y la tarjeta de miembro muestran el motivo que
+  da la API en vez del aviso genérico; la tarjeta, que antes se quedaba callada, también lo anuncia.
+
 
 ### Seguridad
 
