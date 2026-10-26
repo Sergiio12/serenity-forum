@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.175.0] — 2026-10-26
+
+### Seguridad
+
+- **Gracias y «me gusta» de muro entran en el presupuesto social y no repiten el aviso** (S-79,
+  MEDIO). Tras cerrar las reacciones y los seguimientos (S-78), quedaban tres alternadores que
+  hacían sonar la campana ajena en bucle: `POST /posts/{id}/thank`, el «me gusta» de una
+  publicación de muro y el de un comentario. Ahora comparten `posting.social-actions-per-hour`;
+  las gracias avisan una sola vez por mensaje y los «me gusta» de muro, una vez al día por
+  persona (varios en un mismo perfil el mismo día son un solo aviso).
+
+### Perfil
+
+- **La pestaña «Publicaciones» recorre todo el historial del miembro.** Las cifras de los
+  filtros son ya las reales (hilos abiertos, mensajes escritos) y bajo la lista aparece «Cargar
+  más · Mostrando n de total»: la primera pulsación sustituye la vista previa de cinco por
+  páginas de veinte desde `GET /api/members/{u}/threads` y `…/posts` (públicas, del más
+  reciente al más antiguo, con el mismo filtro de visibilidad que el resumen). «Ver todo su
+  contenido» sigue llevando a la búsqueda.
+
 ## [2.174.0] — 2026-10-26
 
 ### Seguridad
@@ -9282,4 +9302,5 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 

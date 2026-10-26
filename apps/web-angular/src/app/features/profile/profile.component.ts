@@ -11,9 +11,9 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { ladderProgress, titleStep } from '../../core/member-titles';
-import { MemberCard, RelatedAccount, Warning } from '../../core/models/api.models';
 import {
-  Isolation, LogEntry, MemberProfile } from '../../core/models/api.models';
+  Isolation, LogEntry, MemberCard, MemberProfile, RecentPost, RecentThread, RelatedAccount, Warning,
+} from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -28,6 +28,7 @@ import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/wa
 import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
 import { clockTime, dayLabel, shortDate, xenDate } from './profile-format';
+import { PagedHistory } from './profile-history';
 import { ProfileAboutComponent } from './profile-about.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage, problemStatus } from '../../core/problem-detail';
@@ -94,6 +95,9 @@ export class ProfileComponent implements OnInit {
 
   readonly tab = signal<ProfileTab>('muro');
   readonly activityFilter = signal<'hilos' | 'mensajes'>('hilos');
+  /** Full history behind the five-item previews of the «Mensajes» tab (B-111). */
+  readonly threadHistory = new PagedHistory<RecentThread>();
+  readonly postHistory = new PagedHistory<RecentPost>();
 
   // ---- Sidebar social previews (avatar grids) ----
   readonly followersPreview = signal<MemberCard[]>([]);
@@ -218,6 +222,19 @@ export class ProfileComponent implements OnInit {
     this.modMenuOpen.update((open) => !open);
     if (this.modMenuOpen() && this.history().length === 0) {
       this.loadHistory();
+    }
+  }
+
+  /** Next page of threads or messages of the member on screen. */
+  loadMoreHistory(kind: 'hilos' | 'mensajes'): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    if (kind === 'hilos') {
+      this.threadHistory.load((page, size) => this.api.memberThreads(username, page, size));
+    } else {
+      this.postHistory.load((page, size) => this.api.memberPosts(username, page, size));
     }
   }
 
@@ -710,6 +727,8 @@ export class ProfileComponent implements OnInit {
   private reload(username: string): void {
     this.lastUsername = username;
     this.failed.set(false);
+    this.threadHistory.reset();
+    this.postHistory.reset();
     this.api.member(username).subscribe({
       next: (profile) => {
         this.profile.set(profile);

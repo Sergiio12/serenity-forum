@@ -891,3 +891,13 @@
     animation: none;
   }
 }
+
+.history-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  .history-count { font-size: 0.82rem; }
+  .btn-ghost { margin-left: auto; }
+}

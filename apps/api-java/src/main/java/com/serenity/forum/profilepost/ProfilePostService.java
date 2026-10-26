@@ -23,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +45,9 @@ public class ProfilePostService {
 
     /** Usernames shown in the "… likes this." strip before collapsing to a count. */
     private static final int LIKER_NAMES_SHOWN = 5;
+
+    /** A like undone and redone on a wall rings once a day at most (S-79). */
+    static final Duration LIKE_BELL_WINDOW = Duration.ofHours(24);
 
     private final WallStores stores;
     private final UserService userService;
@@ -127,7 +131,7 @@ public class ProfilePostService {
         } else {
             stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
-            notificationService.notify(post.getOwner(), user, NotificationType.LIKE, null, null,
+            notificationService.notifyOncePer(post.getOwner(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
                     Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
@@ -184,7 +188,7 @@ public class ProfilePostService {
             stores.commentLikes().save(new ProfilePostCommentLike(comment, user, Instant.now()));
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
-                notificationService.notify(comment.getAuthor(), user, NotificationType.LIKE, null, null,
+                notificationService.notifyOncePer(comment.getAuthor(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
                         Notice.of("A {0} le gusta tu comentario.", user.getUsername()));
             }
         }

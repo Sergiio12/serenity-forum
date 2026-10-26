@@ -1419,6 +1419,19 @@ miembros existentes; el estado de ánimo es una fila por día. Quedaban dos.
 |---|---|---|---|
 | S-78 | MEDIO | **Reaccionar y seguir hacían sonar la campana ajena sin límite ni memoria.** `POST /posts/{id}/react` y `POST /members/{u}/follow` no pasaban por ningún presupuesto, y cada alta creaba un aviso nuevo, un evento SSE y un Web Push por dispositivo (hasta 8). Quitar y volver a poner la reacción —o dejar de seguir y seguir— en bucle convertía el móvil de la víctima en un timbre de acoso a coste cero, en un foro donde quien lo recibe puede estar en un mal momento; el «ignorar» solo sirve después del primer aviso. | corregido en dos capas: presupuesto `posting.social-actions-per-hour` (120 por cuenta y hora, un solo cubo para ambos gestos; `429` con `Retry-After`) y `NotificationService.notifyOnce`, que no repite el aviso si ese actor ya avisó a ese destinatario por ese mismo objeto (misma reacción sobre el mismo mensaje, mismo seguimiento). `SocialFloodTest` (dos bucles de tres idas y vueltas → una sola campana), `PostingRateGuardTest.reactionsAndFollowsShareOneSocialBucket` |
 
+## Octogésima sexta pasada (2026-10-26, v2.175.0): los demás gestos que hacen sonar la campana
+
+Continuación de S-78: se recorrieron todos los emisores de `NotificationService.notify` con
+actor y se clasificaron por quién puede repetirlos a voluntad. Los del equipo (sanciones,
+veredictos, roles, avisos) exigen permisos y quedan auditados; respuestas, menciones, mensajes
+privados y publicaciones en muro pasan por sus presupuestos (`post`, `message`, `wall`);
+«marcar solución» solo lo hace el autor del hilo sobre sus propios hilos. Quedaban tres
+alternadores sin presupuesto ni memoria.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-79 | MEDIO | **Gracias y «me gusta» de muro como timbre.** `POST /posts/{id}/thank`, `POST /profile-posts/{id}/like` y `POST /profile-posts/comments/{id}/like` alternaban sin presupuesto y cada alta avisaba de nuevo (campana, SSE y Web Push), igual que las reacciones antes de S-78. Los «me gusta» de muro guardan el aviso sin identificador del objeto, así que no cabía la memoria exacta por mensaje. | corregido: los tres pasan por el presupuesto social (`checkSocial`); las gracias usan `notifyOnce` (una por mensaje y autor); los «me gusta» de muro, `notifyOncePer` con ventana de 24 h por actor, destinatario y tipo (varios «me gusta» en un mismo perfil el mismo día se leen como un solo aviso, que es lo que son). `SocialFloodTest` cubre los cuatro gestos |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -123,6 +124,25 @@ public class NotificationService {
                         recipient.getId(), actor.getId(), type, postId);
         if (!already) {
             notify(recipient, actor, type, threadId, postId, threadTitle, notice);
+        }
+    }
+
+    /**
+     * {@link #notifyOnce} for events that carry no message id to tell them
+     * apart (a like on a wall post or comment): one bell per actor, recipient
+     * and type within {@code window}. Several likes on one profile the same
+     * day read as one «le gusta tu publicación», which is what they are.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyOncePer(ForumUser recipient, ForumUser actor, NotificationType type, Duration window,
+            Notice notice) {
+        if (recipient == null || actor == null) {
+            return;
+        }
+        boolean already = notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostIdIsNullAndCreatedAtAfter(
+                recipient.getId(), actor.getId(), type, Instant.now().minus(window));
+        if (!already) {
+            notify(recipient, actor, type, null, null, null, notice);
         }
     }
 

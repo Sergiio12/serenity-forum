@@ -86,6 +86,7 @@ public class ProfilePostController {
     @PostMapping("/profile-posts/comments/{commentId}/like")
     public ProfilePostCommentDto likeComment(@PathVariable("commentId") String commentRef,
             @AuthenticationPrincipal UserDetails principal) {
+        flood.checkSocial(principal.getUsername());
         return profilePostService.toggleCommentLike(wallRefs.commentIdOf(commentRef),
                 principal.getUsername());
     }
@@ -96,6 +97,7 @@ public class ProfilePostController {
     @PostMapping("/profile-posts/{id}/like")
     public ProfilePostDto like(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal) {
+        flood.checkSocial(principal.getUsername());
         return profilePostService.toggleLike(wallRefs.postIdOf(ref), principal.getUsername());
     }
 

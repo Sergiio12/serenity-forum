@@ -47,6 +47,46 @@ class SocialFloodTest extends BaseIntegrationTest {
         assertThat(unread(followedToken)).isEqualTo(1);
     }
 
+    @Test
+    void thanksRemovedAndGivenAgainRingTheBellOnce() throws Exception {
+        String author = registerNamed("floodthanked");
+        String authorToken = login(author, "Serenidad123");
+        String thanker = login(registerNamed("floodthanker"), "Serenidad123");
+        long threadId = createThread(authorToken, "ansiedad", "Hilo para medir las gracias repetidas",
+                "Contenido del hilo para medir las gracias repetidas");
+        long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").get(0)
+                .path("id").asLong();
+
+        for (int i = 0; i < 3; i++) {
+            postAs("/api/posts/" + postId + "/thank", thanker, null).andExpect(status().isOk());
+            postAs("/api/posts/" + postId + "/thank", thanker, null).andExpect(status().isOk());
+        }
+        postAs("/api/posts/" + postId + "/thank", thanker, null).andExpect(status().isOk());
+
+        assertThat(unread(authorToken)).isEqualTo(1);
+    }
+
+    @Test
+    void wallLikesToggledInALoopRingTheBellOnce() throws Exception {
+        String owner = registerNamed("floodwallowner");
+        String ownerToken = login(owner, "Serenidad123");
+        String visitor = login(registerNamed("floodwallfan"), "Serenidad123");
+        long postId = jsonOf(postAs("/api/members/" + owner + "/wall", visitor,
+                "{\"body\":\"Un saludo para medir los me gusta repetidos en el muro.\"}")).path("id").asLong();
+        long comments = jsonOf(postAs("/api/profile-posts/" + postId + "/comments", ownerToken,
+                "{\"body\":\"Gracias por pasarte.\"}")).path("comments").size();
+        assertThat(comments).isEqualTo(1);
+        long afterWrite = unread(ownerToken); // the wall post itself
+
+        for (int i = 0; i < 3; i++) {
+            postAs("/api/profile-posts/" + postId + "/like", visitor, null).andExpect(status().isOk());
+            postAs("/api/profile-posts/" + postId + "/like", visitor, null).andExpect(status().isOk());
+        }
+        postAs("/api/profile-posts/" + postId + "/like", visitor, null).andExpect(status().isOk());
+
+        assertThat(unread(ownerToken)).isEqualTo(afterWrite + 1);
+    }
+
     private long unread(String token) throws Exception {
         return jsonOf(getAs("/api/notifications/unread-count", token)).path("count").asLong();
     }

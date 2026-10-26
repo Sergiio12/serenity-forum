@@ -251,6 +251,24 @@ public class UserService {
                 .toList();
     }
 
+    /** Every thread the member opened, newest first; same visibility rules as the profile summary. */
+    @Transactional(readOnly = true)
+    public PageResponse<MemberProfileDto.RecentThreadDto> threadsOf(String username, int page, int size) {
+        ForumUser user = requireUser(username);
+        return PageResponse.from(stores.threads()
+                .pageByAuthorWithCategory(user.getId(), Pagination.limited(page, size))
+                .map(this::toRecentThread));
+    }
+
+    /** Every message the member wrote in a living thread, newest first. */
+    @Transactional(readOnly = true)
+    public PageResponse<MemberProfileDto.RecentPostDto> postsOf(String username, int page, int size) {
+        ForumUser user = requireUser(username);
+        return PageResponse.from(stores.posts()
+                .pageByAuthorWithThread(user.getId(), Pagination.limited(page, size))
+                .map(this::toRecentPost));
+    }
+
     private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {
         return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.getCategory().getSlug(), thread.getCategory().getName(), thread.getReplyCount(),

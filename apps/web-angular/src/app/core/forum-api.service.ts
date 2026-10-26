@@ -83,6 +83,8 @@ import {
   RecordRevision,
   MemberExport,
   SiteConfigChanges,
+  RecentThread,
+  RecentPost,
 } from './models/api.models';
 
 /**
@@ -364,6 +366,20 @@ export class ForumApi {
 
   member(username: string): Observable<MemberProfile> {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
+  }
+
+  /** Every thread a member opened, newest first (the profile shows five and pages the rest). */
+  memberThreads(username: string, page = 0, size = 20): Observable<Page<RecentThread>> {
+    return this.http.get<Page<RecentThread>>(`/api/members/${encodeURIComponent(username)}/threads`, {
+      params: { page, size },
+    });
+  }
+
+  /** Every message a member wrote in a living thread, newest first. */
+  memberPosts(username: string, page = 0, size = 20): Observable<Page<RecentPost>> {
+    return this.http.get<Page<RecentPost>>(`/api/members/${encodeURIComponent(username)}/posts`, {
+      params: { page, size },
+    });
   }
 
   /** Public recognition list for the current UTC calendar month, globally or by forum. */

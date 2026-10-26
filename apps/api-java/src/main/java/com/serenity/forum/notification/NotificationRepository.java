@@ -45,6 +45,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsByRecipientIdAndActorIdAndTypeAndPostIdIsNull(Long recipientId, Long actorId,
             NotificationType type);
 
+    /** Same, limited to a recent window (likes on a wall, which carry no message id). */
+    boolean existsByRecipientIdAndActorIdAndTypeAndPostIdIsNullAndCreatedAtAfter(Long recipientId, Long actorId,
+            NotificationType type, Instant since);
+
     /**
      * Marks every notification of a member as read.
      */

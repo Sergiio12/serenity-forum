@@ -159,7 +159,7 @@ por qué.
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
 | POST   | `/posts/{id}/react`         | Reacción: añadir, cambiar o quitar. Presupuesto social `posting.social-actions-per-hour` (120, compartido con «seguir»; `429`); quitarla y volver a ponerla no vuelve a avisar al autor (S-78) |
-| POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}` |
+| POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}`. Presupuesto social y aviso único por mensaje, como las reacciones (S-79) |
 | GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión. El texto nuevo pasa por los filtros de palabras (`BLOCK` → 400 sin tocar el mensaje; `QUARANTINE` retiene una respuesta editada como si fuera nueva y, en el mensaje de apertura, pide reformular con 400) y por el léxico de apoyo |
 | DELETE | `/posts/{id}`               | Borrar con motivo (autor o `moderation.posts`; igual que `PUT`) |
@@ -186,6 +186,7 @@ por qué.
 | POST   | `/members/me/deletion`            | **Baja de cuenta** (ADR 0018): `{password, totp?}` prueba que es la propia persona (cuenta contra el muro de login de la IP y la cuenta: `429` con `Retry-After`); devuelve `SelfDto` con `deletionScheduledFor` = ahora + 14 días. La cuenta sigue funcionando hasta entonces. `403` para cuentas del equipo; `400` con contraseña o código incorrectos. Deja `account_deletion_requested` en `audit_log` |
 | DELETE | `/members/me/deletion`            | Cancela la baja pendiente (`400` si no hay ninguna); nada se tocó. Deja `account_deletion_cancelled`. Pasado el plazo, la tarea nocturna (04:45) aplica la tumba V15 y borra diario de ánimo, suscripciones push, marcadores, seguimientos, avatar, bandeja, ignorados, trofeos, visitas, direcciones de acceso, preferencias y permisos delegados (`record_deleted`, `personal_data_erased`), cierra el canal en vivo y nada vuelve a notificar a la cuenta (S-38); los mensajes permanecen con el nombre de usuario |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir. Mismo presupuesto social que las reacciones; deshacer y rehacer no vuelve a avisar (S-78) |
+| GET    | `/members/{username}/threads?page&size`, `…/posts?page&size` | Historial completo del miembro, del más reciente al más antiguo (hilos abiertos; mensajes en hilos vivos, aperturas incluidas), mismo filtro de visibilidad que el resumen del perfil; público, `size` recortado a 100 (B-111) |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |
 | GET    | `/members/me/ignored`             | Lista de ignorados                              |

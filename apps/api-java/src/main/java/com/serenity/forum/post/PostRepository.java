@@ -257,6 +257,13 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             + "and t.deleted = false and p.quarantined = false order by p.createdAt desc")
     List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
 
+    /** The same list, as a page: the profile walks the whole history of a member (B-111). */
+    @Query(value = "select p from Post p join fetch p.thread t where p.author.id = :authorId "
+            + "and t.deleted = false and p.quarantined = false order by p.createdAt desc",
+            countQuery = "select count(p) from Post p join p.thread t where p.author.id = :authorId "
+            + "and t.deleted = false and p.quarantined = false")
+    Page<Post> pageByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
+
     /**
      * Everything a member wrote, oldest first, for their data export: held
      * messages included (they are theirs), messages of deleted threads

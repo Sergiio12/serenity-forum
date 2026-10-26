@@ -139,6 +139,13 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
             + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc")
     List<ForumThread> findRecentByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
 
+    /** The same list, as a page: the profile walks the whole history of a member (B-111). */
+    @Query(value = "select t from ForumThread t join fetch t.category where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc",
+            countQuery = "select count(t) from ForumThread t where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false")
+    Page<ForumThread> pageByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
+
     /** Every discussion a member opened, oldest first, for their data export. */
     @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "
             + "order by t.createdAt asc, t.id asc")

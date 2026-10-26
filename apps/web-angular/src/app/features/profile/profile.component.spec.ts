@@ -332,6 +332,41 @@ describe('ProfileComponent', () => {
     expect(root.querySelector('.timeline-date')).toBeNull();
   });
 
+  it('«Mensajes» pagina el historial completo: la vista previa cede a las páginas reales (B-111)', () => {
+    const thread = (id: number) => ({ id, publicKey: 'k' + id, title: 'Hilo ' + id, categorySlug: 'sueno',
+      categoryName: 'Sueño', replyCount: 0, createdAt: '2026-10-0' + (id % 9 + 1) + 'T10:00:00Z' });
+    const component = create(profile({ recentThreads: [thread(1), thread(2)], threadCount: 23 }));
+    component.openTab('mensajes');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Two on screen out of 23: the counter and the button say so before any request.
+    expect(root.querySelector('.filter-chip.active')!.textContent).toContain('Hilos (23)');
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(2);
+    expect(root.querySelector('.history-count')!.textContent).toContain('Mostrando 2 de 23');
+    const more = root.querySelector<HTMLButtonElement>('.history-more')!;
+    expect(more.textContent).toContain('Cargar más');
+
+    more.click();
+    fixture.detectChanges();
+    http.expectOne('/api/members/nube_tinta/threads?page=0&size=20').flush({
+      items: Array.from({ length: 20 }, (_, i) => thread(i + 1)), page: 0, size: 20, totalElements: 23, totalPages: 2,
+    });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(20);
+    expect(root.querySelector('.history-count')!.textContent).toContain('Mostrando 20 de 23');
+
+    root.querySelector<HTMLButtonElement>('.history-more')!.click();
+    http.expectOne('/api/members/nube_tinta/threads?page=1&size=20').flush({
+      items: [thread(21), thread(22), thread(23)], page: 1, size: 20, totalElements: 23, totalPages: 2,
+    });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.timeline--flat .timeline-item')).toHaveLength(23);
+    // Everything is on screen: the button goes, the search shortcut stays.
+    expect(root.querySelector('.history-more')).toBeNull();
+    expect(root.querySelector('.history-footer .btn-ghost')!.textContent).toContain('Ver todo su contenido');
+  });
+
   it('los trofeos del miembro se ven en la barra lateral', () => {
     create(profile({ trophies: [
       { code: 'FIRST_POST', title: 'Primer mensaje', points: 1, awardedAt: '2026-01-02T00:00:00Z' },

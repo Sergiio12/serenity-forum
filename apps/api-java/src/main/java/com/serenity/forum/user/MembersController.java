@@ -134,6 +134,20 @@ public class MembersController {
     /**
      * Lists the followers of a member.
      */
+    /** The threads a member opened, paged (the profile shows five and walks the rest from here). */
+    @GetMapping("/{username}/threads")
+    public PageResponse<MemberProfileDto.RecentThreadDto> threads(@PathVariable String username,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return userService.threadsOf(username, page, size);
+    }
+
+    /** The messages a member wrote, paged. */
+    @GetMapping("/{username}/posts")
+    public PageResponse<MemberProfileDto.RecentPostDto> posts(@PathVariable String username,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return userService.postsOf(username, page, size);
+    }
+
     @GetMapping("/{username}/followers")
     public List<MemberCardDto> followers(@PathVariable String username) {
         return followService.followers(username);

@@ -337,9 +337,9 @@
               <h2>{{ 'Mensajes de {name}' | t: { name: p.member.username } }}</h2>
               <span class="spacer"></span>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'hilos'"
-                      (click)="activityFilter.set('hilos')">{{ 'Hilos ({n})' | t: { n: p.recentThreads.length } }}</button>
+                      (click)="activityFilter.set('hilos')">{{ 'Hilos ({n})' | t: { n: p.threadCount } }}</button>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'mensajes'"
-                      (click)="activityFilter.set('mensajes')">{{ 'Mensajes ({n})' | t: { n: p.recentPosts.length } }}</button>
+                      (click)="activityFilter.set('mensajes')">{{ 'Mensajes ({n})' | t: { n: p.member.postCount } }}</button>
             </div>
 
             @if (activityFilter() === 'hilos') {
@@ -348,7 +348,7 @@
               }
               @if (p.recentThreads.length > 0) {
                 <ol class="timeline timeline--flat">
-                  @for (thread of p.recentThreads; track thread.id) {
+                  @for (thread of threadHistory.shown(p.recentThreads); track thread.id) {
                     <li class="timeline-item is-thread">
                       <span class="timeline-dot" aria-hidden="true"><app-icon name="message" [size]="12" /></span>
                       <div class="timeline-body">
@@ -371,7 +371,7 @@
               }
               @if (p.recentPosts.length > 0) {
                 <ol class="timeline timeline--flat">
-                  @for (post of p.recentPosts; track post.id) {
+                  @for (post of postHistory.shown(p.recentPosts); track post.id) {
                     <li class="timeline-item is-post">
                       <span class="timeline-dot" aria-hidden="true"><app-icon name="reply" [size]="12" /></span>
                       <div class="timeline-body">
@@ -387,7 +387,25 @@
                 </ol>
               }
             }
-            <div class="card-body">
+            <div class="card-body history-footer">
+              @if (activityFilter() === 'hilos' ? threadHistory.hasMore(p.recentThreads, p.threadCount) : postHistory.hasMore(p.recentPosts, p.member.postCount)) {
+                <button class="btn btn-secondary btn-sm history-more" type="button"
+                        [disabled]="activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()"
+                        (click)="loadMoreHistory(activityFilter())">
+                  @if (activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()) {
+                    {{ 'Cargando…' | t }}
+                  } @else {
+                    {{ 'Cargar más' | t }}
+                  }
+                </button>
+                <span class="muted history-count">
+                  @if (activityFilter() === 'hilos') {
+                    {{ 'Mostrando {n} de {total}' | t: { n: threadHistory.shown(p.recentThreads).length, total: p.threadCount } }}
+                  } @else {
+                    {{ 'Mostrando {n} de {total}' | t: { n: postHistory.shown(p.recentPosts).length, total: p.member.postCount } }}
+                  }
+                </span>
+              }
               <button class="btn btn-ghost btn-sm" type="button"
                       (click)="findContent(activityFilter())">{{ 'Ver todo su contenido' | t }}</button>
             </div>

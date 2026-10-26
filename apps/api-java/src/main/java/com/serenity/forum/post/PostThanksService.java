@@ -6,6 +6,7 @@ import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PostThanksService {
 
+    private final PostingRateGuard flood;
     private final PostRepository postRepository;
     private final PostThanksRepository thanksRepository;
     private final UserRepository userRepository;
@@ -28,7 +30,8 @@ public class PostThanksService {
 
     public PostThanksService(PostRepository postRepository, PostThanksRepository thanksRepository,
             UserRepository userRepository, NotificationService notificationService,
-            IsolationService isolationService) {
+            IsolationService isolationService, PostingRateGuard flood) {
+        this.flood = flood;
         this.postRepository = postRepository;
         this.thanksRepository = thanksRepository;
         this.userRepository = userRepository;
@@ -52,6 +55,7 @@ public class PostThanksService {
             throw new ForbiddenException("Estás aislado: no puedes interactuar con {0}.", author.getUsername());
         }
 
+        flood.checkSocial(member.getUsername());
         var existing = thanksRepository.findByPostIdAndUserId(postId, member.getId());
         if (existing.isPresent()) {
             thanksRepository.deleteByPostIdAndUserId(postId, member.getId());
@@ -67,7 +71,7 @@ public class PostThanksService {
 
     private void notifyAuthor(Post post, ForumUser member, ForumUser author) {
         ForumThread thread = post.getThread();
-        notificationService.notify(author, member, NotificationType.THANK, thread.getId(), post.getId(),
+        notificationService.notifyOnce(author, member, NotificationType.THANK, thread.getId(), post.getId(),
                 thread.getTitle(), Notice.of("{0} te ha dado las gracias por tu mensaje en «{1}».",
                         member.getUsername(), thread.getTitle()));
     }
