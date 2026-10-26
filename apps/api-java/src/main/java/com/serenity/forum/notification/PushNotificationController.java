@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.security.PostingRateGuard;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PushNotificationController {
 
     private final PushSubscriptionService subscriptions;
+    private final PostingRateGuard flood;
 
-    public PushNotificationController(PushSubscriptionService subscriptions) {
+    public PushNotificationController(PushSubscriptionService subscriptions, PostingRateGuard flood) {
         this.subscriptions = subscriptions;
+        this.flood = flood;
     }
 
     /** Returns the public VAPID key and the current browser state. */
@@ -38,6 +41,7 @@ public class PushNotificationController {
     @ResponseStatus(HttpStatus.CREATED)
     public PushConfigDto subscribe(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody PushSubscriptionRequest request) {
+        flood.checkPushSubscription(principal.getUsername());
         return subscriptions.subscribe(principal.getUsername(), request);
     }
 

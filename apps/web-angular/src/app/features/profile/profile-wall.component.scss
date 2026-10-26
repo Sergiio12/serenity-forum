@@ -244,6 +244,9 @@
   .wall-foot {
     margin-left: -56px;
     gap: 4px;
+    // Five actions do not always fit in one narrow row: the primary pair
+    // drops to its own line, still on the right (U-82).
+    flex-wrap: wrap;
   }
 
   .foot-left .when { display: none; }

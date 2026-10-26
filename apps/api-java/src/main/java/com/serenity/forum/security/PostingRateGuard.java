@@ -27,6 +27,7 @@ public class PostingRateGuard {
     private static final Duration HOUR = Duration.ofHours(1);
     /** Avatar uploads per account and hour: each one decodes an image and writes a file (S-86). */
     static final int AVATARS_PER_HOUR = 12;
+    public static final int PUSH_SUBSCRIPTIONS_PER_HOUR = 20;
 
     private final RateLimiter limiter;
     private final AppProperties.Posting limits;
@@ -84,6 +85,17 @@ public class PostingRateGuard {
     public void checkAvatar(String account) {
         guard("avatar|" + account, AVATARS_PER_HOUR,
                 "Has cambiado el avatar demasiadas veces seguidas. Inténtalo más tarde.");
+    }
+
+    /**
+     * Registering a push endpoint writes a row that names a browser; the
+     * ceiling of eight devices retires the oldest, so without a budget a
+     * script could leave an unbounded trail of retired rows (S-97). Twenty an
+     * hour covers every real reinstall and re-login.
+     */
+    public void checkPushSubscription(String account) {
+        guard("push|" + account, PUSH_SUBSCRIPTIONS_PER_HOUR,
+                "Has registrado demasiados dispositivos seguidos. Inténtalo más tarde.");
     }
 
     private void guard(String bucket, int threshold, String message) {

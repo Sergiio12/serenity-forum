@@ -183,6 +183,7 @@
   "Has pedido la baja de tu cuenta en {0}. Se aplicará el {1}; hasta entonces puedes cancelarla desde Ajustes y no se tocará nada.": "You asked to delete your {0} account. It will be applied on {1}; until then you can cancel it from Settings and nothing will be touched.",
   "Has pedido que tu cuenta en {0} pase a usar esta dirección de correo. Para confirmarlo, abre este enlace (caduca en 24 horas y solo sirve una vez):": "You asked your account on {0} to use this e-mail address. To confirm it, open this link (it expires in 24 hours and works only once):",
   "Has recibido un aviso ({0} pts): {1}": "You have received a warning ({0} pts): {1}",
+  "Has registrado demasiados dispositivos seguidos. Inténtalo más tarde.": "You have registered too many devices in a row. Try again later.",
   "Has sido silenciado durante {0} h. Motivo: {1}": "You have been muted for {0} h. Reason: {1}",
   "Hay destinatarios repetidos en la conversación.": "There are repeated recipients in the conversation.",
   "Hay opciones repetidas en la encuesta.": "There are repeated options in the poll.",

@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.191.0] — 2026-10-26
+
+### Seguridad
+
+- **Los dispositivos push retirados se olvidan y registrarlos tiene presupuesto** (S-97, BAJO,
+  B-133): 20 registros por hora y cuenta (`429` después) y borrado nocturno, con revisiones, de las
+  suscripciones retiradas o revocadas hace más de 30 días.
+- Centésima tercera pasada: calendario, recursos y su ICS revisados sin más hallazgos.
+
+### Interfaz
+
+- Pie del muro en móvil: con cinco acciones, «Me gusta · Comentar» bajan a su línea a la derecha en
+  lugar de apretarse (U-83).
+
 ## [2.190.0] — 2026-10-26
 
 ### Seguridad

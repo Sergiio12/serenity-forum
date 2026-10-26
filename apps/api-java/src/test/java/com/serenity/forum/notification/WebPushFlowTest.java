@@ -1,10 +1,15 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 
@@ -31,6 +36,12 @@ class WebPushFlowTest extends BaseIntegrationTest {
 
     @Autowired
     private PushSubscriptionRepository repository;
+
+    @Autowired
+    private NotificationMaintenance maintenance;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private static final String P256DH = encoded(new byte[] {
             4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -151,6 +162,32 @@ class WebPushFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.subscribed").value(false));
         // …and the account holds exactly the ceiling, never more.
         assertThat(repository.findByUserUsername(member)).hasSize(PushSubscriptionService.MAX_PER_USER);
+
+        // The retired row still names a browser: a month later the nightly job removes it, history
+        // included; the live ones stay (S-97).
+        Instant now = Instant.now();
+        Long retiredId = jdbc.queryForObject("select id from push_subscriptions where endpoint = ?", Long.class, first);
+        jdbc.update("update push_subscriptions set deleted_at = ? where id = ?",
+                Timestamp.from(now.minus(NotificationMaintenance.RETIRED_DEVICE_RETENTION).minus(Duration.ofDays(1))),
+                retiredId);
+        assertThat(maintenance.pruneRetiredDevicesAt(now)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from push_subscriptions where id = ?",
+                Integer.class, retiredId)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from push_subscriptions_aud where id = ?",
+                Integer.class, retiredId)).isZero();
+        assertThat(repository.findByUserUsername(member)).hasSize(PushSubscriptionService.MAX_PER_USER);
+        assertThat(maintenance.pruneRetiredDevicesAt(now)).isZero();
+    }
+
+    @Test
+    void registeringDevicesHasAnHourlyBudget() throws Exception {
+        String token = login(registerNamed("pushflood"), "Serenidad123");
+        for (int i = 0; i < PostingRateGuard.PUSH_SUBSCRIPTIONS_PER_HOUR; i++) {
+            putAs("/api/notifications/push/subscription", token, subscriptionJson(endpoint(), P256DH, AUTH))
+                    .andExpect(status().isCreated());
+        }
+        putAs("/api/notifications/push/subscription", token, subscriptionJson(endpoint(), P256DH, AUTH))
+                .andExpect(status().isTooManyRequests());
     }
 
     private static String endpoint() {

@@ -1703,6 +1703,22 @@ lectura (muro público, borrados ocultos con sus comentarios, paginación acotad
 | S-95 | MEDIO | **La dueña del perfil no podía retirar lo que otras personas escribían en su muro.** `DELETE /profile-posts/{id}` solo aceptaba a la autora o al equipo: ante una publicación hiriente en su propio perfil, la persona debía denunciar y esperar, o ignorar a la autora (que no borra lo ya escrito). En una comunidad de salud mental el perfil es el espacio más personal, y el control sobre él no puede depender de un tercero. | corregido: la dueña del muro puede borrar (no editar) cualquier publicación de su perfil; no se anota como moderación (no lo es), sí en `record_deleted`. SPA: «Eliminar» visible en el propio muro; «Editar» sigue siendo de la autora. `ProfilePostFlowTest` +1 (la dueña borra, no edita, el historial de la autora queda vacío); `profile.component.spec` +1 |
 | S-96 | BAJO | **El «me gusta» del muro ignoraba «ignorar» y el aislamiento, y sonaba a quien no era.** Una persona ignorada por la dueña o aislada de la autora podía seguir dejando su nombre bajo las publicaciones («A X le gusta esto») y sonar la campana cada 24 h; además el aviso iba a la dueña del muro aunque las palabras fueran de otra persona (la autora no se enteraba, la dueña recibía «le gusta tu publicación» por algo que no escribió). | corregido: `requireMayLike` rehúsa (una misma frase) cuando la autora o la dueña ignoran a quien reacciona o el equipo la aisló de la autora; retirar un «me gusta» previo sigue permitido; el aviso va a la autora. Mismo guardián para los «me gusta» de comentarios. `ProfilePostFlowTest` +1 |
 
+## Centésima tercera pasada (2026-10-26, v2.191.0): calendario, recursos y dispositivos push
+
+Revisión de `event/*` y `resource/*` (contenido público que publica el equipo) y, de paso, del
+registro de dispositivos push que quedó en cola desde S-76.
+
+**Revisado sin hallazgo** en calendario y recursos: escritura, edición y borrado solo del equipo
+(`requireStaff`), borrado lógico con `@SQLRestriction` (ni `GET /{ref}` ni la edición alcanzan lo
+borrado), historial de revisiones con actor en `/admin/records` (Envers), enlaces de reunión y
+externos limitados a `http(s)://` con host (nada de `javascript:`), tamaños acotados por
+`@Size`, SPA con `rel="noopener noreferrer"`, ICS con escape RFC 5545 (`\`, `;`, `,`, saltos de
+línea → `\n`, sin `\r`) y plegado a 75 octetos respetando UTF-8, tope de 500 eventos y 12 meses.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-97 | BAJO | **Los dispositivos push retirados no se olvidaban y registrarlos no tenía presupuesto.** El techo de 8 por cuenta (S-76) retiraba el más antiguo con borrado lógico, y la revocación hacía lo mismo: cada fila (endpoint del navegador, claves) seguía en `push_subscriptions` y `push_subscriptions_aud` para siempre. Un cliente con guion podía dejar un rastro sin límite de filas con un endpoint inventado por llamada, y una persona que desinstala y reinstala acumulaba identificadores de navegador que nadie volverá a leer (minimización). | corregido: `PostingRateGuard.checkPushSubscription` (20/h por cuenta, `429` con `Retry-After`); `NotificationMaintenance.pruneRetiredDevicesAt` borra a las 04:20 las filas retiradas o revocadas hace más de 30 días con sus revisiones, en SQL nativo como el resto de retenciones. `WebPushFlowTest` +1 (vigésimo primer registro → 429) y ampliación (la fila retirada desaparece con su historial; las vivas quedan; segundo paso en vacío) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
