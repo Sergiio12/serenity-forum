@@ -13,7 +13,6 @@ import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
@@ -24,7 +23,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',

@@ -53,13 +53,10 @@ import { AppIconComponent } from '../icon/icon.component';
       border-radius: 6px;
       letter-spacing: 0.03em;
       border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
-      /* bisel: luz arriba, sombra abajo, como una chapa esmaltada */
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
-      isolation: isolate;
+      text-shadow: none;
     }
 
-    .rank app-icon { flex: 0 0 auto; opacity: 0.95; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.18)); }
+    .rank app-icon { flex: 0 0 auto; }
 
     .rank-text {
       min-width: 0;
@@ -68,73 +65,21 @@ import { AppIconComponent } from '../icon/icon.component';
       white-space: nowrap;
     }
 
-    /* Light sweep that travels across the plate. */
-    .rank::after {
-      content: "";
-      position: absolute;
-      top: -4px;
-      bottom: -4px;
-      left: -70%;
-      width: 45%;
-      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-      transform: skewX(-20deg);
-      animation: rank-shine 4.6s ease-in-out infinite;
-      pointer-events: none;
-    }
-
+    /* Solid surfaces keep the label readable in both themes and stay quiet
+       while people read. Team and administration remain distinct by name. */
     .rank--team {
-      background: linear-gradient(135deg, var(--rank-team-from), var(--rank-team-to));
+      background: var(--rank-team-from);
       color: var(--rank-team-text);
-      border-color: rgba(46, 168, 134, 0.55);
-      box-shadow: 0 0 10px rgba(46, 168, 134, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      border-color: transparent;
       text-transform: uppercase;
     }
-
-    .rank--team::after {
-      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-      animation-duration: 3s;
-    }
-
-    .rank--admin {
-      background: linear-gradient(135deg, #f7d272, #f2c14e 45%, #d69e2e);
-      color: #2b1f02;
-      border-color: rgba(242, 193, 78, 0.7);
-      box-shadow: 0 0 12px rgba(242, 193, 78, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-
-    .rank--admin::after {
-      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.65), transparent);
-      animation-duration: 2.3s;
-    }
-
-    .rank--new { background: linear-gradient(135deg, rgba(148, 163, 184, 0.26), rgba(148, 163, 184, 0.1)); color: var(--rank-new); }
-    .rank--active { background: linear-gradient(135deg, rgba(75, 163, 227, 0.28), rgba(75, 163, 227, 0.1)); color: var(--rank-active); }
-    .rank--known { background: linear-gradient(135deg, rgba(46, 168, 134, 0.28), rgba(46, 168, 134, 0.1)); color: var(--rank-known); }
-    .rank--veteran { background: linear-gradient(135deg, rgba(224, 169, 93, 0.3), rgba(224, 169, 93, 0.1)); color: var(--rank-veteran); }
-    .rank--expert { background: linear-gradient(135deg, rgba(196, 120, 220, 0.3), rgba(196, 120, 220, 0.1)); color: var(--rank-expert); }
-    .rank--legend {
-      background: linear-gradient(135deg, rgba(224, 90, 90, 0.34), rgba(224, 90, 90, 0.12));
-      color: var(--rank-legend);
-      animation: rank-glow 3.4s ease-in-out infinite;
-    }
-
-    .rank--legend::after { animation-duration: 3.4s; }
-
-    @keyframes rank-shine {
-      0%, 55% { left: -70%; }
-      85%, 100% { left: 130%; }
-    }
-
-    @keyframes rank-glow {
-      0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 rgba(224, 90, 90, 0); }
-      50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 10px rgba(224, 90, 90, 0.4); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .rank::after { animation: none; display: none; }
-      .rank--legend { animation: none; }
-    }
+    .rank--admin { background: #f2c14e; color: #2b1f02; }
+    .rank--new { background: rgba(148, 163, 184, 0.12); color: var(--rank-new); }
+    .rank--active { background: rgba(75, 163, 227, 0.12); color: var(--rank-active); }
+    .rank--known { background: rgba(46, 168, 134, 0.12); color: var(--rank-known); }
+    .rank--veteran { background: rgba(224, 169, 93, 0.12); color: var(--rank-veteran); }
+    .rank--expert { background: rgba(196, 120, 220, 0.12); color: var(--rank-expert); }
+    .rank--legend { background: rgba(224, 90, 90, 0.12); color: var(--rank-legend); }
 
     /* Compact mode (narrow screens only): a team member shows just the team
        plate; the ladder title still reads on the profile. */

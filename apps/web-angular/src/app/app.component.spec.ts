@@ -13,6 +13,7 @@ import { SeoService } from './core/seo.service';
 import { NotificationStore } from './core/notification-store';
 import { NotificationStreamService } from './core/notification-stream.service';
 import { FeedbackService } from './core/feedback.service';
+import { hasIcon } from './shared/icon/icon.component';
 
 const PUBLIC_CONFIG = {
   accessMode: 'PUBLIC' as const,
@@ -159,6 +160,14 @@ describe('AppComponent — cascarón del foro', () => {
     expect(moderation.querySelector('.mail-badge')!.textContent).toBe('4');
     expect(moderation.querySelector('.mail-badge')!.getAttribute('aria-label')).toBe('4 pendientes de revisar');
     expect(el.querySelector('.main-nav a[href="/admin"] .mail-badge')).toBeNull();
+  });
+
+  it('cada destino de navegación tiene un icono reconocido y un rótulo', () => {
+    const component = boot();
+    for (const link of component.navLinks) {
+      expect(link.label).toBeTruthy();
+      expect(hasIcon(link.icon)).toBe(true);
+    }
   });
 
   it('Escape cierra todos los desplegables abiertos de la cabecera', () => {

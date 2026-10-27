@@ -1,34 +1,37 @@
+<section class="notice-banner" [attr.aria-label]="'Bienvenida' | t">
+  <div class="notice-copy">
+    <h1 class="notice-title">{{ 'Un espacio tranquilo para hablar, escuchar y' | t }} <em class="display-em">{{ 'mejorar' | t }}</em>.</h1>
+    <p class="notice-description">{{ 'Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.' | t }}</p>
+    <div class="notice-actions">
+      @if (auth.isAuthenticated()) {
+        <a class="btn btn-brand" routerLink="/c/desahogo/nuevo">
+          <app-icon name="edit" [size]="15" /> {{ 'Crear hilo' | t }}
+        </a>
+      } @else {
+        <a class="btn btn-brand" routerLink="/register">
+          {{ 'Únete a Serenity' | t }} <app-icon name="chevron-right" [size]="16" />
+        </a>
+      }
+      <a class="btn btn-ghost" routerLink="/novedades">{{ 'Qué hay de nuevo' | t }}</a>
+      @if (anyUnread()) {
+        <button class="btn btn-ghost" type="button" (click)="markAllRead()"
+                [appBusy]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
+          <app-icon name="check" [size]="14" /> {{ 'Marcar leído' | t }}
+        </button>
+      }
+    </div>
+  </div>
+  <div class="notice-art" aria-hidden="true"></div>
+</section>
+
+<div class="forum-heading">
+  <h2>{{ 'Foros' | t }}</h2>
+  <p>{{ 'Encuentra el espacio que necesitas.' | t }}</p>
+</div>
+
 <div class="forum-shell">
   <!-- Central column -->
   <div class="forum-main">
-    <section class="notice-banner" [attr.aria-label]="'Bienvenida' | t">
-      <app-illustration class="notice-art" name="sprig" />
-      <div class="notice-copy">
-        <h1 class="notice-title">{{ 'Un espacio tranquilo para hablar, escuchar y' | t }} <em class="display-em">{{ 'mejorar' | t }}</em>.</h1>
-        <span>{{ 'Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.' | t }}</span>
-      </div>
-      <div class="notice-actions">
-        @if (auth.isAuthenticated()) {
-          <a class="btn btn-brand" routerLink="/c/desahogo/nuevo">
-            <app-icon name="edit" [size]="14" /> {{ 'Crear hilo' | t }}
-          </a>
-        } @else {
-          <a class="btn btn-brand" routerLink="/register">
-            <app-icon name="smile-plus" [size]="14" /> {{ 'Únete a Serenity' | t }}
-          </a>
-        }
-        <a class="btn btn-ghost" routerLink="/novedades">
-          <app-icon name="rss" [size]="14" /> {{ 'Qué hay de nuevo' | t }}
-        </a>
-        @if (anyUnread()) {
-          <button class="btn btn-ghost" type="button" (click)="markAllRead()"
-                  [appBusy]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
-            <app-icon name="check" [size]="14" /> {{ 'Marcar leído' | t }}
-          </button>
-        }
-      </div>
-    </section>
-
     @if (loading()) {
       <div class="loading" role="status" [attr.aria-label]="'Cargando el foro' | t">
         <div class="skeleton-block" aria-hidden="true"></div>
@@ -48,6 +51,7 @@
         <section class="card group-card">
           <header class="group-header" role="button" tabindex="0"
                   (click)="toggleGroup(group.slug)" (keydown.enter)="toggleGroup(group.slug)"
+                  (keydown.space)="toggleGroup(group.slug); $event.preventDefault()"
                   [attr.aria-expanded]="!collapsed()[group.slug]">
             <h2>{{ group.name }}</h2>
             <app-icon class="chevron" name="chevron-down" [size]="15" [class.folded]="collapsed()[group.slug]" />

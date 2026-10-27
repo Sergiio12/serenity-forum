@@ -15,6 +15,12 @@ apps/web-angular/out-tsc/
 apps/api-java/data/
 data/
 
+# Datos de referencia de las habilidades de diseño (no son datos de ejecución).
+!.agents/skills/ui-ux-pro-max/data/
+!.agents/skills/ui-ux-pro-max/data/**
+!.agents/skills/impeccable/scripts/data/
+!.agents/skills/impeccable/scripts/data/**
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Node
 # ─────────────────────────────────────────────────────────────────────────────

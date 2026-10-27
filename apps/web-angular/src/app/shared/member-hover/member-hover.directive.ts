@@ -28,8 +28,8 @@ export class MemberHoverDirective implements OnDestroy {
    * the full profile. The listener runs in the capture phase so it gets the
    * click before `routerLink` on the same anchor —which navigates no matter
    * what and would turn every tap on a name into a page change (U-78)— and
-   * stops it there. A keyboard "click" (Enter: `detail === 0`) also hands the
-   * focus to the card.
+   * stops it there. A pinned card takes focus whether opened by keyboard,
+   * mouse or touch, so the next Tab starts inside its dialog.
    */
   private readonly onClick = (event: MouseEvent): void => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -40,7 +40,7 @@ export class MemberHoverDirective implements OnDestroy {
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.memberCardService.togglePinned(this.member, this.element.nativeElement as HTMLElement, event.detail === 0);
+    this.memberCardService.togglePinned(this.member, this.element.nativeElement as HTMLElement, true);
   };
 
   constructor() {

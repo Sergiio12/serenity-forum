@@ -446,6 +446,7 @@
 .following-link {
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
   gap: 5px;
   margin-top: 8px;
   padding: 0;
@@ -493,9 +494,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--brand); /* era #7ec699 fijo: 1.98:1 en claro */
+  color: var(--brand);
   font-weight: 600;
 }
+
+/* La portada es oscura también cuando el resto del tema es claro. */
+.profile-cover .online-label { color: #8fdbac; }
 
 
 

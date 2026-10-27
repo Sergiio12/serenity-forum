@@ -43,14 +43,17 @@ describe('MemberHoverDirective', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('a plain click pins the card instead of leaving the page (U-78)', () => {
+  it('a plain click pins the card and moves focus into it (U-78)', async () => {
     const { fixture, service, http, navigate, link } = mount();
     link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
     fixture.detectChanges();
     expect(navigate).not.toHaveBeenCalled();
     expect(service.popup()?.pinned).toBe(true);
     expect(service.popup()?.username).toBe('nube_tinta');
-    expect(fixture.nativeElement.querySelector('.hover-layer')).not.toBeNull();
+    const layer = fixture.nativeElement.querySelector('.hover-layer') as HTMLElement;
+    expect(layer).not.toBeNull();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(layer);
     http.expectOne((r) => r.url.endsWith('/api/members/nube_tinta')).flush({}, { status: 500, statusText: 'x' });
 
     // A second click on the same name closes it again.

@@ -93,7 +93,7 @@ export class MemberHoverOutletComponent implements OnInit, OnDestroy {
     this.navigationSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.service.hideNow());
-    // A card pinned from the keyboard (Enter on a name) takes the focus, so the next Tab
+    // A pinned card takes the focus, so the next Tab
     // walks its buttons instead of the page behind; Escape hands it back (U-78). Keyed on
     // the rendered layer, so it also works when the card appears a tick after the request.
     effect(() => {

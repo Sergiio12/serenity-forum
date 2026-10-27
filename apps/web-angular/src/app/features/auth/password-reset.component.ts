@@ -10,7 +10,6 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { passwordProblem } from '../../core/password-policy';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Which half of the recovery this page serves: asking for the mail, or using its link. */
@@ -27,13 +26,11 @@ export type PasswordResetMode = 'request' | 'confirm';
 @Component({
   selector: 'app-password-reset',
   standalone: true,
-  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth.scss',
   template: `
     <div class="auth-shell">
-      <app-illustration class="auth-art left" name="sprig" />
-      <app-illustration class="auth-art right" name="sprig" />
       <div class="auth-brand">
         <div class="brand-row"><span class="brand-dot"></span><span class="brand-name">Serenity</span></div>
         <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>

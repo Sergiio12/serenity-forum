@@ -20,7 +20,6 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { boardIcon } from '../../core/board-icons';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
@@ -28,10 +27,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
- * Forum index with the XenForo structure: slim welcome notice, header panel
- * with search and view tabs, category blocks whose rows show icon, title,
- * message stats and the latest reply, plus a widget rail (talk promo, team
- * online, crisis resources, community stats, birthdays, tags and presence).
+ * Forum index: editorial welcome, category rows and a community widget rail.
  */
 @Component({
   selector: 'app-home',
@@ -45,7 +41,6 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
     AvatarComponent,
     RelativeTimePipe,
     MemberHoverDirective,
-    IllustrationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',

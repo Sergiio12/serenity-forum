@@ -281,6 +281,24 @@ describe('HomeComponent — portada del foro', () => {
     expect(el.querySelector('.board-row')).not.toBeNull();
   });
 
+  it('permite plegar y desplegar una categoría con la barra espaciadora', () => {
+    const component = setup();
+    const header = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.group-header')!;
+    const pressSpace = () => header.dispatchEvent(new KeyboardEvent('keydown', {
+      key: ' ', bubbles: true, cancelable: true,
+    }));
+
+    pressSpace();
+    fixture.detectChanges();
+    expect(component.collapsed()['apoyo']).toBe(true);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+
+    pressSpace();
+    fixture.detectChanges();
+    expect(component.collapsed()['apoyo']).toBe(false);
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('marcar leído global es una sola llamada y recarga el estado', () => {
     authed = true;
     groupsResponse = [

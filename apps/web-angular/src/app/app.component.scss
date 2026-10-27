@@ -1,3 +1,5 @@
+@use 'editorial-shell' as editorial;
+
 .site-header {
   background: var(--panel);
   /* Un hilo de luz verde bajo la cabecera: la línea de la marca. */
@@ -951,3 +953,5 @@
   .dropdown { animation: none; }
   .bell-badge { animation: none; }
 }
+
+@include editorial.shell;

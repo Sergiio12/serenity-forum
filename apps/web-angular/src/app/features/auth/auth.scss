@@ -1,45 +1,47 @@
 /* Full-portal auth experience shared by login and register: a branded
    full-height backdrop, centered logo and a single focused card. */
 
+/* A calm split composition shared by sign-in, registration and recovery. */
 .auth-shell {
-  position: relative;
-  min-height: calc(100vh - 60px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 2.5rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: stretch;
+  width: min(1040px, 100%);
+  min-height: min(680px, calc(100vh - 9rem));
+  margin: 0 auto;
   overflow: hidden;
-  background:
-    radial-gradient(420px 220px at 18% 12%, var(--accent-soft), transparent 70%),
-    radial-gradient(380px 200px at 85% 88%, var(--warm-soft), transparent 70%),
-    var(--panel-raised);
-  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 
-  /* Dos ramas al fondo, una por esquina, como el marco de una página. */
-  .auth-art {
-    position: absolute;
-    width: clamp(120px, 18vw, 220px);
-    height: auto;
-    aspect-ratio: 160 / 200;
-    color: var(--accent);
-    opacity: 0.16;
-    pointer-events: none;
+  &::before {
+    content: '';
+    grid-column: 1;
+    grid-row: 1 / 4;
+    min-height: 100%;
+    background: url('/assets/brand/serenity-editorial.webp') center / cover no-repeat;
+  }
 
-    &.left { left: clamp(-2rem, 2vw, 3rem); bottom: -1.5rem; transform: rotate(-12deg); }
-    &.right { right: clamp(-2rem, 2vw, 3rem); top: -1rem; transform: rotate(168deg); }
-
-    @media (max-width: 45em) { display: none; }
+  @media (max-width: 45em) {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 1.6rem 1.25rem;
+    &::before { display: none; }
   }
 }
 
 .auth-brand {
   display: flex;
+  grid-column: 2;
+  grid-row: 1;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  align-self: end;
   gap: 0.15rem;
+  margin: 2rem 2.3rem 0;
   color: var(--text);
+  @media (max-width: 45em) { grid-column: 1; grid-row: auto; margin: 0 0 1rem; }
 
   .brand-row {
     display: flex;
@@ -71,21 +73,24 @@
 }
 
 .auth-card {
-  width: min(440px, 100%);
-  padding: 1.6rem 1.7rem 1.5rem;
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  max-width: 520px;
+  padding: 1.5rem 2.3rem 1rem;
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-leaf-soft);
-  box-shadow: var(--shadow-lift);
-  animation: fade-up 0.3s var(--ease-out, ease-out);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  @media (max-width: 45em) { grid-column: 1; grid-row: auto; padding: 0; }
 
   form { margin-top: 0.6rem; }
 }
 
 .auth-title {
-  text-align: center;
-  margin: 0 0 0.8rem;
-  font-size: 1.25rem;
+  text-align: left;
+  margin: 0 0 1rem;
+  font-size: 1.8rem;
   font-weight: 600;
   color: var(--text-strong);
 }
@@ -158,11 +163,16 @@
 }
 
 .auth-crisis {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  padding: 0 2.3rem 2rem;
   color: var(--text-soft);
   font-size: 0.85rem;
-  text-align: center;
+  text-align: left;
   margin: 0;
-  max-width: 440px;
+  max-width: 520px;
+  @media (max-width: 45em) { grid-column: 1; grid-row: auto; padding: 1.25rem 0 0; }
 
   strong { color: var(--danger-text); }
 

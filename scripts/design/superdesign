@@ -1,0 +1,6 @@
+#!/bin/sh
+# Project-local entry point; the canvas still requires the user's own login.
+set -eu
+DO_NOT_TRACK=${DO_NOT_TRACK:-1}
+export DO_NOT_TRACK
+exec npx --yes @superdesign/cli@0.14.0 "$@"

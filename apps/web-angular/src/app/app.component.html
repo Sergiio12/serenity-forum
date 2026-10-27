@@ -42,13 +42,13 @@
     </form>
 
     <div class="header-actions">
-      <button class="icon-btn" type="button" (click)="toggleCalm()"
+      <button class="icon-btn calm-toggle" type="button" (click)="toggleCalm()"
               [class.on]="calm()" [attr.aria-pressed]="calm()"
               [attr.aria-label]="'Modo calma: menos color y movimiento' | t"
               [attr.title]="'Modo calma' | t">
         <app-icon name="leaf" [size]="17" />
       </button>
-      <button class="icon-btn" type="button" (click)="theme.toggle()"
+      <button class="icon-btn theme-toggle" type="button" (click)="theme.toggle()"
               [attr.aria-label]="theme.theme() === 'dark' ? ('Activar tema claro' | t) : ('Activar tema oscuro' | t)">
         @if (theme.theme() === 'dark') {
           <app-icon name="sun" [size]="17" />
@@ -197,13 +197,15 @@
   </div>
 
   <nav class="main-nav" id="main-nav" [class.open]="navOpen()" [attr.aria-label]="'Navegación principal' | t">
+    <p class="nav-caption">{{ 'Comunidad' | t }}</p>
     @for (link of visibleLinks(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
          [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
          [attr.aria-current]="rla.isActive ? 'page' : null"
-         [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
+         [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'" [class.section-active]="link.path === '/' && forumSection()"
          (click)="navOpen.set(false)">
-        {{ link.label | t }}
+        <app-icon [name]="link.icon" [size]="17" />
+        <span>{{ link.label | t }}</span>
         @if (link.path === '/moderacion' && notifications.moderationBadge()) {
           <span class="mail-badge" [attr.aria-label]="'{n} pendientes de revisar' | t: { n: notifications.moderationPending() }">{{ notifications.moderationBadge() }}</span>
         }
@@ -211,17 +213,26 @@
     }
     @if (auth.isAuthenticated()) {
       <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
-         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Vigilados' | t }}</a>
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="navOpen.set(false)"><app-icon name="eye" [size]="17" /> <span>{{ 'Vigilados' | t }}</span></a>
       <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
-         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Marcadores' | t }}</a>
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="navOpen.set(false)"><app-icon name="bookmark" [size]="17" /> <span>{{ 'Marcadores' | t }}</span></a>
       <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
          [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="navOpen.set(false)" class="mail-link">
-        {{ 'Mensajes' | t }}
+        <app-icon name="mail" [size]="17" /> <span>{{ 'Mensajes' | t }}</span>
         @if (notifications.conversationBadge() && !auth.isPaused()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
         }
       </a>
     }
+    <div class="nav-preferences">
+      <button type="button" (click)="toggleCalm()" [attr.aria-pressed]="calm()">
+        <app-icon name="leaf" [size]="17" /> {{ 'Modo calma' | t }}
+      </button>
+      <button type="button" (click)="theme.toggle()">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="17" />
+        {{ theme.theme() === 'dark' ? ('Activar tema claro' | t) : ('Activar tema oscuro' | t) }}
+      </button>
+    </div>
   </nav>
 
   @if (searchOpen()) {

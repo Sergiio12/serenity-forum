@@ -253,27 +253,27 @@ export class AppComponent implements OnDestroy {
 
   /** Labels are Spanish keys (`tk`); the template translates them with the `t` pipe. */
   readonly navLinks = [
-    { path: '/', label: tk('Foros'), exact: true },
-    { path: '/novedades', label: tk('Novedades'), exact: false },
-    { path: '/calendario', label: tk('Calendario'), exact: false, optional: true },
-    { path: '/miembros', label: tk('Miembros'), exact: false },
-    { path: '/conectados', label: tk('Conectados'), exact: false, optional: true },
-    { path: '/etiquetas', label: tk('Etiquetas'), exact: false, optional: true },
-    { path: '/clasificacion', label: tk('Clasificación'), exact: false, optional: true },
-    { path: '/trofeos', label: tk('Trofeos'), exact: false, optional: true },
-    { path: '/ayuda', label: tk('Ayuda'), exact: false, optional: true },
-    { path: '/moderacion', label: tk('Moderación'), exact: false, staffOnly: true },
-    { path: '/admin', label: 'Admin', exact: false, staffOnly: false },
+    { path: '/', icon: 'list', label: tk('Foros'), exact: true },
+    { path: '/novedades', icon: 'rss', label: tk('Novedades'), exact: false },
+    { path: '/calendario', icon: 'calendar', label: tk('Calendario'), exact: false, optional: true },
+    { path: '/miembros', icon: 'users', label: tk('Miembros'), exact: false },
+    { path: '/conectados', icon: 'user', label: tk('Conectados'), exact: false, optional: true },
+    { path: '/etiquetas', icon: 'tag', label: tk('Etiquetas'), exact: false, optional: true },
+    { path: '/clasificacion', icon: 'chart', label: tk('Clasificación'), exact: false, optional: true },
+    { path: '/trofeos', icon: 'trophy', label: tk('Trofeos'), exact: false, optional: true },
+    { path: '/ayuda', icon: 'book', label: tk('Ayuda'), exact: false, optional: true },
+    { path: '/moderacion', icon: 'shield', label: tk('Moderación'), exact: false, staffOnly: true },
+    { path: '/admin', icon: 'gear', label: 'Admin', exact: false, staffOnly: false },
   ];
   readonly i18n = inject(I18nService);
   readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
 
-  visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {
+  visibleLinks(): { path: string; icon: string; label: string; exact: boolean; optional?: boolean }[] {
     return this.navLinks
       .filter((link) => link.staffOnly === undefined
         || (link.staffOnly ? this.auth.canModerate() : this.auth.isAdmin()))
-      .map(({ path, label, exact, optional }) => ({ path, label, exact, optional }));
+      .map(({ path, icon, label, exact, optional }) => ({ path, icon, label, exact, optional }));
   }
 
   private readonly navSubscription: Subscription;
@@ -382,6 +382,9 @@ export class AppComponent implements OnDestroy {
    * navigation, not only when the configuration or the session change.
    */
   private readonly currentPath = signal('');
+
+  /** Category and thread pages remain part of the forum section. */
+  readonly forumSection = computed(() => /^\/(?:c|t)\//.test(this.currentPath()));
 
   /**
    * Whether the routed content may mount at all right now. While the board is

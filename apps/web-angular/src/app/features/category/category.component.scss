@@ -1,3 +1,5 @@
+.card-header + .thread-row { border-top: 0; }
+
 .thread-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
@@ -23,20 +25,20 @@
     .thread-last { grid-column: 4; grid-row: 1; }
   }
 
-  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
+  &:hover { background: var(--panel-raised); }
 
   /* Fijado: tinte cálido y barra lateral, como el chincheta de XF. */
   &.pinned {
     background: var(--warn-soft);
-    box-shadow: inset 3px 0 0 var(--warn);
+    box-shadow: none;
   }
 
-  &.pinned:hover { background: linear-gradient(90deg, var(--warn-soft), transparent 55%), var(--warn-soft); }
+  &.pinned:hover { background: var(--warn-soft); }
 
   /* Moderación en línea: fila marcada por el equipo. */
   &.picked, &.picked:hover {
     background: var(--accent-soft);
-    box-shadow: inset 3px 0 0 var(--accent);
+    box-shadow: none;
   }
 }
 
@@ -103,22 +105,20 @@
     display: grid;
     justify-items: center;
     text-align: center;
-    min-width: 4.5rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: var(--radius-sm);
-    background: var(--panel-raised);
-    border: 1px solid var(--line);
+    min-width: 0;
+    padding: 0.2rem 0.3rem;
+    background: transparent;
+    border: 0;
 
     strong {
-      font-family: var(--font-display);
-      font-variation-settings: "opsz" 36;
-      font-weight: 600;
+      font-family: var(--font-text);
+      font-weight: 650;
       font-variant-numeric: tabular-nums;
-      font-size: 1.1rem;
+      font-size: 0.95rem;
       line-height: 1.1;
     }
 
-    span { font-size: 0.66rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+    span { font-size: 0.7rem; color: var(--text-faint); }
   }
 
   /* Móvil: una línea de texto («2 respuestas · 0 vistas») en vez de dos
