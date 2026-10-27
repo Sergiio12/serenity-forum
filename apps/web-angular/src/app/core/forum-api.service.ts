@@ -582,12 +582,16 @@ export class ForumApi {
     return this.http.post<Post>(`/api/posts/${postId}/edit-history/${revisionId}/restore`, {});
   }
 
-  followers(username: string): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/followers`);
+  /** Who follows a member, newest first, one page at a time (S-104). */
+  followers(username: string, page = 0, size = 20): Observable<Page<MemberCard>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<MemberCard>>(`/api/members/${encodeURIComponent(username)}/followers`, { params });
   }
 
-  following(username: string): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/following`);
+  /** Whom a member follows, newest first, one page at a time. */
+  following(username: string, page = 0, size = 20): Observable<Page<MemberCard>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<MemberCard>>(`/api/members/${encodeURIComponent(username)}/following`, { params });
   }
 
   updateProfile(bio: string | null, location: string | null, signature: string | null,

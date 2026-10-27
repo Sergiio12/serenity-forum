@@ -572,7 +572,7 @@
         <app-icon name="users" [size]="15" />
         {{ socialDialog() === 'followers' ? ('Seguidores de {name}' | t: { name: p.member.username }) : ('{name} sigue a' | t: { name: p.member.username }) }}
       </h3>
-      @if (socialLoading()) {
+      @if (socialLoading() && socialMembers().length === 0) {
         <div class="loading">{{ 'Cargando…' | t }}</div>
       } @else if (socialFailed()) {
         <p class="muted empty-hint">
@@ -591,7 +591,7 @@
           }
         </p>
       }
-      <ul class="social-list">
+      <ul class="social-list" [class.is-refreshing]="socialLoading() && socialMembers().length > 0">
         @for (member of socialMembers(); track member.username) {
           <li>
             <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
@@ -603,6 +603,12 @@
           </li>
         }
       </ul>
+      @if (socialHasMore() && !socialFailed()) {
+        <button class="btn btn-ghost btn-sm social-more" type="button" [appBusy]="socialLoading()"
+                (click)="loadMoreSocial()">
+          {{ 'Mostrar más ({shown} de {total})' | t: { shown: socialMembers().length, total: socialTotal() } }}
+        </button>
+      }
     </div>
     </div>
   }

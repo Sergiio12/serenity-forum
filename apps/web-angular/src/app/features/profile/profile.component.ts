@@ -393,6 +393,11 @@ export class ProfileComponent implements OnInit {
   readonly socialMembers = signal<MemberCard[]>([]);
   readonly socialLoading = signal(false);
   readonly socialFailed = signal(false);
+  /** Pages of the social list already shown and how many members there are in all (S-104). */
+  readonly socialPage = signal(0);
+  readonly socialTotal = signal(0);
+  readonly socialHasMore = computed(() => this.socialMembers().length < this.socialTotal());
+  private static readonly SOCIAL_PAGE_SIZE = 40;
 
   // ---- Ignorar miembro (solo afecta a quien ignora) ----
 
@@ -496,12 +501,33 @@ export class ProfileComponent implements OnInit {
     // enseña mientras carga (datos rancios) y un fallo no se disfraza de
     // «todavía nadie».
     this.socialMembers.set([]);
+    this.socialPage.set(0);
+    this.socialTotal.set(0);
     this.socialFailed.set(false);
+    this.fetchSocialPage(kind, username, 0);
+  }
+
+  /** The next page of the open social list, appended to what is already shown. */
+  loadMoreSocial(): void {
+    const kind = this.socialDialog();
+    const username = this.profile()?.member.username;
+    if (!kind || !username || this.socialLoading() || !this.socialHasMore()) {
+      return;
+    }
+    this.fetchSocialPage(kind, username, this.socialPage() + 1);
+  }
+
+  private fetchSocialPage(kind: 'followers' | 'following', username: string, page: number): void {
     this.socialLoading.set(true);
-    const request = kind === 'followers' ? this.api.followers(username) : this.api.following(username);
+    const size = ProfileComponent.SOCIAL_PAGE_SIZE;
+    const request = kind === 'followers'
+      ? this.api.followers(username, page, size)
+      : this.api.following(username, page, size);
     request.subscribe({
-      next: (list) => {
-        this.socialMembers.set(list);
+      next: (result) => {
+        this.socialMembers.update((shown) => (page === 0 ? result.items : [...shown, ...result.items]));
+        this.socialPage.set(page);
+        this.socialTotal.set(result.totalElements);
         this.socialLoading.set(false);
       },
       error: () => {
@@ -775,8 +801,9 @@ export class ProfileComponent implements OnInit {
         this.toast.error(problemMessage(error, this.i18n.t('No pudimos cargar el perfil.')));
       },
     });
-    this.api.followers(username).subscribe({
-      next: (list) => this.followersPreview.set(list.slice(0, 9)),
+    // Nine avatars are all the preview shows, so nine are all it asks for (S-104).
+    this.api.followers(username, 0, 9).subscribe({
+      next: (result) => this.followersPreview.set(result.items.slice(0, 9)),
       error: () => this.followersPreview.set([]),
     });
   }

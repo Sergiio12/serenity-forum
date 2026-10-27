@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.194.0] — 2026-10-26
+
+### Seguridad
+
+- **Las listas de seguidores y seguidos se paginan** (S-104, MEDIO, B-138): `GET /members/{u}/followers`
+  y `/following` devuelven páginas (`size` ≤ 100, 20 por defecto) en vez de la lista entera; eran las
+  únicas lecturas públicas sin tope. **Cambio de forma de respuesta** (lista → `{items, page, size,
+  totalElements, totalPages}`); la aplicación web se actualiza en la misma versión.
+- Centésima séptima pasada: exportación «Mis datos», ajustes y presencia revisados sin más hallazgos.
+
+### Interfaz
+
+- Diálogo de seguidores/seguidos del perfil: carga de 40 en 40 con «Mostrar más»; la vista previa
+  pide solo los nueve avatares que enseña (U-85).
+
 ## [2.193.0] — 2026-10-26
 
 ### Seguridad

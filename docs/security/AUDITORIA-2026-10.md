@@ -1782,6 +1782,25 @@ exportación con reautenticación. Automoderación: patrones literales (nunca re
 | S-102 | BAJO | **Un modo de acceso desconocido se guardaba como PUBLIC.** `update` reducía cualquier valor distinto de `PRIVATE` (p. ej. `private` o un error de un cliente) a `PUBLIC`, mientras el rastro de auditoría anotaba el valor pedido: una consola que quisiera cerrar el foro podía dejarlo abierto sin un error visible. | corregido: `@Pattern(PUBLIC|PRIVATE)` en la petición; `SiteConfigFlowTest` comprueba el 400 |
 | S-103 | BAJO | **Acuñar una invitación no pedía reautenticación.** Cambiar el modo de acceso la exige (ADR 0044) pero crear un código —que en modo privado abre la misma puerta a una persona— no: una sesión de administración antigua en un equipo compartido podía fabricar entradas. | corregido: `@StepUp` en `POST /admin/invites` (lista y revocación sin cambio). `AccessFlowTest` comprueba el 403 `step-up-required` con un token viejo; la SPA ya repite la llamada tras el diálogo |
 
+## Centésima séptima pasada (2026-10-26, v2.194.0): exportación, grafo social, ajustes y presencia
+
+Revisión de `export/*` (qué sale en «Mis datos» tras S-98/S-99), `user/{FollowService,SettingsService}`
+y `presence/*`.
+
+**Revisado sin hallazgo**: la exportación sigue sin direcciones, suscripciones push, notas del
+equipo ni señales; cada sección con tope de 5000 y marca de truncado; 3 por día, reautenticación,
+`no-store` y aviso al titular; el diario sale completo (ahora sin versiones, S-98). Seguir: no a
+uno mismo, 409 si ya se sigue (y restricción única `uq_follows_pair` detrás), rechazo genérico si
+la otra persona ignora (S-88), presupuesto social, campana `notifyOnce`; ignorar rompe el seguimiento
+existente. Ajustes: políticas, estilo de portada e idioma por `@Pattern`, pausa de 0 a 30 días;
+el que ignora cierra mensajes y muro digan lo que digan las políticas. Presencia: ventana de 15 min,
+300 filas como máximo, visibilidad por ajuste, sección pasada por el filtro de palabras (S-83) y
+actualizada sin abrir revisión, `limit` acotado como una página.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-104 | MEDIO | **Las listas de seguidores y seguidos se servían enteras.** `GET /members/{u}/followers` y `/following` eran las únicas lecturas públicas sin paginar: un miembro con muchos seguidores convertía cada visita a su perfil (que pedía la lista completa para enseñar nueve avatares) y cada petición anónima en una lectura de toda su tabla con las tarjetas y los ajustes de todos. La regla de la casa es que toda lectura pública pasa por `Pagination.limited`. | corregido: las dos rutas devuelven páginas (`size` ≤ 100, 20 por defecto, lo más reciente primero, consulta de recuento aparte); la exportación usa el mismo tope de sección; la vista previa pide nueve y el diálogo del perfil carga de 40 en 40 con «Mostrar más». `MemberDirectoryFlowTest` cubre orden, páginas y el recorte de `size`; `ListingQueryBudgetTest` admite la consulta de recuento |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

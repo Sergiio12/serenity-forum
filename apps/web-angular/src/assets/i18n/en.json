@@ -2282,5 +2282,6 @@
   "Se borrarán todos tus registros y notas, también su historial. Nadie más los ve ni los verá; esta acción no se puede deshacer.": "All your check-ins and notes will be deleted, history included. Nobody else sees them or ever will; this cannot be undone.",
   "Borrar el diario": "Delete the journal",
   "Diario de ánimo borrado.": "Mood journal deleted.",
-  "Crear uno puede pedirte la contraseña de nuevo: abre una puerta al foro.": "Creating one may ask for your password again: it opens a door into the board."
+  "Crear uno puede pedirte la contraseña de nuevo: abre una puerta al foro.": "Creating one may ask for your password again: it opens a door into the board.",
+  "Mostrar más ({shown} de {total})": "Show more ({shown} of {total})"
 }

@@ -4,16 +4,20 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.ignore.UserIgnoreRepository;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.security.PostingRateGuard;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * XenForo style follower graph: members follow each other to keep their
@@ -107,23 +111,25 @@ public class FollowService {
     }
 
     /**
-     * Members that follow the given member.
+     * Members that follow the given member, newest first, one page at a time:
+     * the lists are public, so a popular member must not turn into a free
+     * full-table read for whoever asks (S-104).
      */
     @Transactional(readOnly = true)
-    public List<MemberCardDto> followers(String username) {
+    public PageResponse<MemberCardDto> followers(String username, int page, int size) {
         ForumUser user = requireUser(username);
-        return toCards(followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(UserFollow::getFollower).toList());
+        Page<UserFollow> rows = followRepository.pageFollowers(user.getId(), Pagination.limited(page, size));
+        return toCards(rows, UserFollow::getFollower);
     }
 
     /**
-     * Members that the given member follows.
+     * Members that the given member follows, newest first, one page at a time.
      */
     @Transactional(readOnly = true)
-    public List<MemberCardDto> following(String username) {
+    public PageResponse<MemberCardDto> following(String username, int page, int size) {
         ForumUser user = requireUser(username);
-        return toCards(followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(UserFollow::getFollowed).toList());
+        Page<UserFollow> rows = followRepository.pageFollowing(user.getId(), Pagination.limited(page, size));
+        return toCards(rows, UserFollow::getFollowed);
     }
 
     /**
@@ -161,9 +167,11 @@ public class FollowService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    /** The cards of a listing in order, their settings read once for all of them. */
-    private List<MemberCardDto> toCards(List<ForumUser> members) {
+    /** The cards of a page in order, their settings read once for all of them. */
+    private PageResponse<MemberCardDto> toCards(Page<UserFollow> rows, Function<UserFollow, ForumUser> side) {
+        List<ForumUser> members = rows.getContent().stream().map(side).toList();
         Map<Long, MemberCardDto> cards = userMapper.toCards(members);
-        return members.stream().map(member -> cards.get(member.getId())).toList();
+        return new PageResponse<>(members.stream().map(member -> cards.get(member.getId())).toList(),
+                rows.getNumber(), rows.getSize(), rows.getTotalElements(), rows.getTotalPages());
     }
 }

@@ -110,11 +110,15 @@ describe('ProfileComponent', () => {
 
   afterEach(() => http.verify());
 
+  const pageOf = (cards: MemberCard[], totalElements = cards.length) =>
+    ({ items: cards, page: 0, size: cards.length || 9, totalElements, totalPages: totalElements ? 1 : 0 });
+  const followersRequest = () => http.expectOne((r) => r.url === '/api/members/nube_tinta/followers');
+
   const create = (payload: MemberProfile = profile()): ProfileComponent => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(payload);
-    http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe'), card('admin', { role: 'ADMIN', staff: true })]);
+    followersRequest().flush(pageOf([card('apuntes_y_cafe'), card('admin', { role: 'ADMIN', staff: true })]));
     fixture.detectChanges();
     // The wall is a child of the profile: it asks for its posts once the member is on screen.
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10').flush({
@@ -157,7 +161,7 @@ describe('ProfileComponent', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
@@ -172,14 +176,14 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     expect(component.failed()).toBe(false);
     http.expectOne('/api/members/nube_tinta').flush('caído', { status: 503, statusText: 'Service Unavailable' });
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
   });
 
   it('shows the not-found state when the member does not exist', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush('no existe', { status: 404, statusText: 'Not Found' });
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
@@ -193,7 +197,9 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     const many = Array.from({ length: 12 }, (_, i) => card('miembro_' + i));
     http.expectOne('/api/members/nube_tinta').flush(profile());
-    http.expectOne('/api/members/nube_tinta/followers').flush(many);
+    const preview = followersRequest();
+    expect(preview.request.params.get('size')).toBe('9'); // asks for nine, not for everybody (S-104)
+    preview.flush(pageOf(many.slice(0, 9), 12));
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
@@ -286,7 +292,7 @@ describe('ProfileComponent', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(profile({ warningPoints: 0 }));
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
@@ -519,7 +525,7 @@ describe('ProfileComponent', () => {
     request.flush({});
     http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
     http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { banned: true }) }));
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     expect(component.banDialogOpen()).toBe(false);
   });
 
@@ -538,14 +544,14 @@ describe('ProfileComponent', () => {
     mute.flush({});
     http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
     http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { mutedUntil: '2030-01-01T00:00:00Z' }) }));
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     expect(successes).toEqual(['nube_tinta silenciado: 1 h.']);
 
     await component.unmute();
     http.expectOne('/api/moderation/users/nube_tinta/unmute').flush({});
     http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
     http.expectOne('/api/members/nube_tinta').flush(profile());
-    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    followersRequest().flush(pageOf([]));
     expect(successes).toEqual(['nube_tinta silenciado: 1 h.', 'Silencio levantado.']);
   });
 
@@ -579,6 +585,25 @@ describe('ProfileComponent', () => {
     expect(wall().posts().map((entry) => entry.id)).toEqual([9]);
   });
 
+  it('the social dialog walks the list page by page and appends (S-104)', () => {
+    const component = create();
+    component.openSocial('followers');
+    const first = followersRequest();
+    expect(first.request.params.get('page')).toBe('0');
+    expect(first.request.params.get('size')).toBe('40');
+    first.flush({ items: [card('una'), card('dos')], page: 0, size: 2, totalElements: 3, totalPages: 2 });
+    expect(component.socialHasMore()).toBe(true);
+    expect(component.socialMembers().length).toBe(2);
+
+    component.loadMoreSocial();
+    const second = followersRequest();
+    expect(second.request.params.get('page')).toBe('1');
+    second.flush({ items: [card('tres')], page: 1, size: 2, totalElements: 3, totalPages: 2 });
+    expect(component.socialMembers().map((m) => m.username)).toEqual(['una', 'dos', 'tres']);
+    expect(component.socialHasMore()).toBe(false);
+    component.loadMoreSocial(); // nothing left: no request
+  });
+
   it('the social dialog drops stale entries and shows retry on failure', () => {
     const component = create();
     component.socialMembers.set([card('rancio')]); // contenido de un diálogo anterior
@@ -587,13 +612,12 @@ describe('ProfileComponent', () => {
     expect(component.socialMembers()).toEqual([]); // nada rancio mientras carga
     expect(component.socialLoading()).toBe(true);
 
-    http.expectOne('/api/members/nube_tinta/followers')
-      .flush('boom', { status: 500, statusText: 'Server Error' });
+    followersRequest().flush('boom', { status: 500, statusText: 'Server Error' });
     expect(component.socialLoading()).toBe(false);
     expect(component.socialFailed()).toBe(true);
 
     component.loadSocialList('followers', 'nube_tinta'); // Reintentar
-    http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe')]);
+    followersRequest().flush(pageOf([card('apuntes_y_cafe')]));
     expect(component.socialFailed()).toBe(false);
     expect(component.socialMembers().map((member) => member.username)).toEqual(['apuntes_y_cafe']);
   });

@@ -26,10 +26,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * The {@link MemberExportDto.Activity} part of the export: what the member
- * follows, ignores, voted, reacted to, appealed or reported, plus the
- * technical rows the server keeps about the account (push subscriptions and
- * recent sign-in addresses). Same cap and same truncation flag as the rest
- * of the document; the member's own words stay in {@link MemberExportService}.
+ * watches, ignores, voted, reacted to, thanked, appealed or reported, and the
+ * trophies earned. Nothing technical the server keeps about the account
+ * (addresses, push subscriptions, staff notes, safety signals) belongs here
+ * (S-57). Same cap and same truncation flag as the rest of the document; the
+ * member's own words stay in {@link MemberExportService}.
  */
 @Component
 public class MemberActivityExporter {
