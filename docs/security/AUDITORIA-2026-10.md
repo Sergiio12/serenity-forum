@@ -1889,6 +1889,25 @@ texto plano y cambios de modo de acceso en el registro de seguridad.
 |---|---|---|---|
 | S-110 | MEDIO | **Abrir conversaciones nuevas compartía presupuesto con responderlas.** `POST /conversations` solo pasaba por los 120 mensajes por hora; una cuenta recién creada podía iniciar 120 conversaciones por hora con hasta cinco destinatarios cada una: hasta 600 campanas —y móviles— por hora de miembros que nunca eligieron hablar con ella, en un foro donde quien las recibe puede estar en un mal momento. La política de mensajes y el «ignorar» solo actúan después del primer aviso. | corregido: `PostingRateGuard.checkConversation` (10 conversaciones nuevas por cuenta y hora, además del presupuesto de mensajes; `429` con `Retry-After`); las respuestas a conversaciones ya abiertas no cambian. `ConversationBudgetFlowTest` (10 pasan, la 11.ª no, la respuesta sigue) |
 
+## Centésima decimotercera pasada (2026-10-27, v2.200.0): señales de apoyo, exportación, diario de ánimo e ignorados
+
+Revisión de `safety/*` (criba léxica, cola, revisión, léxico administrable, retención), `export/*`
+tras los códigos nuevos S-108…S-110, `mood/*` segunda vuelta e `ignore/*`.
+
+**Revisado sin hallazgo**: la cola y la revisión exigen el permiso `SAFETY` y el léxico `AUTOMOD`;
+el equipo queda exento de la criba; una señal HIGH avisa al equipo una sola vez mientras otra del
+mismo miembro espera; el registro de seguridad guarda el hecho sin los términos; historial por
+miembro acotado a 20; la denuncia «me preocupa esta persona» abre señal HIGH con la nota del
+denunciante truncada a 400; aperturas de hilo, respuestas, ediciones de mensajes y muro cribados.
+Exportación: los códigos nuevos son acciones del equipo y no entran en el archivo; secciones con tope
+y marca de truncado. Diario: 1–5, nota de 500, una entrada por día, borrado propio (S-99), nunca
+auditado (S-98).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-111 | MEDIO | **Editar una publicación del muro esquivaba el léxico de apoyo.** `PUT /profile-posts/{ref}` pasaba el texto nuevo por el filtro de palabras pero no por la criba de señales, a diferencia de la edición de un mensaje de hilo (`PostService`). Una publicación tranquila convertida después en una petición de ayuda no abría señal ni ofrecía al autor la tarjeta de recursos: justo la vía que usa quien escribe algo y lo reescribe al rato. | corregido: `screenWallPost` en la edición; la tarjeta solo se ofrece cuando edita el autor (nunca a un editor del equipo); una señal abierta del mismo texto no se duplica. `SafetySignalFlowTest` (edición tranquila → petición de ayuda abre señal y ofrece apoyo) |
+| S-112 | BAJO | **La lista de ignorados no tenía techo.** Se lee entera en cada página que pinta el miembro (`ignoredIdsOf`) y viaja en la exportación; el gesto no tenía presupuesto ni límite, y era la última colección por miembro sin tope tras S-107 (etiquetas) y las claves de acceso. | corregido: `IgnoreService.MAX_IGNORED_MEMBERS = 500`, `400` con mensaje; dejar de ignorar libera sitio. `IgnoreFlowTest` (+1) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

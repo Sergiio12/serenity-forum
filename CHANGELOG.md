@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.200.0] — 2026-10-27
+
+### Seguridad
+
+- **Editar una publicación del muro pasa por el léxico de apoyo** (S-111, MEDIO, B-145): una
+  publicación reescrita como petición de ayuda abre su señal y ofrece al autor la tarjeta de
+  recursos, igual que al publicarla o que al editar un mensaje de hilo.
+- **Techo de 500 miembros ignorados por cuenta** (S-112, BAJO, B-146); dejar de ignorar libera sitio.
+- Centésima decimotercera pasada: señales de apoyo, exportación y diario de ánimo revisados sin más
+  hallazgos.
+
 ## [2.199.0] — 2026-10-27
 
 ### Seguridad

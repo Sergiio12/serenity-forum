@@ -217,6 +217,23 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
         }
         assertThat(kinds).contains("PROFILE_POST", "PROFILE_COMMENT");
 
+        // An edit is read as the publication was (S-111): a calm post turned
+        // into a cry for help raises its signal and offers the card.
+        JsonNode calmPost = jsonOf(postAs("/api/members/" + owner + "/wall", visitorToken, """
+                {"body":"Hoy ha sido un día tranquilo, gracias por preguntar."}
+                """).andExpect(status().isCreated()));
+        assertThat(calmPost.path("supportOffered").asBoolean()).isFalse();
+        long calmPostId = calmPost.path("id").asLong();
+        JsonNode edited = jsonOf(putAs("/api/profile-posts/" + calmPostId, visitorToken, """
+                {"body":"Lo borro todo: no quiero seguir viviendo así."}
+                """).andExpect(status().isOk()));
+        assertThat(edited.path("supportOffered").asBoolean()).as("the edit offers support").isTrue();
+        boolean editedSignal = false;
+        for (JsonNode item : jsonOf(getAs("/api/moderation/safety?status=open", staffToken)).path("items")) {
+            editedSignal |= item.path("profilePostId").asLong() == calmPostId;
+        }
+        assertThat(editedSignal).as("the edited wall post waits in the queue").isTrue();
+
         // Staff quoting the lexicon never raises a signal nor gets the card.
         long threadId = createThread(ownerToken, "ansiedad", "Normas", "Recordatorio de normas.");
         JsonNode staffReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", staffToken, """

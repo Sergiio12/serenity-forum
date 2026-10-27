@@ -396,6 +396,7 @@
   "Ya existe una etiqueta canónica con el slug «{0}».": "There is already a canonical tag with the slug «{0}».",
   "Ya has descargado tus datos varias veces hoy. Vuelve a intentarlo mañana.": "You have already downloaded your data several times today. Try again tomorrow.",
   "Ya hay una reconstrucción del índice en marcha.": "An index rebuild is already in progress.",
+  "Ya ignoras a {0} miembros, el máximo. Deja de ignorar a alguien antes de añadir a otra persona.": "You already ignore {0} members, the maximum. Stop ignoring somebody before adding another person.",
   "Ya no puedes interactuar con {0}. Motivo: {1}": "You can no longer interact with {0}. Reason: {1}",
   "Ya presentaste una apelación por esta sanción.": "You already filed an appeal for this sanction.",
   "Ya sigues a {0}.": "You already follow {0}.",

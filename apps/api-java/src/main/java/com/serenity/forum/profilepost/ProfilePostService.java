@@ -221,7 +221,11 @@ public class ProfilePostService {
                     post.getOwner().getUsername(),
                     "Publicación de " + post.getAuthor().getUsername() + " editada por el equipo");
         }
-        return toDto(post, requester);
+        // The lexicon reads the edit as it read the publication (S-111): the
+        // card goes to the author, never to a staff editor.
+        boolean support = safety.screenWallPost(post);
+        ProfilePostDto dto = toDto(post, requester);
+        return support && isAuthor ? dto.withSupportOffered() : dto;
     }
 
     /**

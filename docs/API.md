@@ -196,7 +196,7 @@ por qué.
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales, **paginados** desde 2.194.0 (`page`, `size` ≤ 100, por defecto 20; lo más reciente primero): `{items, page, size, totalElements, totalPages}` de tarjetas (S-104). Antes devolvían la lista entera sin tope |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |
 | GET    | `/members/me/ignored`             | Lista de ignorados                              |
-| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar. Quien es ignorado no ve señal alguna, pero (S-31, 2.133.0) no puede abrir conversaciones con quien le ignora (`403` «no acepta conversaciones privadas», igual que la política de privacidad), ni responder en las ya abiertas mientras esa persona siga en ellas (`403`), ni publicar en su muro (`403`), y ninguna acción suya (mención, me gusta, respuesta, seguimiento) hace sonar su campana; tampoco puede seguirle, y el seguimiento previo se retira al ignorar (S-88, 2.185.0) |
+| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar. Quien es ignorado no ve señal alguna, pero (S-31, 2.133.0) no puede abrir conversaciones con quien le ignora (`403` «no acepta conversaciones privadas», igual que la política de privacidad), ni responder en las ya abiertas mientras esa persona siga en ellas (`403`), ni publicar en su muro (`403`), y ninguna acción suya (mención, me gusta, respuesta, seguimiento) hace sonar su campana; tampoco puede seguirle, y el seguimiento previo se retira al ignorar (S-88, 2.185.0). Techo de 500 miembros ignorados por cuenta (`400` con mensaje; S-112) |
 
 ## Muro del perfil
 
@@ -207,7 +207,7 @@ por qué.
 | POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` y misma criba de filtros que el muro |
 | POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
 | POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
-| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF); el texto nuevo pasa por los filtros como uno nuevo |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF); el texto nuevo pasa por los filtros y por el léxico de apoyo como uno nuevo (`supportOffered` para el autor; S-111) |
 | DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
 
 ## Mensajería privada — `/conversations`
