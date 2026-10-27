@@ -1908,6 +1908,24 @@ auditado (S-98).
 | S-111 | MEDIO | **Editar una publicación del muro esquivaba el léxico de apoyo.** `PUT /profile-posts/{ref}` pasaba el texto nuevo por el filtro de palabras pero no por la criba de señales, a diferencia de la edición de un mensaje de hilo (`PostService`). Una publicación tranquila convertida después en una petición de ayuda no abría señal ni ofrecía al autor la tarjeta de recursos: justo la vía que usa quien escribe algo y lo reescribe al rato. | corregido: `screenWallPost` en la edición; la tarjeta solo se ofrece cuando edita el autor (nunca a un editor del equipo); una señal abierta del mismo texto no se duplica. `SafetySignalFlowTest` (edición tranquila → petición de ayuda abre señal y ofrece apoyo) |
 | S-112 | BAJO | **La lista de ignorados no tenía techo.** Se lee entera en cada página que pinta el miembro (`ignoredIdsOf`) y viaja en la exportación; el gesto no tenía presupuesto ni límite, y era la última colección por miembro sin tope tras S-107 (etiquetas) y las claves de acceso. | corregido: `IgnoreService.MAX_IGNORED_MEMBERS = 500`, `400` con mensaje; dejar de ignorar libera sitio. `IgnoreFlowTest` (+1) |
 
+## Centésima decimocuarta pasada (2026-10-27, v2.201.0): RSS, estadísticas, trofeos y prefijos
+
+Revisión de `feed/*` (RSS público), `stats/*` (totales del lateral), `trophy/*` (catálogo y
+concesión) y `prefix/*`.
+
+**Revisado sin hallazgo**: el RSS lista solo hilos visibles (`deleted = false`,
+`awaitingReview = false`), 20 como mucho, con escapado XML y sin citar un primer mensaje retenido;
+los totales se calculan sobre miembros confirmados y contenido visible y una cuenta pendiente o
+borrada no aparece como «último miembro»; los trofeos se conceden con la fila del autor bloqueada
+(ADR 0045) y `uq_user_trophy` impide duplicados; catálogos de trofeos, títulos y prefijos son
+lecturas de tablas pequeñas sin entrada del cliente. `GET /stats` cuesta tres `count(*)` por
+visita anónima: aceptable al tamaño previsto, anotado como B-147 (instantánea de 60 s) por si
+crece.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-113 | BAJO | **El RSS citaba mensajes marcados como contenido sensible.** La web cubre esos mensajes en el hilo, en la búsqueda y en «Novedades» hasta que quien lee decide abrirlos; el canal público entregaba los primeros 280 caracteres a cualquier lector de RSS (y a los agregadores que los republican) sin el aviso que el autor puso. | corregido: la descripción conserva el aviso («Su autor marcó el mensaje como contenido sensible…», es/en) en lugar del extracto; título y enlace se mantienen. `RssFeedFlowTest` (hilo sensible: aparece, sin su texto) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.201.0] — 2026-10-27
+
+### Seguridad
+
+- **El RSS respeta el aviso de contenido sensible** (S-113, BAJO, B-148): un primer mensaje que su
+  autor marcó como sensible aparece en el canal con el aviso en lugar del extracto, como en el hilo,
+  la búsqueda y «Novedades».
+- Centésima decimocuarta pasada: estadísticas, trofeos y prefijos revisados sin más hallazgos;
+  B-147 anota una instantánea para `GET /stats`.
+
 ## [2.200.0] — 2026-10-27
 
 ### Seguridad
