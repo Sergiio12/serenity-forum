@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.195.0] — 2026-10-26
+
+### Seguridad
+
+- **El Web Push es discreto** (S-106, MEDIO, B-139): un mensaje privado, una publicación o un
+  comentario en el perfil avisan solo de quién y de qué; sanciones, avisos, resoluciones, señales y
+  avisos de seguridad dicen únicamente «Tienes una notificación nueva.». Las respuestas, menciones,
+  gracias, seguimientos, soluciones y etiquetas siguen llegando con nombre y título público. El
+  texto completo espera en la campana, dentro de la sesión.
+- **La auditoría de registros ya no nombra conversaciones privadas** (S-105, BAJO, B-140): una
+  notificación de mensaje descartada se resume como «MESSAGE — conversación privada».
+- Centésima octava pasada: entrega push, retención de notificaciones y resumen semanal por correo
+  revisados sin más hallazgos.
+
 ## [2.194.0] — 2026-10-26
 
 ### Seguridad

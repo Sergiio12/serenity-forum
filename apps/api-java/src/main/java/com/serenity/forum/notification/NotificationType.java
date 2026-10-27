@@ -42,6 +42,20 @@ public enum NotificationType {
     }
 
     /**
+     * Notices whose text must not leave the session (S-106): a device shows a
+     * push on its lock screen, to whoever is looking, and these carry words
+     * written by somebody else —a private message, a wall post— or the
+     * reason of a sanction, a warning, a safety matter. The push for them says
+     * only that there is something to read; the bell inside keeps the text.
+     */
+    public boolean isDiscreetOnDevices() {
+        return switch (this) {
+            case REPLY, LIKE, THANK, MENTION, FOLLOW, SOLUTION, TAG_THREAD -> false;
+            default -> true;
+        };
+    }
+
+    /**
      * Notices the team signs as a whole (S-36): the member reads the verdict,
      * the sanction or the warning, never who typed it —the moderation log
      * keeps that for the staff—, and no «ignore» can hold them back. The

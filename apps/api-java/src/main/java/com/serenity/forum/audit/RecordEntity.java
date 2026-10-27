@@ -38,8 +38,13 @@ public enum RecordEntity {
      */
     CONVERSATION_MESSAGES("conversation_messages", "Mensajes privados", Sql.AUTHOR + " || ' — mensaje privado'"),
 
-    /** Notifications a member discarded. Only their kind is summarised. */
-    NOTIFICATIONS("notifications", "Notificaciones", "coalesce(r.type, '') || ' — ' || coalesce(r.thread_title, '')"),
+    /**
+     * Notifications a member discarded. Only their kind and the public title
+     * they point at; the title of a private conversation (stored in the same
+     * column for {@code MESSAGE} rows) is not public and stays out (S-105).
+     */
+    NOTIFICATIONS("notifications", "Notificaciones", "coalesce(r.type, '') || case when r.type = 'MESSAGE' "
+            + "then ' — conversación privada' else ' — ' || coalesce(r.thread_title, '') end"),
 
     /** Automoderation rules the team took out of the screening. */
     WORD_FILTERS("word_filters", "Filtros de palabras", "coalesce(r.pattern, '')"),

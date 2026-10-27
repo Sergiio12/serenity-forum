@@ -1801,6 +1801,24 @@ actualizada sin abrir revisión, `limit` acotado como una página.
 |---|---|---|---|
 | S-104 | MEDIO | **Las listas de seguidores y seguidos se servían enteras.** `GET /members/{u}/followers` y `/following` eran las únicas lecturas públicas sin paginar: un miembro con muchos seguidores convertía cada visita a su perfil (que pedía la lista completa para enseñar nueve avatares) y cada petición anónima en una lectura de toda su tabla con las tarjetas y los ajustes de todos. La regla de la casa es que toda lectura pública pasa por `Pagination.limited`. | corregido: las dos rutas devuelven páginas (`size` ≤ 100, 20 por defecto, lo más reciente primero, consulta de recuento aparte); la exportación usa el mismo tope de sección; la vista previa pide nueve y el diálogo del perfil carga de 40 en 40 con «Mostrar más». `MemberDirectoryFlowTest` cubre orden, páginas y el recorte de `size`; `ListingQueryBudgetTest` admite la consulta de recuento |
 
+## Centésima octava pasada (2026-10-26, v2.195.0): notificaciones, Web Push y correo
+
+Revisión de `notification/*` (qué texto sale por SSE y por Web Push para cada tipo, qué guarda la
+fila y su `_aud`, qué ve la auditoría de registros) y `mail/*` (resumen semanal, recibos, baja).
+
+**Revisado sin hallazgo**: la entrega push corre tras el `commit`, con cola acotada (256) y dos
+hilos, cifrado RFC 8291 de extremo a extremo (el proveedor no lee el cuerpo), 404/410 retiran la
+suscripción; la pausa de bienestar retiene lo social; `notifications_aud` se purga con las filas
+(90/30/365 d); el resumen semanal solo lleva títulos públicos de hilos visibles (ni borrados ni en
+revisión), nunca extractos ni mensajes privados, con baja de un clic firmada (`List-Unsubscribe`
++ `One-Click`); el correo de recibo de cambios de credenciales no incluye direcciones IP completas
+(S-90).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-105 | BAJO | **La auditoría de registros nombraba la conversación privada de una notificación descartada.** La sección «Notificaciones» resumía cada fila como `tipo — thread_title`; en las de tipo `MESSAGE` esa columna guarda el título de la conversación privada, que solo sus participantes conocen (la sección «Mensajes privados» ya dejaba el cuerpo fuera a propósito). | corregido: el resumen de una `MESSAGE` dice «conversación privada». `RecordAuditSectionTest` descarta la notificación de un mensaje y comprueba que ni la lista ni la ficha nombran la conversación |
+| S-106 | MEDIO | **El Web Push repetía en la pantalla de bloqueo lo que escribió otra persona.** El cuerpo del push era el texto de la notificación: el extracto de 90 caracteres de un mensaje privado («{0} te ha escrito: …»), el de una publicación en el perfil, el motivo de un aviso o una suspensión, la señal de apoyo del equipo. Un móvil lo muestra a quien mire —en un foro de salud mental, a menudo a quien menos conviene— y lo guarda en el centro de notificaciones fuera de la sesión. | corregido: `NotificationType.isDiscreetOnDevices()`; los tipos sociales de nombres y títulos públicos viajan igual; mensaje privado, publicación y comentario en perfil dicen solo quién y qué; el resto «Tienes una notificación nueva.». SSE (dentro de la sesión) y campana sin cambio. `DiscreetPushFlowTest` (+2) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

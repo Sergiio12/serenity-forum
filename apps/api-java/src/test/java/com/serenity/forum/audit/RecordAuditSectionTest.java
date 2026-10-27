@@ -149,6 +149,31 @@ class RecordAuditSectionTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aDismissedPrivateMessageNoticeDoesNotNameTheConversation() throws Exception {
+        String admin = login(ADMIN, DEMO_PASSWORD);
+        String member = registerNamed("reservada");
+        String memberToken = login(member, "Serenidad123");
+        String friend = registerNamed("confidente");
+        postAs("/api/conversations", login(friend, "Serenidad123"), """
+                {"title":"Lo que no cuento en casa","recipients":["%s"],"message":"Hola, ¿cómo vas?"}"""
+                .formatted(member)).andExpect(status().isCreated());
+        JsonNode notice = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
+        assertThat(notice.path("type").asText()).isEqualTo("MESSAGE");
+        long noticeId = notice.path("id").asLong();
+
+        deleteAs("/api/notifications/" + noticeId, memberToken).andExpect(status().isNoContent());
+
+        // The summary says what kind of notice it was; the conversation title is not public (S-105).
+        JsonNode deleted = jsonOf(getAs("/api/admin/records/deleted?entity=notifications", admin));
+        JsonNode row = find(deleted.path("items"), noticeId);
+        assertThat(row).isNotNull();
+        assertThat(row.path("label").asText()).contains("MESSAGE").contains("conversación privada")
+                .doesNotContain("Lo que no cuento");
+        assertThat(jsonOf(getAs("/api/admin/records/notifications/" + noticeId, admin)).path("label").asText())
+                .doesNotContain("Lo que no cuento");
+    }
+
+    @Test
     void theSelectorSaysWhatCanBeInspected() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
 

@@ -198,10 +198,30 @@ public class NotificationService {
                 "unread", unreadCount(recipient.getUsername())));
         String target = type == NotificationType.MESSAGE && threadId != null ? "/mensajes/" + threadId
                 : threadId == null ? "/notificaciones" : "/t/" + threadId;
-        String pushMessage = text.isEmpty()
-                ? messages.translate("Tienes una notificación nueva.", locale) : text;
         pushDelivery.enqueue(recipient.getUsername(), new PushDeliveryService.Payload(
-                "Serenity", pushMessage, target, "notification-" + notification.getId()));
+                "Serenity", pushTextOf(type, actor, text, locale), target, "notification-" + notification.getId()));
+    }
+
+    /**
+     * What the device shows outside the session (S-106). Social notices made
+     * of usernames and public titles travel as they are; everything carrying
+     * somebody else's words or a reason of the team is reduced to who and what
+     * kind, and the member reads the rest once signed in.
+     */
+    private String pushTextOf(NotificationType type, ForumUser actor, String text, Locale locale) {
+        if (!type.isDiscreetOnDevices()) {
+            return text.isEmpty() ? messages.translate("Tienes una notificación nueva.", locale) : text;
+        }
+        if (actor != null && type == NotificationType.MESSAGE) {
+            return messages.translate("{0} te ha enviado un mensaje privado.", locale, actor.getUsername());
+        }
+        if (actor != null && type == NotificationType.PROFILE_POST) {
+            return messages.translate("{0} ha escrito en tu perfil.", locale, actor.getUsername());
+        }
+        if (actor != null && type == NotificationType.PROFILE_REPLY) {
+            return messages.translate("{0} ha comentado tu publicación.", locale, actor.getUsername());
+        }
+        return messages.translate("Tienes una notificación nueva.", locale);
     }
 
     /**
