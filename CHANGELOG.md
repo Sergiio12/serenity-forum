@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.202.0] — 2026-10-27
+
+### Seguridad
+
+- **Diez menciones por mensaje** (S-114, MEDIO, B-149): un mensaje avisa a los diez primeros
+  miembros distintos que cita; el resto queda como texto. Una cuenta ya no puede hacer sonar
+  miles de campanas por hora con un solo texto.
+- **Restaurar una revisión es una edición más** (S-115, MEDIO, B-150): pasa por el filtro de
+  palabras, la cuarentena, el léxico de apoyo y el bloqueo de cuentas en silencio o suspendidas, y
+  ya no deshace una corrección del equipo sin pasar por los mismos controles.
+- Centésima decimoquinta pasada: flujo en vivo y mantenimiento de notificaciones revisados sin más
+  hallazgos.
+
 ## [2.201.0] — 2026-10-27
 
 ### Seguridad

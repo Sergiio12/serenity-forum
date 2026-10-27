@@ -172,7 +172,7 @@ por qué.
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
 | GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
 | GET    | `/posts/{id}/location?size=15` | Página del mensaje en su hilo para quien pregunta: `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`; 404 si no lo vería (público) |
-| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF). Es una edición más (S-115): mismo filtro de palabras, misma retención en cuarentena, misma criba de apoyo y mismo bloqueo para cuentas en silencio o suspendidas (`400`/`403`) |
 
 ## Miembros — `/members`
 
@@ -229,6 +229,7 @@ por qué.
 | GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron. `actorUsername` es `null` en los avisos del equipo (sanción, veredicto, apelación, hilo moderado, rol, advertencia, seguridad): los firma el equipo, no una persona (S-36). Retención: leídos 90 días, borrados 30, cualquiera 365 (S-80) |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
+| —      | Menciones `@nombre`                    | En mensajes, muro y comentarios; avisan a los 10 primeros miembros distintos citados por mensaje (S-114); el resto queda como texto |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
 | GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. Se cierra desde el servidor al revocar las sesiones (cambio de contraseña, `logout-sessions`, restablecimiento, reinicio de 2FA; S-37); como mucho 8 tickets pendientes por cuenta. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió. El cuerpo del Web Push es **discreto** (S-106): respuestas, menciones, gracias, seguimientos, soluciones y etiquetas viajan tal cual (nombres y títulos públicos); un mensaje privado, una publicación o comentario en el perfil dicen solo quién y qué («{0} te ha enviado un mensaje privado.») y las sanciones, avisos, resoluciones, señales y avisos de seguridad solo «Tienes una notificación nueva.»; el texto completo espera en la campana |
 | GET    | `/notifications/push/config`           | Capacidad Web Push y clave pública VAPID; devuelve solo el estado del miembro autenticado |

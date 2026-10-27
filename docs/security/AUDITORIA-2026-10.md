@@ -1926,6 +1926,21 @@ crece.
 |---|---|---|---|
 | S-113 | BAJO | **El RSS citaba mensajes marcados como contenido sensible.** La web cubre esos mensajes en el hilo, en la búsqueda y en «Novedades» hasta que quien lee decide abrirlos; el canal público entregaba los primeros 280 caracteres a cualquier lector de RSS (y a los agregadores que los republican) sin el aviso que el autor puso. | corregido: la descripción conserva el aviso («Su autor marcó el mensaje como contenido sensible…», es/en) en lugar del extracto; título y enlace se mantienen. `RssFeedFlowTest` (hilo sensible: aparece, sin su texto) |
 
+## Centésima decimoquinta pasada (2026-10-27, v2.202.0): menciones, historial de ediciones y flujo en vivo
+
+Revisión de `mention/*`, `edithistory/*` y tercera vuelta por `notification/*` (tickets SSE,
+pestañas, mantenimiento).
+
+**Revisado sin hallazgo**: las menciones respetan el «ignorar» y la preferencia de la cuenta, y
+nunca avisan al propio autor; el historial de ediciones solo lo leen el autor y el equipo, y un
+mensaje inexistente responde lista vacía (sin sondeo de ids); tickets SSE de 60 s, 8 pendientes y
+8 pestañas por cuenta, cierre al revocar sesiones (S-37); purgas de notificaciones por antigüedad.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-114 | MEDIO | **Un mensaje podía mencionar a cientos de miembros.** `MentionService` avisaba a todos los `@nombre` válidos del texto: en 20.000 caracteres caben más de mil, y con 60 respuestas por hora una sola cuenta podía hacer sonar decenas de miles de campanas —y móviles— por hora de miembros que no pidieron nada. La respuesta y el muro ya pasaban por presupuesto, pero el abanico de cada mensaje no tenía techo. | corregido: `MAX_MENTIONS_PER_MESSAGE = 10` (los diez primeros nombres distintos en orden de aparición; el resto queda como texto). `NotificationFlowTest` (doce citados: diez avisados, dos no) |
+| S-115 | MEDIO | **Restaurar una revisión esquivaba todo lo que una edición comprueba.** `POST /posts/{id}/edit-history/{rev}/restore` escribía el texto antiguo directamente: sin filtro de palabras ni retención en cuarentena (S-84), sin léxico de apoyo, sin `WriteAccess` (una cuenta en silencio o suspendida podía seguir cambiando sus mensajes) y, sobre todo, deshacía la corrección que el equipo hubiera hecho —un texto retirado por el equipo volvía con un clic del autor—. | corregido: la restauración pasa por `PostService.edit` con el motivo «Restauración de una edición anterior»; `EditHistoryService.revisionContent` solo autoriza y entrega el texto. `EditHistoryFlowTest` (restauración bloqueada por un filtro `BLOCK` → `400`; miembro en silencio → `403`) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -1,5 +1,6 @@
 package com.serenity.forum.edithistory;
 
+import com.serenity.forum.post.EditPostRequest;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
 import com.serenity.forum.user.UserService;
@@ -46,6 +47,8 @@ public class EditHistoryController {
     public PostDto restore(@PathVariable long postId, @PathVariable long revisionId,
             @AuthenticationPrincipal UserDetails principal) {
         var restorer = users.requireUser(principal.getUsername());
-        return postService.toDto(editHistory.restore(postId, revisionId, restorer), restorer);
+        String content = editHistory.revisionContent(postId, revisionId, restorer);
+        return postService.edit(postId, principal.getUsername(),
+                new EditPostRequest(content, EditHistoryService.RESTORE_REASON));
     }
 }
