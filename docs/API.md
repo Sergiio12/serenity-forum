@@ -333,7 +333,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | DELETE | `/admin/safety-terms/{id}`                      | Retirar una expresión (borrado lógico) |
 | POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
 | GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
-| GET    | `/moderation/warnings`                          | Todos los avisos recientes, para la pestaña de la consola (permiso de avisos) |
+| GET    | `/moderation/warnings`                          | Los 200 avisos más recientes, para la pestaña de la consola (permiso de avisos; S-109) |
 | GET    | `/moderation/users/{u}/notes`                   | Notas privadas del equipo sobre un miembro (permiso de avisos); el miembro nunca las ve ni salen en su exportación |
 | POST   | `/moderation/users/{u}/notes` `{body}`          | Añadir una nota; se audita |
 | DELETE | `/moderation/notes/{id}`                        | Retirar una nota: solo quien la escribió o ADMIN |
@@ -341,7 +341,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Gestión de baneos            |
 | POST   | `/moderation/users/{u}/mute`, `/unmute`         | Silenciar                          |
 | POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
-| GET    | `/moderation/isolations`                        | Todos los pares de aislamiento, para la pestaña de la consola |
+| GET    | `/moderation/isolations`                        | Los 200 pares de aislamiento más recientes, para la pestaña de la consola (S-109) |
 | GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN); **reautenticación** si el token tiene más de 10 min (ADR 0044) |
 | GET    | `/me/sanction`                                  | Sanción activa del espectador. `issuedByUsername` y `appeal.assignedToUsername` llegan **nulos**: la sanción y su revisión las firma el equipo, no una persona (S-36, S-91) |
@@ -352,7 +352,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
 | GET    | `/moderation/pending-count`                     | `{count, reports, appeals, quarantined}`: el `pending` del panel y su desglose por cola, para el distintivo del enlace «Moderación» y la barra del equipo (ADR 0038); la SPA lo sondea con los contadores de la campana |
-| GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
+| GET    | `/moderation/quarantine`                        | Cola de cuarentena, los 200 retenidos más antiguos (`postKey`, `threadKey`, `sensitiveContent`); el contador de `overview` sigue siendo el total (S-109) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`; el `PUT` exige **reautenticación**, ADR 0044; «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |

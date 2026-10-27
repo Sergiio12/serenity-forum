@@ -2,6 +2,7 @@ package com.serenity.forum.moderation;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
@@ -73,7 +74,7 @@ public class WarningService {
      */
     @Transactional(readOnly = true)
     public List<WarningDto> listAll() {
-        return warningRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+        return warningRepository.findLatest(Pagination.staffList()).stream().map(this::toDto).toList();
     }
 
     /**

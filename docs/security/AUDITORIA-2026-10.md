@@ -1855,6 +1855,23 @@ tope de sección, así que el número de hilos vigilados no necesita el techo de
 |---|---|---|---|
 | S-108 | BAJO | **Publicar, editar o retirar un evento o un recurso no dejaba rastro consultable.** Son escrituras del equipo que ven todos los visitantes (y el iCal suscrito), pero no pasaban ni por `audit_log` ni por `moderation_log`; solo quedaban revisiones Envers en tablas que ningún panel lista (`RecordEntity` no las incluye). Una entrada maliciosa o un enlace de reunión cambiado no se podían atribuir sin consultar la base de datos. | corregido: `event_published`/`event_updated`/`event_deleted` y `resource_published`/`resource_updated`/`resource_deleted` en el registro de seguridad con referencia y título (sin descripción ni enlaces); etiquetas en la consola y paridad i18n. `CommunityEventFlowTest` y `ForumResourceFlowTest` comprueban el rastro y que la descripción no viaja |
 
+## Centésima undécima pasada (2026-10-27, v2.198.0): estructura de foros, denuncias y notas del equipo
+
+Revisión de `category/*` (grupos y foros), el circuito de denuncias (`/reports`, lote, veredictos,
+aviso al denunciante), las notas privadas sobre miembros, el expediente (`/context`), el historial y
+el registro de moderación.
+
+**Revisado sin hallazgo**: estructura solo para administradores y con entrada en `moderation_log`;
+`slug` saneado a `[a-z0-9-]` y único; denuncias con exactamente un contenido, sin denunciar al equipo
+ni a uno mismo, sin duplicados abiertos, presupuesto de 10/h y «lo que no puedes leer no lo puedes
+denunciar» (mensajes en cuarentena); veredicto al denunciante firmado por el equipo, nunca por quien
+lo tecleó (S-36); notas con borrado lógico solo por su autor o un administrador y rastro en ambos
+registros; registro filtrado por igualdad exacta, sin `LIKE`; historial por miembro acotado a 20.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-109 | BAJO | **Tres pestañas de la consola se servían enteras.** `GET /moderation/warnings`, `GET /moderation/isolations` y `GET /moderation/quarantine` devolvían todas las filas de la tabla en una sola respuesta. Las dos primeras crecen con la vida del foro; la cola de cuarentena la alimenta cualquiera que registre cuentas: una oleada de cuentas nuevas con sus primeros mensajes retenidos convertía la pestaña (contenido más tarjeta del autor por fila) en una respuesta de tamaño arbitrario para el equipo que tenía que atenderla. | corregido: `Pagination.STAFF_LIST_LIMIT = 200` (más recientes para avisos y aislamientos; más antiguos para la cola, que se vacía en orden); el contador del panel sigue siendo el total y la pestaña avisa de que muestra los más antiguos. `StaffListCapsTest` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

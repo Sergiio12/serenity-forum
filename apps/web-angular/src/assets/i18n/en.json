@@ -2289,5 +2289,6 @@
   "Evento retirado": "Event withdrawn",
   "Recurso publicado": "Resource published",
   "Recurso editado": "Resource edited",
-  "Recurso retirado": "Resource withdrawn"
+  "Recurso retirado": "Resource withdrawn",
+  "Se muestran los más antiguos; al atenderlos aparecerán los siguientes.": "Showing the oldest ones; the next will appear as you handle them."
 }

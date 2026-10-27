@@ -3,6 +3,7 @@ package com.serenity.forum.moderation;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
@@ -105,7 +106,8 @@ public class IsolationService {
      */
     @Transactional(readOnly = true)
     public List<IsolationDto> listAll() {
-        return isolationRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+        return isolationRepository.findByOrderByCreatedAtDescIdDesc(Pagination.staffList()).stream()
+                .map(this::toDto).toList();
     }
 
     /**

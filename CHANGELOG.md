@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.198.0] — 2026-10-27
+
+### Seguridad
+
+- **Las pestañas de la consola tienen techo** (S-109, BAJO, B-143): avisos y aislamientos muestran
+  los 200 más recientes y la cola de cuarentena los 200 retenidos más antiguos —antes se servían
+  enteras—; el contador del panel sigue siendo el total y la pestaña avisa cuando hay más.
+- Centésima undécima pasada: estructura de foros, denuncias, notas del equipo y registro de
+  moderación revisados sin más hallazgos.
+
 ## [2.197.0] — 2026-10-26
 
 ### Seguridad

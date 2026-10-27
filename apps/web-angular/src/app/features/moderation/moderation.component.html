@@ -143,6 +143,8 @@
       <app-load-error [title]="'No pudimos cargar la cola de cuarentena' | t" (retry)="loadQuarantine()" />
     } @else if (quarantine().length === 0) {
       <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay mensajes pendientes de revisión.' | t }}</p></div>
+    } @else if (quarantine().length < (overview()?.quarantined ?? 0)) {
+      <p class="muted">{{ 'Se muestran los más antiguos; al atenderlos aparecerán los siguientes.' | t }}</p>
     }
     @for (item of quarantine(); track item.postId) {
       <article class="report-card quarantine-card" [id]="'quarantine-' + item.postId">

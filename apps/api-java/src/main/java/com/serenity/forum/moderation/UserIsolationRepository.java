@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -17,7 +18,8 @@ public interface UserIsolationRepository extends JpaRepository<UserIsolation, Lo
 
     List<UserIsolation> findByTargetUsernameOrderByCreatedAtDesc(String targetUsername);
 
-    List<UserIsolation> findAllByOrderByCreatedAtDesc();
+    /** The latest isolations, newest first, for the console tab. */
+    List<UserIsolation> findByOrderByCreatedAtDescIdDesc(Pageable pageable);
 
     /** Isolations a member is part of, on either side of the pair. */
     long countByUserIdOrTargetId(Long userId, Long targetId);
