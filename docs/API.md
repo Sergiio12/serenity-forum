@@ -301,7 +301,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/admin/tags/{slug}/merge`               | Fusionar con `{target}`; mueve enlaces/vigilancias, elimina duplicados y conserva el origen como sinónimo (STAFF) |
 | GET    | `/tags/watched`                         | Etiquetas que vigila el miembro: `[{slug, title, useCount, since}]` (401 sin sesión) |
 | GET    | `/tags/{slug}/watch`                    | `{watching, watchers}`: si el miembro actual la vigila (falso sin sesión) y cuántos la vigilan; 404 si la etiqueta no existe |
-| POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |
+| POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse. **Máximo 100 etiquetas vigiladas por miembro** (400 con el motivo; S-107) |
 | DELETE | `/tags/{slug}/watch`                    | Dejar de vigilarla (idempotente)    |
 | GET    | `/presence/online?limit=`               | Conectados en los últimos 15 min: `{members:[{card,staff}], total, staff}`, equipo primero y luego por nombre; `limit` se acota a 1–100 (`total` cuenta a todos, listados o no). Respeta «mostrar mi presencia» |
 | POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …»). `section` es texto llano (letras, cifras, espacios y puntuación ligera, máx. 80) y pasa por el filtro de palabras; si no, `400` y la sección anterior se conserva |

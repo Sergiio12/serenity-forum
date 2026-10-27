@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.196.0] — 2026-10-26
+
+### Seguridad
+
+- **Máximo 100 etiquetas vigiladas por miembro** (S-107, BAJO, B-141): la lista se lee entera en
+  la barra lateral, en «Mis datos» y en cada resumen semanal; el tope evita que crezca sin fin. La
+  página de la etiqueta explica el motivo cuando se alcanza.
+- Centésima novena pasada: búsqueda, encuestas y etiquetas revisadas sin más hallazgos.
+
 ## [2.195.0] — 2026-10-26
 
 ### Seguridad

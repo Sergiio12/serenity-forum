@@ -1,5 +1,6 @@
 package com.serenity.forum.tag;
 
+import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.Notice;
@@ -24,6 +25,12 @@ public class TagWatchService {
 
     /** Ceiling on bell rings per tagged thread, as for thread watchers. */
     static final int MAX_WATCHER_NOTIFICATIONS = 200;
+    /**
+     * Tags one member may watch at once (S-107): the list is read whole for
+     * the sidebar, the export and every weekly digest, and nobody follows a
+     * hundred subjects for real.
+     */
+    static final int MAX_WATCHED_TAGS = 100;
 
     private final TagWatchRepository watches;
     private final TagRepository tags;
@@ -45,6 +52,10 @@ public class TagWatchService {
     public TagWatchStateDto watch(String slug, ForumUser user) {
         Tag tag = requireTag(slug);
         if (watches.findByTagIdAndUserId(tag.getId(), user.getId()).isEmpty()) {
+            if (watches.countByUserId(user.getId()) >= MAX_WATCHED_TAGS) {
+                throw new BadRequestException("Ya sigues {0} etiquetas, el máximo. Deja alguna para seguir otra.",
+                        MAX_WATCHED_TAGS);
+            }
             TagWatch watch = new TagWatch();
             watch.setTag(tag);
             watch.setUser(user);

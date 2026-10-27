@@ -29,6 +29,9 @@ public interface TagWatchRepository extends JpaRepository<TagWatch, Long> {
     /** How many members watch a tag. */
     long countByTagId(Long tagId);
 
+    /** How many tags one member watches, for the ceiling (S-107). */
+    long countByUserId(Long userId);
+
     /**
      * Watchers of any of the given tags, oldest watch first, with user and tag
      * loaded so the notification loop issues no extra queries.

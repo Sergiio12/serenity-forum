@@ -1819,6 +1819,24 @@ revisión), nunca extractos ni mensajes privados, con baja de un clic firmada (`
 | S-105 | BAJO | **La auditoría de registros nombraba la conversación privada de una notificación descartada.** La sección «Notificaciones» resumía cada fila como `tipo — thread_title`; en las de tipo `MESSAGE` esa columna guarda el título de la conversación privada, que solo sus participantes conocen (la sección «Mensajes privados» ya dejaba el cuerpo fuera a propósito). | corregido: el resumen de una `MESSAGE` dice «conversación privada». `RecordAuditSectionTest` descarta la notificación de un mensaje y comprueba que ni la lista ni la ficha nombran la conversación |
 | S-106 | MEDIO | **El Web Push repetía en la pantalla de bloqueo lo que escribió otra persona.** El cuerpo del push era el texto de la notificación: el extracto de 90 caracteres de un mensaje privado («{0} te ha escrito: …»), el de una publicación en el perfil, el motivo de un aviso o una suspensión, la señal de apoyo del equipo. Un móvil lo muestra a quien mire —en un foro de salud mental, a menudo a quien menos conviene— y lo guarda en el centro de notificaciones fuera de la sesión. | corregido: `NotificationType.isDiscreetOnDevices()`; los tipos sociales de nombres y títulos públicos viajan igual; mensaje privado, publicación y comentario en perfil dicen solo quién y qué; el resto «Tienes una notificación nueva.». SSE (dentro de la sesión) y campana sin cambio. `DiscreetPushFlowTest` (+2) |
 
+## Centésima novena pasada (2026-10-26, v2.196.0): búsqueda, encuestas y etiquetas
+
+Revisión de `search/*` tras S-104, `poll/*` y `tag/*`.
+
+**Revisado sin hallazgo**: la búsqueda limita 200 caracteres y 12 términos, 10 resultados por
+sección, excluye hilos borrados y en revisión y mensajes en cuarentena (índice y «todo lo de un
+miembro»), trata `%`/`_` literalmente, ignora cuentas borradas y no confirmadas, respeta la
+cobertura de contenido sensible en la SPA; `reindex` con `admin.site` y auditoría; detrás, el
+`limit_req` de nginx (30 r/s por dirección). Encuestas: 2–10 opciones de ≤120 caracteres sin
+repetidos, filtro de palabras, visibilidad del hilo (S-89), recuento agrupado sin nombres de
+votantes, cierre por autor o equipo con registro. Etiquetas: nube y sugerencias con `firstRows`,
+hilos por etiqueta paginados, 5 por hilo, renombrar/alias/fusionar solo equipo con auditoría,
+campana de vigilantes acotada a 200 por hilo.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-107 | BAJO | **Un miembro podía vigilar etiquetas sin límite.** `POST /tags/{slug}/watch` no tenía tope ni presupuesto: la lista se lee entera para la barra lateral, «Mis datos» y cada resumen semanal (`IN (…)` con todos los ids), así que una cuenta podía hacer crecer gratis el coste de su propio digest y de cada recarga. | corregido: máximo 100 etiquetas vigiladas por miembro (400 con el motivo; repetir una ya vigilada sigue siendo idempotente); la página de la etiqueta muestra ese motivo. `TagWatchFlowTest` (+1) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

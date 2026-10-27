@@ -398,6 +398,7 @@
   "Ya no puedes interactuar con {0}. Motivo: {1}": "You can no longer interact with {0}. Reason: {1}",
   "Ya presentaste una apelación por esta sanción.": "You already filed an appeal for this sanction.",
   "Ya sigues a {0}.": "You already follow {0}.",
+  "Ya sigues {0} etiquetas, el máximo. Deja alguna para seguir otra.": "You already watch {0} tags, the maximum. Leave one to watch another.",
   "Ya te hemos enviado el enlace de confirmación; revisa tu correo o espera un rato antes de pedir otro.": "We already sent you the confirmation link; check your email or wait a while before requesting another one.",
   "Ya tienes una cuenta en {0}": "You already have an account on {0}",
   "Ya tienes {0} llaves de acceso; retira una antes de añadir otra.": "You already have {0} passkeys; remove one before adding another.",
