@@ -1872,6 +1872,23 @@ registros; registro filtrado por igualdad exacta, sin `LIKE`; historial por miem
 |---|---|---|---|
 | S-109 | BAJO | **Tres pestañas de la consola se servían enteras.** `GET /moderation/warnings`, `GET /moderation/isolations` y `GET /moderation/quarantine` devolvían todas las filas de la tabla en una sola respuesta. Las dos primeras crecen con la vida del foro; la cola de cuarentena la alimenta cualquiera que registre cuentas: una oleada de cuentas nuevas con sus primeros mensajes retenidos convertía la pestaña (contenido más tarjeta del autor por fila) en una respuesta de tamaño arbitrario para el equipo que tenía que atenderla. | corregido: `Pagination.STAFF_LIST_LIMIT = 200` (más recientes para avisos y aislamientos; más antiguos para la cola, que se vacía en orden); el contador del panel sigue siendo el total y la pestaña avisa de que muestra los más antiguos. `StaffListCapsTest` |
 
+## Centésima duodécima pasada (2026-10-27, v2.199.0): conversaciones privadas, presencia y configuración del sitio
+
+Segunda vuelta por `conversation/*` (tras S-93/S-94), `presence/*` y `siteconfig/*`.
+
+**Revisado sin hallazgo**: destinatarios únicos, nunca uno mismo, 1–5, cada uno con su política de
+mensajes privados y sin aislamiento; respuesta rechazada si alguien que sigue dentro ignora al autor
+o el equipo los aisló; lectura solo para participantes y congelada en `leftAt`; historial acotado a
+200 mensajes por lectura; cuentas borradas invisibles para `requireUser` (lápida con
+`@SQLRestriction`). Presencia: sección en texto llano por `@Pattern`, filtro de palabras, visible
+solo si el miembro muestra su conexión, 300 filas leídas como mucho y `limit` recortado. Sitio:
+`PUT /admin/site` con permiso `SITE`, `@StepUp`, `accessMode` por `@Pattern`, normas pintadas como
+texto plano y cambios de modo de acceso en el registro de seguridad.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-110 | MEDIO | **Abrir conversaciones nuevas compartía presupuesto con responderlas.** `POST /conversations` solo pasaba por los 120 mensajes por hora; una cuenta recién creada podía iniciar 120 conversaciones por hora con hasta cinco destinatarios cada una: hasta 600 campanas —y móviles— por hora de miembros que nunca eligieron hablar con ella, en un foro donde quien las recibe puede estar en un mal momento. La política de mensajes y el «ignorar» solo actúan después del primer aviso. | corregido: `PostingRateGuard.checkConversation` (10 conversaciones nuevas por cuenta y hora, además del presupuesto de mensajes; `429` con `Retry-After`); las respuestas a conversaciones ya abiertas no cambian. `ConversationBudgetFlowTest` (10 pasan, la 11.ª no, la respuesta sigue) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

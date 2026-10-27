@@ -28,6 +28,14 @@ public class PostingRateGuard {
     /** Avatar uploads per account and hour: each one decodes an image and writes a file (S-86). */
     static final int AVATARS_PER_HOUR = 12;
     public static final int PUSH_SUBSCRIPTIONS_PER_HOUR = 20;
+    /**
+     * New private conversations per account and hour (S-110). A reply goes to
+     * people already talking to the sender; opening a conversation rings the
+     * bell —and the phone— of up to five members who never chose to, so it
+     * has a budget of its own on top of the message budget. Nobody starts
+     * more than ten conversations an hour; a spam script would.
+     */
+    public static final int CONVERSATIONS_PER_HOUR = 10;
 
     private final RateLimiter limiter;
     private final AppProperties.Posting limits;
@@ -59,6 +67,12 @@ public class PostingRateGuard {
     public void checkMessage(String account) {
         guard("message|" + account, limits.messagesPerHour(),
                 "Has enviado demasiados mensajes privados en la última hora. Inténtalo más tarde.");
+    }
+
+    /** Throws 429 past the hourly new conversations: unsolicited bells have their own ceiling (S-110). */
+    public void checkConversation(String account) {
+        guard("conversation|" + account, CONVERSATIONS_PER_HOUR,
+                "Has iniciado demasiadas conversaciones en la última hora. Inténtalo más tarde.");
     }
 
     /** Throws 429 past the hourly reports, keeping the queue actionable. */

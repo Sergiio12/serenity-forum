@@ -181,6 +181,7 @@
   "Has cambiado el avatar demasiadas veces seguidas. Inténtalo más tarde.": "You have changed your avatar too many times in a row. Try again later.",
   "Has enviado demasiados mensajes privados en la última hora. Inténtalo más tarde.": "You have sent too many private messages in the last hour. Try again later.",
   "Has enviado demasiados reportes seguidos. El equipo ya está revisando los anteriores.": "You have sent too many reports in a row. The team is already reviewing the previous ones.",
+  "Has iniciado demasiadas conversaciones en la última hora. Inténtalo más tarde.": "You have started too many conversations in the last hour. Try again later.",
   "Has pedido demasiados cambios de correo seguidos; inténtalo dentro de una hora.": "You have requested too many e-mail changes in a row; try again in an hour.",
   "Has pedido la baja de tu cuenta en {0}. Se aplicará el {1}; hasta entonces puedes cancelarla desde Ajustes y no se tocará nada.": "You asked to delete your {0} account. It will be applied on {1}; until then you can cancel it from Settings and nothing will be touched.",
   "Has pedido que tu cuenta en {0} pase a usar esta dirección de correo. Para confirmarlo, abre este enlace (caduca en 24 horas y solo sirve una vez):": "You asked your account on {0} to use this e-mail address. To confirm it, open this link (it expires in 24 hours and works only once):",

@@ -19,7 +19,7 @@ Notas transversales desde la 2.19.0:
 - **Paginación**: todo listado acepta `page` (≥0) y `size`, acotado en servidor al techo duro de
   **100** filas (`size=9999` → 100).
 - **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
-  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
+  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120 y conversaciones nuevas 10, reportes 10
   por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó
   y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
   RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen. Las pruebas de
@@ -217,7 +217,7 @@ por qué.
 | GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
 | GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`). Quien la abandonó ve la historia congelada en el momento de irse: ni `messages` ni `messageCount` incluyen lo escrito después (S-93) |
-| POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
+| POST   | `/conversations`           | Iniciar `{recipients[], title, message}` (1–5 destinatarios). 10 conversaciones nuevas por cuenta y hora además del presupuesto de mensajes (`429` + `Retry-After`; S-110) |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |
 | POST   | `/conversations/{id}/leave`| Abandonar: no se recibe ni se lee nada posterior; la historia previa se conserva |

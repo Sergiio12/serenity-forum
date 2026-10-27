@@ -57,6 +57,7 @@ public class ConversationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ConversationDetailDto create(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateConversationRequest request) {
+        flood.checkConversation(principal.getUsername());
         flood.checkMessage(principal.getUsername());
         return conversationService.create(principal.getUsername(), request);
     }

@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.199.0] — 2026-10-27
+
+### Seguridad
+
+- **Las conversaciones nuevas tienen presupuesto propio** (S-110, MEDIO, B-144): 10 por cuenta y
+  hora además del de mensajes; responder a las ya abiertas no cambia. Una cuenta recién creada ya no
+  puede hacer sonar la campana de cientos de miembros por hora.
+- Centésima duodécima pasada: conversaciones privadas, presencia y configuración del sitio revisadas
+  sin más hallazgos.
+
 ## [2.198.0] — 2026-10-27
 
 ### Seguridad
