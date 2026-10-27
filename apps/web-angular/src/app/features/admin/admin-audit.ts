@@ -62,6 +62,12 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   digest_confirmed: tk('Resumen por correo confirmado'),
   digest_unsubscribed: tk('Baja del resumen por correo'),
   search_reindexed: tk('Índice de búsqueda reconstruido'),
+  event_published: tk('Evento publicado'),
+  event_updated: tk('Evento editado'),
+  event_deleted: tk('Evento retirado'),
+  resource_published: tk('Recurso publicado'),
+  resource_updated: tk('Recurso editado'),
+  resource_deleted: tk('Recurso retirado'),
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

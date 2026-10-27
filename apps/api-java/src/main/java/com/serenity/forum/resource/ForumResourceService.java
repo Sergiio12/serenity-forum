@@ -1,5 +1,6 @@
 package com.serenity.forum.resource;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.category.Category;
 import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.common.BadRequestException;
@@ -27,9 +28,12 @@ public class ForumResourceService {
     private final UserRepository userRepository;
     private final ForumResourceRefs resourceRefs;
     private final UserMapper userMapper;
+    private final AuditService audit;
 
     public ForumResourceService(ForumResourceRepository resourceRepository, CategoryRepository categoryRepository,
-            UserRepository userRepository, ForumResourceRefs resourceRefs, UserMapper userMapper) {
+            UserRepository userRepository, ForumResourceRefs resourceRefs, UserMapper userMapper,
+            AuditService audit) {
+        this.audit = audit;
         this.resourceRepository = resourceRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
@@ -69,6 +73,7 @@ public class ForumResourceService {
         resource.setPosition(resourceRepository.maxPositionByCategoryId(category.getId()) + 1);
         apply(resource, request.title(), request.summary(), request.body(), request.externalUrl());
         resourceRepository.save(resource);
+        audit.record(author.getUsername(), "resource_published", describe(resource));
         return toDto(resource);
     }
 
@@ -77,10 +82,11 @@ public class ForumResourceService {
     public ForumResourceDto update(String categorySlug, String ref, String username,
             UpdateForumResourceRequest request) {
         Category category = requireCategory(categorySlug);
-        requireStaff(username);
+        ForumUser editor = requireStaff(username);
         ForumResource resource = requireResource(ref);
         requireSameCategory(resource, category);
         apply(resource, request.title(), request.summary(), request.body(), request.externalUrl());
+        audit.record(editor.getUsername(), "resource_updated", describe(resource));
         return toDto(resource);
     }
 
@@ -92,6 +98,13 @@ public class ForumResourceService {
         ForumResource resource = requireResource(ref);
         requireSameCategory(resource, category);
         resource.markDeleted(actor.getId());
+        audit.record(actor.getUsername(), "resource_deleted", describe(resource));
+    }
+
+    /** What the security trail keeps of a resource change (S-108): reference, board and title. */
+    private String describe(ForumResource resource) {
+        return "Recurso " + resource.getPublicKey() + " en " + resource.getCategory().getSlug()
+                + " «" + resource.getTitle() + "»";
     }
 
     private Category requireCategory(String slug) {

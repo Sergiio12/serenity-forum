@@ -1837,6 +1837,24 @@ campana de vigilantes acotada a 200 por hilo.
 |---|---|---|---|
 | S-107 | BAJO | **Un miembro podía vigilar etiquetas sin límite.** `POST /tags/{slug}/watch` no tenía tope ni presupuesto: la lista se lee entera para la barra lateral, «Mis datos» y cada resumen semanal (`IN (…)` con todos los ids), así que una cuenta podía hacer crecer gratis el coste de su propio digest y de cada recarga. | corregido: máximo 100 etiquetas vigiladas por miembro (400 con el motivo; repetir una ya vigilada sigue siendo idempotente); la página de la etiqueta muestra ese motivo. `TagWatchFlowTest` (+1) |
 
+## Centésima décima pasada (2026-10-26, v2.197.0): calendario, recursos y vigilancia de hilos
+
+Revisión de `event/*` (agenda, iCal público), `resource/*` (páginas de recursos por foro) y
+`watch/*` (vigilancia de hilos, tras S-107).
+
+**Revisado sin hallazgo**: las dos superficies escriben solo con `isStaff()` (sin entrada en el
+catálogo de permisos, como etiquetas), validan `http(s)://` en los enlaces (un `javascript:`
+responde 400, y la SPA además enlaza con `rel="noopener noreferrer"`), pintan descripción y cuerpo
+como texto plano, borran de forma lógica con `@SQLRestriction` y conservan revisiones Envers; el
+iCal escapa `; , \n`, pliega a 75 octetos respetando UTF-8, acota a 500 eventos en 12 meses y no
+lleva nada que la agenda pública no enseñe; mes/año acotados por `@Min/@Max`. Vigilancia de hilos:
+el listado es paginado, el resumen semanal lee 100 vigilancias como mucho y la exportación va con
+tope de sección, así que el número de hilos vigilados no necesita el techo de S-107.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-108 | BAJO | **Publicar, editar o retirar un evento o un recurso no dejaba rastro consultable.** Son escrituras del equipo que ven todos los visitantes (y el iCal suscrito), pero no pasaban ni por `audit_log` ni por `moderation_log`; solo quedaban revisiones Envers en tablas que ningún panel lista (`RecordEntity` no las incluye). Una entrada maliciosa o un enlace de reunión cambiado no se podían atribuir sin consultar la base de datos. | corregido: `event_published`/`event_updated`/`event_deleted` y `resource_published`/`resource_updated`/`resource_deleted` en el registro de seguridad con referencia y título (sin descripción ni enlaces); etiquetas en la consola y paridad i18n. `CommunityEventFlowTest` y `ForumResourceFlowTest` comprueban el rastro y que la descripción no viaja |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

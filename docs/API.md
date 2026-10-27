@@ -107,7 +107,9 @@ nuevo; las lecturas corrientes nunca lo piden. La SPA lo hace sola con un diálo
 | DELETE | `/categories/{slug}/resources/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
 
 El `body` es texto plano (`12000` caracteres como máximo), no HTML. `externalUrl`, si se
-incluye, solo acepta `http://` o `https://`. La respuesta lleva `{publicKey, categorySlug,
+incluye, solo acepta `http://` o `https://`. Publicar, editar y retirar dejan
+`resource_published` / `resource_updated` / `resource_deleted` en el registro de seguridad con la
+referencia, el foro y el título (S-108). La respuesta lleva `{publicKey, categorySlug,
 categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 
 ## Calendario de la comunidad — `/events`
@@ -122,7 +124,9 @@ categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 | DELETE | `/events/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
 
 `startsAt` y `endsAt` son instantes ISO-8601. `endsAt`, si existe, debe ser posterior
-a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. El DTO devuelve
+a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. Publicar, editar y
+retirar dejan `event_published` / `event_updated` / `event_deleted` en el registro de seguridad
+con la referencia, el título y el inicio, nunca la descripción ni el enlace (S-108). El DTO devuelve
 `{publicKey, title, description, startsAt, endsAt, location, meetingUrl, cancelled, organizer}`.
 El feed iCalendar usa UTC, limita el horizonte a 12 meses, conserva eventos cancelados y no requiere
 sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualquier cliente RFC 5545.

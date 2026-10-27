@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.197.0] — 2026-10-26
+
+### Seguridad
+
+- **El calendario y los recursos dejan rastro** (S-108, BAJO, B-142): publicar, editar o retirar
+  un evento o una página de recursos queda en el registro de seguridad con quién, la referencia y
+  el título (nunca la descripción ni los enlaces), con sus etiquetas en la consola.
+- Centésima décima pasada: iCal público, validación de enlaces y vigilancia de hilos revisados sin
+  más hallazgos.
+
 ## [2.196.0] — 2026-10-26
 
 ### Seguridad

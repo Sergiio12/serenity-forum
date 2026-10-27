@@ -94,6 +94,15 @@ class CommunityEventFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isNoContent());
         getAs("/api/events/" + key, null).andExpect(status().isNotFound());
         assertThat(jsonOf(getAs("/api/events?year=2030&month=7", null)).path("items")).isEmpty();
+
+        // Publishing and withdrawing a calendar entry leave a trace naming who and which (S-108),
+        // without the description.
+        assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "EquipoSerenidad".equals(entry.getActor()) && entry.getDetail().contains(key))
+                .map(entry -> entry.getAction()))
+                .contains("event_published", "event_deleted");
+        assertThat(auditTrail.findAll().stream().map(entry -> entry.getDetail()).noneMatch(
+                detail -> detail.contains("Entrada temporal"))).isTrue();
     }
 
     @Test

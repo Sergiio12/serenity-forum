@@ -2283,5 +2283,11 @@
   "Borrar el diario": "Delete the journal",
   "Diario de ánimo borrado.": "Mood journal deleted.",
   "Crear uno puede pedirte la contraseña de nuevo: abre una puerta al foro.": "Creating one may ask for your password again: it opens a door into the board.",
-  "Mostrar más ({shown} de {total})": "Show more ({shown} of {total})"
+  "Mostrar más ({shown} de {total})": "Show more ({shown} of {total})",
+  "Evento publicado": "Event published",
+  "Evento editado": "Event edited",
+  "Evento retirado": "Event withdrawn",
+  "Recurso publicado": "Resource published",
+  "Recurso editado": "Resource edited",
+  "Recurso retirado": "Resource withdrawn"
 }
