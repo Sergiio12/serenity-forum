@@ -299,6 +299,24 @@ describe('HomeComponent — portada del foro', () => {
     expect(header.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('da nombre a cada nivel de ánimo y refleja la selección sin depender del color', () => {
+    authed = true;
+    groupsResponse = buildGroups({ unread: true, newThreads: 1 });
+    const component = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('.mood-btn'));
+
+    expect(el.querySelector('.notice-actions.has-mark-read')).not.toBeNull();
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      '1: Muy bajo', '2: Bajo', '3: Normal', '4: Bien', '5: Genial',
+    ]);
+    buttons[3].click();
+    fixture.detectChanges();
+    expect(component.pickedMood()).toBe(4);
+    expect(buttons[3].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[2].getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('marcar leído global es una sola llamada y recarga el estado', () => {
     authed = true;
     groupsResponse = [

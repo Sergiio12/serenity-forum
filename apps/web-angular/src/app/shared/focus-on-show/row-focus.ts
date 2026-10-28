@@ -46,7 +46,7 @@ export class RowFocus {
       if (!fallback) {
         return;
       }
-      if (!fallback.hasAttribute('tabindex')) {
+      if (fallback.tabIndex < 0 && !fallback.hasAttribute('tabindex')) {
         fallback.setAttribute('tabindex', '-1');
       }
       fallback.focus({ preventScroll: true });

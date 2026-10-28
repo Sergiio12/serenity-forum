@@ -64,6 +64,15 @@ describe('ModerationLogComponent', () => {
     expect(component.actionTone('DISMISS_REPORT')).toBe('neutral');
   });
 
+  it('mantiene las cabeceras y las etiquetas de columna para la vista móvil', () => {
+    fixture.detectChanges();
+    const table = el().querySelector('table.mobile-cards')!;
+    expect(table.getAttribute('role')).toBe('table');
+    expect(table.querySelectorAll('thead [scope="col"]').length).toBe(5);
+    expect(Array.from(table.querySelectorAll('tbody tr:first-child td')).map((cell) => cell.getAttribute('data-label')))
+      .toEqual([null, 'Objetivo', 'Detalle', 'Moderador', 'Cuándo']);
+  });
+
   it('los filtros siguen a la vista cuando no coinciden con nada, y «Quitar filtros» los limpia (U-74)', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;

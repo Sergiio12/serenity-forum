@@ -99,7 +99,9 @@
                       <span class="bell-item-message">{{ notification.message }}</span>
                       <span class="bell-item-time">
                         {{ notification.createdAt | timeAgo }}
-                        @if (!notification.read) {<span class="bell-new-dot" [attr.aria-label]="'No leída' | t"></span>}
+                        @if (!notification.read) {
+                          <span class="bell-new-dot" [attr.aria-label]="'No leída' | t"></span>
+                        }
                       </span>
                     </span>
                   </button>

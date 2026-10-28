@@ -440,6 +440,7 @@ export class AppComponent implements OnDestroy {
 
   /** Icon and colour family of the bell disc, shared with the notifications page. */
   readonly notificationKind = notificationKind;
+  readonly notificationDestination = (notification: AppNotification) => notificationLink(notification, this.auth.user()?.username);
 
   /** Marks every notification as read straight from the bell dropdown. */
   markAllFromBell(): void {
@@ -460,10 +461,8 @@ export class AppComponent implements OnDestroy {
     if (!notification.read) {
       this.notifications.markRead(notification.id);
     }
-    const link = notificationLink(notification);
-    if (link) {
-      void this.router.navigate(link.commands, link.extras);
-    }
+    const link = this.notificationDestination(notification);
+    void this.router.navigate(link.commands, link.extras);
   }
 
   toggleMenu(): void {

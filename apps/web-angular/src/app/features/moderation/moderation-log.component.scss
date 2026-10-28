@@ -5,6 +5,9 @@
    ============================================================ */
 
 @use '../../../styles/console';
+@use './mobile-table-cards' as mobile;
+
+@include mobile.cards;
 
 :host { display: block; }
 

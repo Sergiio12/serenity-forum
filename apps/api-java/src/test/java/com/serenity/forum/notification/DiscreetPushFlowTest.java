@@ -35,12 +35,13 @@ class DiscreetPushFlowTest extends BaseIntegrationTest {
         String admin = login("admin", "Serenidad2026");
 
         Mockito.clearInvocations(pushDelivery);
-        postAs("/api/conversations", friendToken, """
+        JsonNode conversation = jsonOf(postAs("/api/conversations", friendToken, """
                 {"title":"Recaída de esta semana","recipients":["%s"],
                  "message":"Anoche volví a pensar en hacerme daño y no se lo he contado a nadie."}"""
-                .formatted(author)).andExpect(status().isCreated());
+                .formatted(author)).andExpect(status().isCreated()));
         List<PushDeliveryService.Payload> pushed = pushedTo(author);
         assertThat(pushed).hasSize(1);
+        assertThat(pushed.get(0).url()).isEqualTo("/mensajes/" + conversation.path("id").asLong());
         assertThat(pushed.get(0).body()).isEqualTo(friend + " te ha enviado un mensaje privado.")
                 .doesNotContain("hacerme daño").doesNotContain("Recaída");
         // The bell inside the session keeps the excerpt.
@@ -50,12 +51,15 @@ class DiscreetPushFlowTest extends BaseIntegrationTest {
         Mockito.clearInvocations(pushDelivery);
         postAs("/api/members/" + author + "/wall", friendToken,
                 "{\"body\":\"Te vi muy baja en el grupo, ¿hablamos?\"}").andExpect(status().isCreated());
+        assertThat(pushedTo(author).get(0).url()).isEqualTo("/miembros/" + author);
         assertThat(pushedTo(author).get(0).body()).isEqualTo(friend + " ha escrito en tu perfil.")
                 .doesNotContain("muy baja");
 
         Mockito.clearInvocations(pushDelivery);
         postAs("/api/moderation/users/" + author + "/warn", admin,
                 "{\"reason\":\"motivo reservado del equipo\",\"points\":1}").andExpect(status().isOk());
+        JsonNode warning = jsonOf(getAs("/api/notifications", authorToken)).path("items").get(0);
+        assertThat(pushedTo(author).get(0).url()).isEqualTo("/notificaciones/" + warning.path("id").asLong());
         assertThat(pushedTo(author).get(0).body()).isEqualTo("Tienes una notificación nueva.")
                 .doesNotContain("reservado");
     }
@@ -70,9 +74,27 @@ class DiscreetPushFlowTest extends BaseIntegrationTest {
                 "Un hilo cualquiera para medir lo que llega al móvil.");
 
         Mockito.clearInvocations(pushDelivery);
-        postAs("/api/threads/" + threadId + "/posts", login(replier, "Serenidad123"),
-                "{\"content\":\"Una respuesta corriente.\"}").andExpect(status().isCreated());
+        JsonNode reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", login(replier, "Serenidad123"),
+                "{\"content\":\"Una respuesta corriente.\"}").andExpect(status().isCreated()));
+        assertThat(pushedTo(author).get(0).url())
+                .isEqualTo("/t/" + threadId + "#post-" + reply.path("id").asLong());
         assertThat(pushedTo(author).get(0).body()).contains(replier).contains("Hilo con título público");
+    }
+
+    @Test
+    @DisplayName("a comment on somebody else's wall pushes the actual wall, not the author's profile")
+    void wallReplyOpensTheWallsOwner() throws Exception {
+        String owner = registerNamed("duena");
+        String author = registerNamed("escritora");
+        String commenter = registerNamed("comentarista");
+        JsonNode post = jsonOf(postAs("/api/members/" + owner + "/wall", login(author, "Serenidad123"),
+                "{\"body\":\"Una nota en otro muro.\"}").andExpect(status().isCreated()));
+
+        Mockito.clearInvocations(pushDelivery);
+        postAs("/api/profile-posts/" + post.path("id").asLong() + "/comments", login(commenter, "Serenidad123"),
+                "{\"body\":\"Un comentario en el muro.\"}").andExpect(status().isCreated());
+        assertThat(pushedTo(author)).hasSize(1);
+        assertThat(pushedTo(author).get(0).url()).isEqualTo("/miembros/" + owner);
     }
 
     private List<PushDeliveryService.Payload> pushedTo(String username) {

@@ -85,7 +85,7 @@
 
             @if (!isOwnProfile()) {
               <div class="menu-anchor">
-                <button class="btn btn-ghost pill content-menu-btn" type="button" (click)="toggleContentMenu()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
+                <button class="btn btn-ghost pill content-menu-btn" type="button" (click)="toggleContentMenu()" [attr.aria-expanded]="contentMenuOpen()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
                 @if (contentMenuOpen()) {
                   <div class="dropdown-menu">
                     <span class="menu-head">{{ 'Encontrar contenido' | t }}</span>
@@ -112,65 +112,94 @@
             </button>
             @if (modMenuOpen()) {
               <div class="dropdown-menu mod-menu">
-                <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
-                <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
-                       [attr.aria-label]="'Motivo (queda en el registro)' | t"
-                       [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+                @if (auth.can('moderation.isolation') || auth.can('moderation.warnings') || canSanctionTarget()) {
+                  <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
+                  <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
+                         [attr.aria-label]="'Motivo (queda en el registro)' | t"
+                         [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+                }
 
-                <span class="menu-head">{{ 'Contenido del perfil' | t }}</span>
-                <div class="isolate-row">
-                  <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t" [attr.aria-label]="'Perfil que aislar' | t"
-                         [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
-                  <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}</button>
-                </div>
-                <button type="button" (click)="openWarnDialog()">
-                  <app-icon name="warn" [size]="13" /> {{ 'Avisar' | t }}
-                </button>
-                <button type="button" (click)="toggleIsolations()">
-                  <app-icon name="eye-off" [size]="13" /> {{ 'Aislamientos ({n})' | t: { n: isolations().length } }}
-                </button>
-                @if (isolationsOpen()) {
-                  @for (iso of isolations(); track iso.id) {
-                    <button type="button" class="danger subtle"
-                            (click)="liftIsolation(iso.targetUsername)">
-                      <app-icon name="restore" [size]="13" /> {{ 'Retirar aislamiento de {name}' | t: { name: iso.targetUsername } }}
+                @if (auth.can('moderation.isolation') || auth.can('moderation.warnings')) {
+                  <span class="menu-head">{{ 'Contenido del perfil' | t }}</span>
+                }
+                @if (auth.can('moderation.isolation')) {
+                  <div class="isolate-row">
+                    <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t" [attr.aria-label]="'Perfil que aislar' | t"
+                           [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
+                    <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}</button>
+                  </div>
+                  <button type="button" [attr.aria-expanded]="isolationsOpen()" (click)="toggleIsolations()">
+                    <app-icon name="eye-off" [size]="13" /> {{ 'Aislamientos' | t }}
+                  </button>
+                  @if (isolationsOpen()) {
+                    @if (isolationsLoading()) {
+                      <span class="warn-line">{{ 'Cargando…' | t }}</span>
+                    } @else if (isolationsFailed()) {
+                      <button type="button" (click)="loadIsolations()">{{ 'No se pudieron cargar los aislamientos. Reintentar' | t }}</button>
+                    } @else if (isolations().length === 0) {
+                      <span class="warn-line">{{ 'No hay aislamientos activos.' | t }}</span>
+                    } @else {
+                      @for (iso of isolations(); track iso.id) {
+                        <button type="button" class="danger subtle" (click)="liftIsolation(iso.targetUsername)">
+                          <app-icon name="restore" [size]="13" /> {{ 'Retirar aislamiento de {name}' | t: { name: iso.targetUsername } }}
+                        </button>
+                      }
+                    }
+                  }
+                }
+                @if (auth.can('moderation.warnings')) {
+                  <button type="button" (click)="openWarnDialog()">
+                    <app-icon name="warn" [size]="13" /> {{ 'Avisar' | t }}
+                  </button>
+                  <button type="button" [attr.aria-expanded]="warningsOpen()" (click)="toggleWarnings()">
+                    <app-icon name="book" [size]="13" /> {{ 'Historial de avisos' | t }}
+                  </button>
+                  @if (warningsOpen()) {
+                    @if (warningsLoading()) {
+                      <span class="warn-line">{{ 'Cargando…' | t }}</span>
+                    } @else if (warningsFailed()) {
+                      <button type="button" (click)="loadWarnings()">{{ 'No se pudieron cargar los avisos. Reintentar' | t }}</button>
+                    } @else if (warnings().length === 0) {
+                      <span class="warn-line">{{ 'No hay avisos registrados.' | t }}</span>
+                    } @else {
+                      @for (warning of warnings(); track warning.id) {
+                        <span class="warn-line">{{ '+{n} pts' | t: { n: warning.points } }} · {{ warning.reason }}</span>
+                      }
+                    }
+                  }
+                }
+
+                @if (canSanctionTarget()) {
+                  <span class="menu-head">{{ 'Cuenta' | t }}</span>
+                  <span class="menu-subhead">{{ 'Silenciar' | t }}</span>
+                  <div class="mute-row" role="group" [attr.aria-label]="'Silenciar' | t">
+                    @for (option of muteOptions; track option.hours) {
+                      <button type="button" class="mute-chip" (click)="muteFor(option.hours)" [title]="option.label | t" [attr.aria-label]="option.label | t">
+                        <app-icon name="clock" [size]="12" /> {{ option.short }}
+                      </button>
+                    }
+                  </div>
+                  @if (isMutedNow()) {
+                    <button type="button" (click)="unmute(); closeMenus()">
+                      <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
+                    </button>
+                  }
+                  @if (p.member.banned) {
+                    <button type="button" (click)="unban(); closeMenus()">
+                      <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
+                    </button>
+                  } @else {
+                    <button type="button" class="danger" (click)="openBanDialog()">
+                      <app-icon name="lock" [size]="13" /> {{ 'Suspender cuenta…' | t }}
                     </button>
                   }
                 }
-                <button type="button" (click)="toggleWarnings()">
-                  <app-icon name="book" [size]="13" /> {{ 'Historial de avisos ({n})' | t: { n: warnings().length } }}
-                </button>
-                @if (warningsOpen()) {
-                  @for (warning of warnings(); track warning.id) {
-                    <span class="warn-line">{{ '+{n} pts' | t: { n: warning.points } }} · {{ warning.reason }}</span>
-                  }
-                }
-
-                <span class="menu-head">{{ 'Cuenta' | t }}</span>
-                <div class="mute-row">
-                  @for (option of muteOptions; track option.hours) {
-                    <button type="button" class="mute-chip" (click)="muteFor(option.hours)" [title]="option.label | t">
-                      <app-icon name="clock" [size]="12" /> {{ option.short }}
-                    </button>
-                  }
-                </div>
-                @if (isMutedNow()) {
-                  <button type="button" (click)="unmute(); closeMenus()">
-                    <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
+                @if (auth.isAdmin() || auth.can('moderation.audit')) {
+                  <button type="button" [attr.aria-expanded]="staffPanelOpen()" (click)="toggleStaffPanel()">
+                    <app-icon name="crown" [size]="13" />
+                    {{ auth.isAdmin() ? ('Rol e historial…' | t) : ('Historial de moderación' | t) }}
                   </button>
                 }
-                @if (p.member.banned) {
-                  <button type="button" (click)="unban(); closeMenus()">
-                    <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
-                  </button>
-                } @else {
-                  <button type="button" class="danger" (click)="openBanDialog()">
-                    <app-icon name="lock" [size]="13" /> {{ 'Suspender cuenta…' | t }}
-                  </button>
-                }
-                <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
-                  <app-icon name="crown" [size]="13" /> {{ 'Rol e historial…' | t }}
-                </button>
               </div>
             }
           </div>
@@ -191,6 +220,7 @@
           <div class="card-header"><h2>{{ 'Herramientas de moderación de {name}' | t: { name: p.member.username } }}</h2></div>
 
           <div class="card-body staff-grid">
+            @if (canChangeRole()) {
             <div class="staff-block">
               <h3>{{ 'Rol' | t }}</h3>
               <p class="muted">{{ 'Solo los administradores pueden cambiarlo.' | t }}</p>
@@ -205,26 +235,18 @@
                 </button>
               </div>
             </div>
+            }
 
+            @if (auth.can('moderation.audit')) {
             <div class="staff-block">
-              <h3>{{ 'Sanciones' | t }}</h3>
-              <p class="muted">{{ 'Silencios, avisos y suspensiones se aplican desde «Herramientas de moderador», con motivo y duración.' | t }}</p>
+              <h3>{{ 'Inspector de miembros' | t }}</h3>
               <div class="staff-row">
-                @if (p.member.banned) {
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="unban()">
-                    <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
-                  </button>
-                }
-                @if (isMutedNow()) {
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="unmute()">
-                    <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
-                  </button>
-                }
                 <a class="btn btn-ghost btn-sm" routerLink="/moderacion" [queryParams]="{ miembro: p.member.username }">
                   <app-icon name="shield" [size]="13" /> {{ 'Ficha en la consola' | t }}
                 </a>
               </div>
             </div>
+            }
           </div>
 
           @if (canInspectAccounts()) {
@@ -235,8 +257,11 @@
               </p>
               <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
                       [appBusy]="relatedLoading()">
-                {{ relatedLoading() ? ('Comprobando…' | t) : ('Comprobar ahora' | t) }}
+                {{ relatedLoading() ? ('Comprobando…' | t) : relatedFailed() ? ('Reintentar' | t) : ('Comprobar ahora' | t) }}
               </button>
+              @if (relatedFailed()) {
+                <p class="muted" role="alert">{{ 'No se pudieron comprobar las cuentas relacionadas.' | t }}</p>
+              }
               @if (related() !== null) {
                 @if (related()!.length === 0) {
                   <p class="muted">{{ 'Sin coincidencias de acceso compartido.' | t }}</p>
@@ -245,7 +270,10 @@
                     @for (candidate of related()!; track candidate.member.username) {
                       <li>
                         <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
-                        <span class="related-hint">{{ 'Posible cuenta relacionada · mismo último acceso' | t }}</span>
+                        <span class="related-hint">{{ candidate.sharesLastAddress
+                          ? ('Posible cuenta relacionada · mismo último acceso' | t)
+                          : candidate.sharedAccesses === 1 ? ('Posible cuenta relacionada · 1 acceso compartido' | t)
+                          : ('Posible cuenta relacionada · {n} accesos compartidos' | t: { n: candidate.sharedAccesses ?? 0 }) }}</span>
                       </li>
                     }
                   </ul>
@@ -254,12 +282,18 @@
               </div>
           }
 
+          @if (auth.can('moderation.audit')) {
           <div class="card-body history">
             <h3>{{ 'Historial de moderación' | t }}</h3>
-            @if (history().length === 0) {
+            @if (historyLoading()) {
+              <p class="muted">{{ 'Cargando…' | t }}</p>
+            } @else if (historyFailed()) {
+              <p class="muted" role="alert">{{ 'No se pudo cargar el historial.' | t }}</p>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="loadHistory()">{{ 'Reintentar' | t }}</button>
+            } @else if (history().length === 0) {
               <p class="muted">{{ 'Sin actuaciones registradas sobre este miembro.' | t }}</p>
             }
-            @for (entry of history(); track entry.id) {
+            @for (entry of historyFailed() ? [] : history(); track entry.id) {
               <div class="history-row">
                 <span class="action" [class]="'action tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span>
                 <span class="detail">{{ entry.detail || '—' }}</span>
@@ -267,10 +301,11 @@
               </div>
             }
           </div>
+          }
         </section>
       }
 
-      @if (auth.isStaff() && profile(); as p) {
+      @if (auth.can('moderation.warnings') && profile(); as p) {
         <app-staff-notes [username]="p.member.username" />
       }
 
@@ -560,6 +595,8 @@
       </div>
     </aside>
   </div>
+  } @else {
+    <div class="loading" role="status">{{ 'Cargando perfil…' | t }}</div>
   }
 }
 

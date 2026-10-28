@@ -5,6 +5,11 @@
    ============================================================ */
 
 @use '../../../styles/console';
+@use './queue-shared' as queue;
+@use './mobile-table-cards' as mobile;
+
+@include queue.surface;
+@include mobile.cards;
 
 /* ---------- Filtros ---------- */
 
@@ -95,12 +100,16 @@
 /* ---------- Tarjetas de resumen ---------- */
 
 /* El botón de refresco cierra la fila de cifras sin competir con ellas. */
-.console-stats .refresh-overview {
-  margin-left: 0.25rem;
-  display: inline-flex;
+.console-summary-actions {
+  display: flex;
   align-items: center;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
 }
+
+.refresh-overview { display: inline-flex; align-items: center; gap: 0.3rem; }
+.reveal-report { margin-top: 0.4rem; }
 
 .overview-failed { margin-bottom: 1rem; }
 
@@ -157,113 +166,7 @@ button.stat-card {
 
 /* ---------- Tarjetas de denuncia / apelación ---------- */
 
-.report-card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--danger);
-  border-radius: var(--radius-sm);
-  padding: 1rem 1.2rem;
-  margin-bottom: 0.8rem;
 
-  &.resolved {
-    opacity: 0.85;
-    border-left-color: var(--line);
-  }
-
-  &.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    margin-bottom: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .pick {
-    accent-color: var(--accent);
-    cursor: pointer;
-    flex: 0 0 auto;
-  }
-
-  .meta {
-    color: var(--text-faint);
-    font-size: 0.8rem;
-  }
-
-  /* El contenido denunciado, legible sin salir de la cola. */
-  .reported {
-    margin: 0.1rem 0 0.6rem;
-    padding: 0.55rem 0.75rem;
-    border-left: 2px solid var(--line-strong);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    background: var(--panel-raised);
-
-    .reported-text {
-      margin: 0;
-      color: var(--text-strong);
-      font-size: 0.9rem;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-
-    footer {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.4rem;
-      font-size: 0.78rem;
-      color: var(--text-faint);
-    }
-
-    a.username-link { color: var(--accent); font-weight: 600; }
-  }
-
-  .sensitive-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 1px 7px;
-    border-radius: var(--radius-sm);
-    background: var(--orange-soft);
-    color: var(--orange);
-    font-size: 0.7rem;
-    font-weight: 600;
-  }
-
-  .reason {
-    margin: 0.2rem 0;
-    color: var(--text-strong);
-    font-size: 1rem;
-  }
-
-  .target {
-    margin: 0.2rem 0 0.6rem;
-    color: var(--text-muted);
-    font-size: 0.88rem;
-
-    a { color: var(--accent); }
-
-    .jump {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 1.5rem; /* 24 px: en móvil baja de línea y queda pegado al título (2.5.8, U-59) */
-      margin-left: 0.5rem;
-      font-size: 0.8rem;
-    }
-  }
-
-  .handled {
-    margin: 0.4rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-  }
-}
 
 /* ---------- Ficha del autor ---------- */
 
@@ -388,40 +291,7 @@ button.stat-card {
   }
 }
 
-.status-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-sm);
-  padding: 0.18rem 0.5rem;
 
-  &.open {
-    background: rgb(231 76 60 / 0.16);
-    color: var(--danger-text);
-  }
-
-  &.resolved {
-    background: rgb(46 168 134 / 0.16);
-    color: var(--brand);
-  }
-
-  &.dismissed {
-    background: rgb(140 150 165 / 0.16);
-    color: var(--text-muted);
-  }
-
-  /* Cuarentena: retenido a la espera de veredicto. */
-  &.pending {
-    background: var(--orange-soft);
-    color: var(--orange);
-  }
-
-  &.sensitive {
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
-}
 
 /* Cabecera de la denuncia: categoría y tipo de contenido como chapas
    discretas, con el tono del registro (normas = peligro, spam = aviso,
@@ -516,7 +386,7 @@ tr.inactive td { opacity: 0.62; }
 .warn-panel {
   margin-top: 1.2rem;
 
-  h3 {
+  h2 {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -553,27 +423,7 @@ tr.inactive td { opacity: 0.62; }
 
 /* ---------- Estados vacíos ---------- */
 
-.empty-state {
-  text-align: center;
-  color: var(--text-muted);
-  background: var(--panel);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-sm);
-  padding: 2.2rem 1rem;
 
-  .empty-icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    margin: 0 auto 0.6rem;
-    border-radius: 50%;
-    background: var(--brand-soft);
-    color: var(--brand);
-  }
-
-  p { margin: 0; }
-}
 
 /* Quarantine queue: first posts of new accounts waiting for review. */
 .quarantine-panel {
@@ -582,25 +432,7 @@ tr.inactive td { opacity: 0.62; }
   gap: 12px;
 }
 
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 
-  h2 {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: 1;
-  }
-
-  p {
-    flex-basis: 100%;
-    margin: 0;
-  }
-}
 
 .empty-note {
   padding: 16px 0;
@@ -678,3 +510,15 @@ app-team-activity { display: block; margin-top: 1.2rem; }
 }
 
 .inspector-panel .member-context { margin-bottom: 0; }
+
+/* Mobile navigation is one scrollable strip; the active destination is revealed on navigation. */
+@media (max-width: 56.25em) {
+  .moderation-navigation {
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 45em) {
+  .isolation-fields input { width: 100%; }
+}

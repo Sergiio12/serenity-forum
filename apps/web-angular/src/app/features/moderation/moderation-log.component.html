@@ -36,15 +36,16 @@
     </div>
   } @else {
     <div class="table-wrap">
-      <table class="log-table console-table" [attr.aria-label]="'Registro||bitácora' | t">
-        <thead>
-          <tr><th>{{ 'Acción' | t }}</th><th>{{ 'Objetivo' | t }}</th><th>{{ 'Detalle' | t }}</th><th>{{ 'Moderador' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
+      <table role="table" class="log-table console-table mobile-cards" [attr.aria-label]="'Registro||bitácora' | t">
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">{{ 'Acción' | t }}</th><th scope="col" role="columnheader">{{ 'Objetivo' | t }}</th><th scope="col" role="columnheader">{{ 'Detalle' | t }}</th><th scope="col" role="columnheader">{{ 'Moderador' | t }}</th><th scope="col" role="columnheader">{{ 'Cuándo' | t }}</th></tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (entry of page.items; track entry.id) {
-            <tr>
-              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
-              <td>
+            <tr role="row">
+              <td role="cell"><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
+              <td role="cell" [attr.data-label]="'Objetivo' | t">
+                <span>
                 @if (entry.targetType) {
                   <span class="target-type">{{ entry.targetType | lowercase }}</span>
                 }
@@ -53,11 +54,12 @@
                 } @else {
                   {{ entry.targetLabel }}
                 }
+                </span>
               </td>
-              <td class="detail">{{ entry.detail || '—' }}</td>
-              <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
+              <td role="cell" class="detail" [attr.data-label]="'Detalle' | t">{{ entry.detail || '—' }}</td>
+              <td role="cell" [attr.data-label]="'Moderador' | t"><a [routerLink]="['/miembros', entry.moderatorUsername]"
                      [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>
-              <td>{{ entry.createdAt | timeAgo }}</td>
+              <td role="cell" [attr.data-label]="'Cuándo' | t">{{ entry.createdAt | timeAgo }}</td>
             </tr>
           }
         </tbody>

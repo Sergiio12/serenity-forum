@@ -38,14 +38,14 @@ describe('notificationLink', () => {
   it('a reply opens the thread on the anchor of the message, by public keys', () => {
     expect(notificationLink(notification({ postId: 7, postKey: 'clave-mensaje' }))).toEqual({
       commands: ['/t', 'clave-hilo'],
-      extras: { fragment: 'post-clave-mensaje' },
+      extras: { fragment: 'post-clave-mensaje', onSameUrlNavigation: 'reload' },
     });
   });
 
   it('falls back to the numeric ids when the keys are missing', () => {
     expect(notificationLink(notification({ threadKey: null, postId: 7, postKey: null }))).toEqual({
       commands: ['/t', 42],
-      extras: { fragment: 'post-7' },
+      extras: { fragment: 'post-7', onSameUrlNavigation: 'reload' },
     });
   });
 
@@ -59,7 +59,30 @@ describe('notificationLink', () => {
       .toEqual({ commands: ['/mensajes', 'clave-hilo'] });
   });
 
-  it('a notification with nowhere to go yields null', () => {
-    expect(notificationLink(notification({ type: 'FOLLOW', threadId: null, threadKey: null }))).toBeNull();
+  it('a profile post opens the recipient’s wall and a follow opens its actor', () => {
+    expect(notificationLink(notification({ type: 'PROFILE_POST', threadId: null }), 'lectora'))
+      .toEqual({ commands: ['/miembros', 'lectora'] });
+    expect(notificationLink(notification({ type: 'FOLLOW', threadId: null, actorUsername: 'rocio' })))
+      .toEqual({ commands: ['/miembros', 'rocio'] });
+  });
+
+  it('profile replies, likes and mentions open the wall that the API actually names', () => {
+    for (const type of ['PROFILE_REPLY', 'LIKE', 'MENTION'] as const) {
+      expect(notificationLink(notification({ type, threadId: null, targetProfileUsername: 'perfil_real' }), 'lectora'))
+        .toEqual({ commands: ['/miembros', 'perfil_real'] });
+    }
+  });
+
+  it('an appeal opens the moderation appeal queue', () => {
+    expect(notificationLink(notification({ type: 'APPEAL_FILED', threadId: null }))).toEqual({
+      commands: ['/moderacion'], extras: { queryParams: { pestana: 'apelaciones' } },
+    });
+  });
+
+  it('an event without recoverable content opens its own detail, never a guessed wall', () => {
+    for (const type of ['PROFILE_POST', 'PROFILE_REPLY', 'FOLLOW', 'REPORT_CLOSED', 'WARNING'] as const) {
+      expect(notificationLink(notification({ id: 17, type, threadId: null, actorUsername: null })))
+        .toEqual({ commands: ['/notificaciones', 17] });
+    }
   });
 });

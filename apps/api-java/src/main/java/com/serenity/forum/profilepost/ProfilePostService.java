@@ -101,7 +101,8 @@ public class ProfilePostService {
         ForumUser author = userService.requireUser(authorUsername);
         WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
-            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.", owner.getUsername());
+            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.",
+                    owner.getUsername());
         }
         if (!settingsService.acceptsWallPosts(owner, author)) {
             throw new ForbiddenException("{0} no acepta publicaciones en su muro.", owner.getUsername());
@@ -109,9 +110,9 @@ public class ProfilePostService {
         // The wall has no quarantine: the filters refuse here what they would hold in a thread.
         wordFilters.refuseIfMatched(request.body(), author);
         ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
-        notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
+        notificationService.notifyOnProfile(owner, author, NotificationType.PROFILE_POST, owner.getUsername(),
                 Notice.of("{0} ha escrito en tu perfil: {1}", author.getUsername(), excerpt(post.getBody())));
-        mentionService.notifyMentions(post.getBody(), author, null, null);
+        mentionService.notifyMentionsOnProfile(post.getBody(), author, owner.getUsername());
         ProfilePostDto dto = toDto(post, author);
         return safety.screenWallPost(post) ? dto.withSupportOffered() : dto;
     }
@@ -135,7 +136,8 @@ public class ProfilePostService {
             // The bell rings for whoever wrote the words, not for the wall they
             // are on (S-96): a like on your note in somebody else's profile is
             // yours to hear about.
-            notificationService.notifyOncePer(post.getAuthor(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
+            notificationService.notifyOncePerOnProfile(post.getAuthor(), user, NotificationType.LIKE,
+                    LIKE_BELL_WINDOW, post.getOwner().getUsername(),
                     Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
@@ -167,11 +169,11 @@ public class ProfilePostService {
         ProfilePostComment saved = stores.comments()
                 .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
         if (!postAuthor.getId().equals(commenter.getId())) {
-            notificationService.notify(postAuthor, commenter, NotificationType.PROFILE_REPLY, null, null,
-                    Notice.of("{0} ha comentado tu publicación: {1}", commenter.getUsername(),
-                            excerpt(saved.getBody())));
+            notificationService.notifyOnProfile(postAuthor, commenter, NotificationType.PROFILE_REPLY,
+                    post.getOwner().getUsername(), Notice.of("{0} ha comentado tu publicación: {1}",
+                            commenter.getUsername(), excerpt(saved.getBody())));
         }
-        mentionService.notifyMentions(saved.getBody(), commenter, null, null);
+        mentionService.notifyMentionsOnProfile(saved.getBody(), commenter, post.getOwner().getUsername());
         ProfilePostDto dto = toDto(post, commenter);
         return safety.screenWallComment(saved) ? dto.withSupportOffered() : dto;
     }
@@ -193,7 +195,8 @@ public class ProfilePostService {
             stores.commentLikes().save(new ProfilePostCommentLike(comment, user, Instant.now()));
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
-                notificationService.notifyOncePer(comment.getAuthor(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
+                notificationService.notifyOncePerOnProfile(comment.getAuthor(), user, NotificationType.LIKE,
+                        LIKE_BELL_WINDOW, comment.getPost().getOwner().getUsername(),
                         Notice.of("A {0} le gusta tu comentario.", user.getUsername()));
             }
         }

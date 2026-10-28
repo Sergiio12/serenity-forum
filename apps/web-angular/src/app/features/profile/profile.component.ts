@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { ModerationApi } from '../../core/moderation-api.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
-import { ConfirmService } from '../../core/confirm.service';
+import { ConfirmOptions, ConfirmService } from '../../core/confirm.service';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { ladderProgress, titleStep } from '../../core/member-titles';
 import {
@@ -45,6 +46,7 @@ const MUTE_OPTIONS = [
 ];
 
 type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
+const PROFILE_TABS: ReadonlyArray<string> = ['muro', 'actividad', 'mensajes', 'info'];
 
 /**
  * Member profile in the style of the CubeCraft member page: banner with an
@@ -74,10 +76,12 @@ export class ProfileComponent implements OnInit {
   private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(FeedbackService);
 
   readonly auth = inject(AuthStore);
   private readonly confirm = inject(ConfirmService);
+  private profileConfirmation: unknown = null;
 
   readonly profile = signal<MemberProfile | null>(null);
   /** Where the member stands on the title ladder and what the next step costs. */
@@ -106,6 +110,9 @@ export class ProfileComponent implements OnInit {
   readonly modMenuOpen = signal(false);
   readonly staffPanelOpen = signal(false);
   readonly history = signal<LogEntry[]>([]);
+  readonly historyLoading = signal(false);
+  readonly historyFailed = signal(false);
+  private profileRevision = 0;
   /** Same words and colours as the moderation log. */
   readonly actionLabel = actionLabel;
   readonly actionTone = actionTone;
@@ -123,11 +130,13 @@ export class ProfileComponent implements OnInit {
   readonly editLocation = signal('');
   readonly editSignature = signal('');
 
-  /** Staff viewing somebody else can moderate from the profile itself. */
-  readonly canManage = computed(() => {
-    const current = this.profile();
-    return this.auth.isStaff() && current !== null && !this.isOwnProfile();
-  });
+  /** Only show the profile tools for permissions that actually have actions here. */
+  readonly canManage = computed(() => this.profile() !== null && !this.isOwnProfile()
+    && (this.canSanctionTarget() || ['moderation.isolation', 'moderation.warnings', 'moderation.audit']
+      .some((permission) => this.auth.can(permission))));
+  /** Sanctions on a member of the team are reserved for administrators. */
+  readonly canSanctionTarget = computed(() => this.auth.can('moderation.bans')
+    && (this.auth.isAdmin() || !this.profile()?.member.staff));
 
   /** True while an active silence is in force on this member. */
   readonly isMutedNow = computed(() => {
@@ -140,23 +149,51 @@ export class ProfileComponent implements OnInit {
   readonly canInspectAccounts = computed(() => this.auth.isAdmin() && !this.isOwnProfile());
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
+    this.destroyRef.onDestroy(() => { this.profileRevision++; this.cancelProfileConfirmation(); });
+    // Angular reuses this page when a bell opens the same profile with a
+    // different query. Keep the visible tab in step, including browser back.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const requested = params.get('tab');
+      this.tab.set(requested && PROFILE_TABS.includes(requested) ? requested as ProfileTab : 'muro');
+    });
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const username = params.get('username');
-      if (username) {
+      if (username && username !== this.lastUsername) {
+        this.cancelProfileConfirmation();
+        this.profileRevision++;
+        this.profile.set(null); this.notFound.set(false); this.followersPreview.set([]);
+        this.warnDialogOpen.set(false); this.warnSending.set(false); this.banDialogOpen.set(false);
+        this.staffReason.set(''); this.isolateTarget.set(''); this.socialDialog.set(null); this.editing.set(false);
+        this.warnings.set([]);
+        this.warningsOpen.set(false);
+        this.warningsLoading.set(false); this.warningsFailed.set(false);
+        this.isolations.set([]);
+        this.isolationsOpen.set(false);
+        this.isolationsLoading.set(false); this.isolationsFailed.set(false);
+        this.historyLoading.set(false);
+        this.historyFailed.set(false);
+        this.related.set(null); this.relatedLoading.set(false); this.relatedFailed.set(false);
         this.isOwnProfile.set(this.auth.user()?.username === username);
-        this.tab.set('muro');
         this.closeMenus();
         this.staffPanelOpen.set(false);
         this.history.set([]);
-        // Deep links like /miembros/yo?tab=info come from the account popup.
-        const requested = this.route.snapshot.queryParamMap.get('tab');
-        const validTabs: ReadonlyArray<string> = ['muro', 'actividad', 'mensajes', 'info'];
-        if (requested && validTabs.includes(requested)) {
-          this.tab.set(requested as ProfileTab);
-        }
         this.reload(username);
       }
     });
+  }
+
+  /** Cancel only our own pending confirmation when its target profile goes away. */
+  private async confirmForProfile(options: ConfirmOptions): Promise<boolean> {
+    const answer = this.confirm.confirm(options);
+    const pending = this.confirm.current();
+    this.profileConfirmation = pending;
+    try { return await answer; }
+    finally { if (this.profileConfirmation === pending) { this.profileConfirmation = null; } }
+  }
+
+  private cancelProfileConfirmation(): void {
+    if (this.profileConfirmation && this.confirm.current() === this.profileConfirmation) { this.confirm.settle(false); }
+    this.profileConfirmation = null;
   }
 
   /** Dates in the forum tone, shared with the wall (`profile-format.ts`). */
@@ -220,9 +257,12 @@ export class ProfileComponent implements OnInit {
   toggleModMenu(): void {
     this.contentMenuOpen.set(false);
     this.modMenuOpen.update((open) => !open);
-    if (this.modMenuOpen() && this.history().length === 0) {
-      this.loadHistory();
-    }
+  }
+
+  toggleStaffPanel(): void {
+    this.staffPanelOpen.update((open) => !open);
+    this.closeMenus();
+    if (this.staffPanelOpen() && this.auth.can('moderation.audit')) { this.loadHistory(); }
   }
 
   /** Whether the timeline can still grow (threads or messages beyond what is on screen). */
@@ -305,25 +345,37 @@ export class ProfileComponent implements OnInit {
 
   loadHistory(): void {
     const username = this.profile()?.member.username;
-    if (!username) {
+    if (!username || !this.auth.can('moderation.audit')) {
       return;
     }
+    const revision = this.profileRevision;
+    this.historyLoading.set(true);
+    this.historyFailed.set(false);
     this.api.moderationHistory(username).subscribe({
-      next: (entries) => this.history.set(entries),
-      error: () => this.history.set([]),
+      next: (entries) => {
+        if (revision !== this.profileRevision) { return; }
+        this.history.set(entries); this.historyLoading.set(false);
+      },
+      error: () => {
+        if (revision !== this.profileRevision) { return; }
+        this.historyLoading.set(false); this.historyFailed.set(true);
+      },
     });
   }
 
-  muteFor(hours: number): void {
+  muteFor(hours: number): Promise<void> {
     this.muteHours.set(hours);
-    this.mute();
+    const action = this.mute();
     this.closeMenus();
+    return action;
   }
 
 
   readonly isolateTarget = signal('');
   readonly isolations = signal<Isolation[]>([]);
   readonly isolationsOpen = signal(false);
+  readonly isolationsLoading = signal(false);
+  readonly isolationsFailed = signal(false);
 
   toggleIsolations(): void {
     const username = this.profile()?.member.username;
@@ -331,31 +383,43 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.isolationsOpen.update((open) => !open);
-    if (this.isolationsOpen()) {
-      this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
-    }
+    if (this.isolationsOpen()) { this.loadIsolations(); }
+  }
+
+  loadIsolations(): void {
+    const username = this.profile()?.member.username;
+    if (!username || !this.auth.can('moderation.isolation')) { return; }
+    const revision = this.profileRevision;
+    this.isolationsLoading.set(true); this.isolationsFailed.set(false);
+    this.moderationApi.userIsolations(username).subscribe({
+      next: (list) => {
+        if (revision !== this.profileRevision) { return; }
+        this.isolations.set(list); this.isolationsLoading.set(false);
+      },
+      error: () => {
+        if (revision !== this.profileRevision) { return; }
+        this.isolationsLoading.set(false); this.isolationsFailed.set(true);
+      },
+    });
   }
 
   async isolate(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const target = this.isolateTarget().trim();
+    const reason = this.staffReason().trim() || null;
+    const revision = this.profileRevision;
+    if (!username || !target || !this.auth.can('moderation.isolation')) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Aislar perfiles'),
       message: this.i18n.t('El miembro dejará de poder interactuar con el perfil indicado.'),
       confirmLabel: this.i18n.t('Aislar'),
       danger: true,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    const target = this.isolateTarget().trim();
-    if (!username || !target) {
-      return;
-    }
-    this.moderationApi.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
+    if (!confirmed || revision !== this.profileRevision || !this.auth.can('moderation.isolation')) { return; }
+    this.moderationApi.isolateUser(username, target, reason).subscribe({
       next: () => {
-        this.isolateTarget.set('');
         this.toast.success(this.i18n.t('{name} ya no puede interactuar con {target}.', { name: username, target }));
-        this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
+        if (revision === this.profileRevision) { this.isolateTarget.set(''); this.loadIsolations(); }
       },
       error: () => this.toast.error(this.i18n.t('No se pudo crear el aislamiento.')),
     });
@@ -390,6 +454,7 @@ export class ProfileComponent implements OnInit {
   /** Staff-only: possibly related accounts of the profile being viewed. */
   readonly related = signal<RelatedAccount[] | null>(null);
   readonly relatedLoading = signal(false);
+  readonly relatedFailed = signal(false);
   readonly socialMembers = signal<MemberCard[]>([]);
   readonly socialLoading = signal(false);
   readonly socialFailed = signal(false);
@@ -447,7 +512,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
+      this.auth.redirectGuestToLogin();
       return;
     }
     const previous = this.profile();
@@ -470,17 +535,20 @@ export class ProfileComponent implements OnInit {
   /** Loads (once per open) the staff-only related-accounts hint. */
   loadRelated(): void {
     const username = this.profile()?.member.username;
-    if (!username || this.auth.isAdmin() === false) {
+    if (!username || this.auth.isAdmin() === false || this.relatedLoading()) {
       return;
     }
-    this.relatedLoading.set(true);
+    const revision = this.profileRevision;
+    this.related.set(null); this.relatedFailed.set(false); this.relatedLoading.set(true);
     this.moderationApi.relatedAccounts(username).subscribe({
       next: (list) => {
+        if (revision !== this.profileRevision) { return; }
         this.related.set(list);
         this.relatedLoading.set(false);
       },
       error: () => {
-        this.related.set([]);
+        if (revision !== this.profileRevision) { return; }
+        this.relatedFailed.set(true);
         this.relatedLoading.set(false);
       },
     });
@@ -562,6 +630,8 @@ export class ProfileComponent implements OnInit {
   // ---- Avisos formales (staff) ----
   readonly warnings = signal<Warning[]>([]);
   readonly warningsOpen = signal(false);
+  readonly warningsLoading = signal(false);
+  readonly warningsFailed = signal(false);
   readonly warnDialogOpen = signal(false);
   /** A warning is on its way: the dialog button waits and a second Enter does nothing. */
   readonly warnSending = signal(false);
@@ -571,9 +641,24 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.warningsOpen.update((open) => !open);
-    if (this.warningsOpen()) {
-      this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
-    }
+    if (this.warningsOpen()) { this.loadWarnings(); }
+  }
+
+  loadWarnings(): void {
+    const username = this.profile()?.member.username;
+    if (!username || !this.auth.can('moderation.warnings')) { return; }
+    const revision = this.profileRevision;
+    this.warningsLoading.set(true); this.warningsFailed.set(false);
+    this.moderationApi.userWarnings(username).subscribe({
+      next: (list) => {
+        if (revision !== this.profileRevision) { return; }
+        this.warnings.set(list); this.warningsLoading.set(false);
+      },
+      error: () => {
+        if (revision !== this.profileRevision) { return; }
+        this.warningsLoading.set(false); this.warningsFailed.set(true);
+      },
+    });
   }
 
   openWarnDialog(): void {
@@ -583,101 +668,89 @@ export class ProfileComponent implements OnInit {
 
   /** The dialog has validated the warning; the page asks for a confirmation and sends it. */
   async sendWarn(warning: WarnSubmission): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const revision = this.profileRevision;
+    if (!username || this.warnSending() || !this.auth.can('moderation.warnings')) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Enviar aviso formal'),
       message: this.i18n.t('El miembro recibirá el aviso con sus puntos y quedará en su historial.'),
       confirmLabel: this.i18n.t('Enviar aviso'),
       danger: true,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    if (!username || this.warnSending()) {
-      return;
-    }
+    if (!confirmed || revision !== this.profileRevision || !this.auth.can('moderation.warnings') || this.warnSending()) { return; }
     this.warnSending.set(true);
     this.moderationApi.warnUser(username, warning.reason, warning.points).subscribe({
       next: () => {
+        this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: username }));
+        if (revision !== this.profileRevision) { return; }
         this.warnSending.set(false);
         this.warnDialogOpen.set(false);
-        this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: username }));
-        if (this.warningsOpen()) {
-          this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
-        }
+        if (this.warningsOpen()) { this.loadWarnings(); }
       },
       error: () => {
-        this.warnSending.set(false);
+        if (revision === this.profileRevision) { this.warnSending.set(false); }
         this.toast.error(this.i18n.t('No se pudo enviar el aviso.'));
       },
     });
   }
 
   async liftIsolation(target: string): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const revision = this.profileRevision;
+    if (!username || !this.auth.can('moderation.isolation')) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Retirar aislamiento'),
       message: this.i18n.t('El miembro volverá a poder interactuar con el perfil indicado.'),
       confirmLabel: this.i18n.t('Retirar'),
       danger: false,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
+    if (!confirmed || revision !== this.profileRevision || !this.auth.can('moderation.isolation')) { return; }
     this.moderationApi.liftIsolation(username, target).subscribe({
       next: () => {
         this.toast.success(this.i18n.t('Aislamiento retirado.'));
-        this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
+        if (revision === this.profileRevision) { this.loadIsolations(); }
       },
       error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
     });
   }
 
   async mute(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const revision = this.profileRevision;
+    const hours = this.muteHours();
+    const reason = this.staffReason().trim();
+    if (!username || !this.canSanctionTarget()) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Silenciar miembro'),
       message: this.i18n.t('El miembro no podrá escribir en hilos, muros ni conversaciones durante el tiempo indicado.'),
       confirmLabel: this.i18n.t('Silenciar'),
       danger: true,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
-    const hours = this.muteHours();
-    this.moderationApi.muteUser(username, hours, this.staffReason().trim()).subscribe({
+    if (!confirmed || revision !== this.profileRevision || !this.canSanctionTarget()) { return; }
+    this.moderationApi.muteUser(username, hours, reason).subscribe({
       next: () => {
         this.toast.success(this.i18n.t('{name} silenciado: {duration}.', { name: username, duration: this.muteLabel(hours) }));
-        this.afterStaffAction();
+        this.afterStaffAction(revision);
       },
       error: () => this.toast.error(this.i18n.t('No se pudo silenciar al miembro.')),
     });
   }
 
   async unmute(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const revision = this.profileRevision;
+    if (!username || !this.canSanctionTarget()) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Levantar silencio'),
       message: this.i18n.t('El miembro recuperará la palabra en todo el foro.'),
       confirmLabel: this.i18n.t('Levantar'),
       danger: false,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
+    if (!confirmed || revision !== this.profileRevision || !this.canSanctionTarget()) { return; }
     this.moderationApi.unmuteUser(username).subscribe({
       next: () => {
         this.toast.success(this.i18n.t('Silencio levantado.'));
-        this.afterStaffAction();
+        this.afterStaffAction(revision);
       },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar el silencio.')),
     });
@@ -696,25 +769,27 @@ export class ProfileComponent implements OnInit {
    */
   async ban(): Promise<void> {
     const username = this.profile()?.member.username;
-    if (!username) {
+    if (!username || !this.canSanctionTarget()) {
       return;
     }
+    const revision = this.profileRevision;
+    const reason = this.staffReason().trim() || 'Incumplimiento de las normas';
     const seconds = this.banSeconds();
     const label = this.i18n.t(banDurationLabel(seconds)).toLowerCase();
-    const confirmed = await this.confirm.confirm({
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Suspender cuenta'),
       message: this.i18n.t('El acceso de {name} quedará bloqueado ({duration}). Podrá apelar desde su cuenta.', { name: username, duration: label }),
       confirmLabel: this.i18n.t('Suspender'),
       danger: true,
     });
-    if (!confirmed) {
+    if (!confirmed || revision !== this.profileRevision || !this.canSanctionTarget()) {
       return;
     }
-    this.moderationApi.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', seconds).subscribe({
+    this.moderationApi.banUser(username, reason, seconds).subscribe({
       next: () => {
-        this.banDialogOpen.set(false);
-        this.toast.info(`Cuenta de ${username} suspendida (${label}).`);
-        this.afterStaffAction();
+        if (revision === this.profileRevision) { this.banDialogOpen.set(false); }
+        this.toast.info(this.i18n.t('Cuenta de {name} suspendida ({duration}).', { name: username, duration: label }));
+        this.afterStaffAction(revision);
       },
       error: () => this.toast.error(this.i18n.t('No se pudo suspender la cuenta.')),
     });
@@ -722,34 +797,33 @@ export class ProfileComponent implements OnInit {
 
   unban(): void {
     const username = this.profile()?.member.username;
-    if (!username) {
+    if (!username || !this.canSanctionTarget()) {
       return;
     }
+    const revision = this.profileRevision;
     this.moderationApi.unbanUser(username).subscribe({
       next: () => {
         this.toast.success(this.i18n.t('Suspensión levantada.'));
-        this.afterStaffAction();
+        this.afterStaffAction(revision);
       },
       error: () => this.toast.error(this.i18n.t('No se pudo levantar la suspensión.')),
     });
   }
 
   async changeRole(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
+    const username = this.profile()?.member.username;
+    const revision = this.profileRevision;
+    const role = this.staffRole();
+    if (!username || !this.canChangeRole()) { return; }
+    const confirmed = await this.confirmForProfile({
       title: this.i18n.t('Cambiar rol'),
       message: this.i18n.t('El nuevo rol se aplicará al miembro y quedará en el registro de moderación.'),
       confirmLabel: this.i18n.t('Cambiar rol'),
       danger: false,
     });
-    if (!confirmed) {
-      return;
-    }
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
-    this.moderationApi.changeRole(username, this.staffRole()).subscribe({
-      next: () => this.afterStaffAction(),
+    if (!confirmed || revision !== this.profileRevision || !this.canChangeRole()) { return; }
+    this.moderationApi.changeRole(username, role).subscribe({
+      next: () => this.afterStaffAction(revision),
       error: () => this.toast.error(this.i18n.t('No se pudo cambiar el rol.')),
     });
   }
@@ -759,7 +833,8 @@ export class ProfileComponent implements OnInit {
     return MUTE_OPTIONS.find((option) => option.hours === hours)?.short ?? `${hours} h`;
   }
 
-  private afterStaffAction(): void {
+  private afterStaffAction(revision: number): void {
+    if (revision !== this.profileRevision) { return; }
     this.staffReason.set('');
     this.closeMenus();
     this.loadHistory();
@@ -781,8 +856,10 @@ export class ProfileComponent implements OnInit {
     this.failed.set(false);
     this.threadHistory.reset();
     this.postHistory.reset();
+    const revision = this.profileRevision;
     this.api.member(username).subscribe({
       next: (profile) => {
+        if (revision !== this.profileRevision) { return; }
         this.profile.set(profile);
         this.staffRole.set(profile.member.role);
         this.title.setTitle(`${profile.member.username} — Serenity`);
@@ -791,6 +868,7 @@ export class ProfileComponent implements OnInit {
           'profile');
       },
       error: (error) => {
+        if (revision !== this.profileRevision) { return; }
         const status = problemStatus(error);
         if (status === 404 || status === 410) {
           this.notFound.set(true);
@@ -803,8 +881,8 @@ export class ProfileComponent implements OnInit {
     });
     // Nine avatars are all the preview shows, so nine are all it asks for (S-104).
     this.api.followers(username, 0, 9).subscribe({
-      next: (result) => this.followersPreview.set(result.items.slice(0, 9)),
-      error: () => this.followersPreview.set([]),
+      next: (result) => { if (revision === this.profileRevision) { this.followersPreview.set(result.items.slice(0, 9)); } },
+      error: () => { if (revision === this.profileRevision) { this.followersPreview.set([]); } },
     });
   }
 

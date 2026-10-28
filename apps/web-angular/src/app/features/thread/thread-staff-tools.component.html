@@ -1,10 +1,10 @@
 @let t = thread();
 <div class="mod-strip">
   <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> {{ 'Moderación' | t }}</span>
-  <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
+  <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)">
     <app-icon name="pin" [size]="13" /> {{ t.sticky ? ('Quitar fijado' | t) : ('Fijar' | t) }}
   </button>
-  <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
+  <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)">
     @if (t.locked) {
       <app-icon name="unlock" [size]="13" /> {{ 'Abrir' | t }}
     } @else {

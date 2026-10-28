@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
 import { NotificationStore } from '../../core/notification-store';
@@ -35,25 +37,30 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
   imports: [TPipe, AppIconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible()) {
-      <nav class="staff-bar" [attr.aria-label]="'Barra del equipo' | t">
+    @if (visible() && (!inModeration() || factorNudge())) {
+      <nav class="staff-bar" [class.security-only]="inModeration()" [attr.aria-label]="'Barra del equipo' | t">
+        @if (!inModeration()) {
         <span class="staff-bar-label">
           <app-icon name="shield" [size]="12" aria-hidden="true" /> <span>{{ 'Equipo' | t }}</span>
         </span>
         @for (queue of queues(); track queue.id) {
-          <a class="staff-queue" [class.attention]="count(queue.id) > 0"
+          <a class="staff-queue" [class.attention]="canReadCounts() && count(queue.id) > 0"
              routerLink="/moderacion" [queryParams]="{ pestana: queue.tab }">
             <app-icon [name]="queue.icon" [size]="12" aria-hidden="true" />
             <span>{{ queue.label | t }}</span>
-            <strong [attr.aria-label]="'{n} pendientes de revisar' | t: { n: count(queue.id) }">{{ count(queue.id) }}</strong>
+            @if (canReadCounts()) {
+              <strong [attr.aria-label]="'{n} pendientes de revisar' | t: { n: count(queue.id) }">{{ count(queue.id) }}</strong>
+            }
           </a>
         }
         <span class="spacer"></span>
+        }
         @switch (factorNudge()) {
           @case ('none') {
             <a class="staff-link factor-nudge exposed" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
                fragment="passkeys-block"
-               [attr.title]="'Tu cuenta tiene permisos y solo la protege la contraseña: activa un segundo paso.' | t">
+               [attr.title]="'Tu cuenta tiene permisos y solo la protege la contraseña: activa un segundo paso.' | t"
+               [attr.aria-label]="'Tu cuenta tiene permisos y solo la protege la contraseña: activa un segundo paso.' | t">
               <app-icon name="lock" [size]="12" aria-hidden="true" />
               <span>{{ 'Sin segundo paso' | t }}</span>
             </a>
@@ -61,19 +68,22 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
           @case ('code') {
             <a class="staff-link factor-nudge" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
                fragment="passkeys-block"
-               [attr.title]="'El código de la app puede retransmitirse en una página falsa; una llave de acceso no.' | t">
+               [attr.title]="'El código de la app puede retransmitirse en una página falsa; una llave de acceso no.' | t"
+               [attr.aria-label]="'El código de la app puede retransmitirse en una página falsa; una llave de acceso no.' | t">
               <app-icon name="lock" [size]="12" aria-hidden="true" />
               <span>{{ 'Añade una llave de acceso' | t }}</span>
             </a>
           }
         }
-        <a class="staff-link" routerLink="/moderacion">
+        @if (!inModeration()) {
+        <a class="staff-link" routerLink="/moderacion" [attr.aria-label]="'Centro de moderación' | t">
           <app-icon name="chart" [size]="12" aria-hidden="true" /> <span>{{ 'Centro de moderación' | t }}</span>
         </a>
         @if (auth.isAdmin()) {
-          <a class="staff-link" routerLink="/admin">
+          <a class="staff-link" routerLink="/admin" [attr.aria-label]="'Administración' | t">
             <app-icon name="gear" [size]="12" aria-hidden="true" /> <span>{{ 'Administración' | t }}</span>
           </a>
+        }
         }
       </nav>
     }
@@ -153,11 +163,14 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
       &.exposed { color: var(--danger-text); }
     }
 
-    /* Narrow screens: the queues keep their words, the rest keeps its icon. */
+    /* Keep the security warning visible, even where the queue strip scrolls. */
     @media (max-width: 45em) {
-      .staff-bar-label span, .staff-link span { display: none; }
-      .staff-bar-label { padding-right: 0.4rem; }
+      .staff-bar-label, .staff-link:not(.factor-nudge) span { display: none; }
+      .factor-nudge { order: -1; }
     }
+
+    .security-only { min-height: 30px; }
+    .security-only .factor-nudge { padding-inline: 0; }
   `],
 })
 export class StaffBarComponent {
@@ -166,6 +179,17 @@ export class StaffBarComponent {
   readonly queues = computed(() => STAFF_QUEUES.filter((queue) => this.auth.can(queue.permission)));
 
   private readonly notifications = inject(NotificationStore);
+  private readonly router = inject(Router);
+  private readonly navigation = toSignal(this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
+    { initialValue: null });
+
+  /** Inside the console its own navigation replaces the repeated queue strip. */
+  readonly inModeration = computed(() => {
+    this.navigation();
+    return this.router.url.split(/[?#]/, 1)[0] === '/moderacion';
+  });
+  /** The pending-count endpoint requires audit; do not display a misleading zero to other delegates. */
+  readonly canReadCounts = computed(() => this.auth.can('moderation.audit') && this.notifications.moderationQueuesLoaded());
 
   /** Whoever may moderate, and never during a wellbeing pause. */
   readonly visible = computed(() => this.auth.canModerate() && !this.auth.isPaused());

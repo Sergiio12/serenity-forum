@@ -19,6 +19,17 @@
             {{ t.viewCount }} {{ t.viewCount === 1 ? ('vista' | t) : ('vistas' | t) }}</span>
       <span class="spacer"></span>
       <div class="thread-actions">
+      @if (canReply()) {
+        @if (auth.isAuthenticated()) {
+          <button class="btn btn-primary btn-sm thread-reply" type="button" (click)="focusComposer()">
+            <app-icon name="reply" [size]="14" /> {{ 'Responder' | t }}
+          </button>
+        } @else {
+          <a class="btn btn-primary btn-sm thread-reply" routerLink="/login" [queryParams]="{ returnUrl: returnToThread() }">
+            <app-icon name="reply" [size]="14" /> {{ 'Responder' | t }}
+          </a>
+        }
+      }
       @if (auth.isAuthenticated()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()" [attr.aria-pressed]="t.bookmarked">
           @if (t.bookmarked) {
@@ -235,7 +246,7 @@
                     <span class="hide-mobile">{{ 'Solución' | t }}</span>
                   </button>
                 }
-                @if (auth.isAuthenticated()) {
+                @if (auth.isAuthenticated() && canReply()) {
                   <button class="post-action" type="button" (click)="quotePost(post)" [attr.title]="'Citar mensaje' | t">
                     <app-icon name="quote" [size]="14" />
                   </button>
@@ -314,10 +325,12 @@
                       </span>
                     }
                   </span>
-                  <button class="post-action reply-btn" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
-                    <app-icon name="reply" [size]="14" />
-                    <span>{{ 'Responder' | t }}</span>
-                  </button>
+                  @if (canReply()) {
+                    <button class="post-action reply-btn" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
+                      <app-icon name="reply" [size]="14" />
+                      <span>{{ 'Responder' | t }}</span>
+                    </button>
+                  }
                 </div>
               }
             </div>
@@ -331,7 +344,7 @@
 
     @if (similar().length > 0) {
       <section class="similar-threads" [attr.aria-label]="'Hilos similares' | t">
-        <h3><app-icon name="search" [size]="14" /> {{ 'Hilos similares' | t }}</h3>
+        <h2><app-icon name="search" [size]="14" /> {{ 'Hilos similares' | t }}</h2>
         <ul>
           @for (item of similar(); track item.id) {
             <li>
@@ -412,7 +425,8 @@
     } @else {
       <div class="card">
         <div class="card-body login-invite">
-          <a routerLink="/login">{{ 'Inicia sesión' | t }}</a> {{ 'o' | t }} <a routerLink="/register">{{ 'crea una cuenta' | t }}</a> {{ 'para participar.' | t }}
+          <a routerLink="/login" [queryParams]="{ returnUrl: returnToThread() }">{{ 'Inicia sesión' | t }}</a> {{ 'o' | t }}
+          <a routerLink="/register" [queryParams]="{ returnUrl: returnToThread() }">{{ 'crea una cuenta' | t }}</a> {{ 'para participar.' | t }}
         </div>
       </div>
     }

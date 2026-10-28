@@ -37,21 +37,24 @@
     </div>
   } @else {
     @for (conversation of conversations(); track conversation.id) {
-      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.publicKey || conversation.id]"
-         [attr.aria-label]="conversation.title + (conversation.unread > 0 ? ', ' + conversation.unread + ' sin leer' : '')">
-        @for (other of othersOf(conversation); track other.username) {
-          <app-avatar [username]="other.username" [avatarUrl]="other.avatarUrl" [size]="44" />
-        }
-        @if (othersOf(conversation).length === 0) {
-          <app-avatar [username]="conversation.createdBy.username" [avatarUrl]="conversation.createdBy.avatarUrl" [size]="44" />
-        }
+      @let others = othersOf(conversation);
+      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.publicKey || conversation.id]">
+        <span class="conversation-avatars" aria-hidden="true">
+          @for (other of others.slice(0, 2); track other.username) {
+            <app-avatar [username]="other.username" [avatarUrl]="other.avatarUrl" [size]="44" />
+          }
+          @if (others.length === 0) {
+            <app-avatar [username]="conversation.createdBy.username" [avatarUrl]="conversation.createdBy.avatarUrl" [size]="44" />
+          }
+          @if (others.length > 2) { <span class="avatar-more">+{{ others.length - 2 }}</span> }
+        </span>
         <div class="conversation-main">
           <span class="conversation-title">{{ conversation.title }}</span>
           <span class="with">
-            @for (other of othersOf(conversation); track other.username; let last = $last) {
+            @for (other of others; track other.username; let last = $last) {
               {{ other.username }}{{ last ? '' : ', ' }}
             }
-            @if (othersOf(conversation).length === 0) {
+            @if (others.length === 0) {
               {{ 'Solo tú' | t }}
             }
           </span>
@@ -62,7 +65,10 @@
             <span class="when">{{ conversation.lastMessage.at | timeAgo }}</span>
           }
           @if (conversation.unread > 0) {
-            <span class="unread-badge" [attr.aria-label]="conversation.unread + ' sin leer'">{{ conversation.unread }}</span>
+            <span class="unread-badge">
+              <span aria-hidden="true">{{ conversation.unread }}</span>
+              <span class="visually-hidden">{{ conversation.unread === 1 ? ('1 mensaje sin leer' | t) : ('{n} mensajes sin leer' | t: { n: conversation.unread }) }}</span>
+            </span>
           }
         </div>
       </a>

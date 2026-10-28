@@ -1,81 +1,94 @@
-import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { throwError } from 'rxjs';
+import { lastValueFrom, of, throwError } from 'rxjs';
 
 import { apiErrorInterceptor } from './api-error.interceptor';
 import { AuthStore } from './auth-store';
 
-describe('apiErrorInterceptor — reconducción de invitados', () => {
+describe('apiErrorInterceptor — acciones de invitados', () => {
   let expired: number;
   let redirected: number;
   let authenticated: boolean;
 
-  const setup = () => {
+  beforeEach(() => {
     expired = 0;
     redirected = 0;
+    authenticated = false;
     TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: AuthStore,
-          useValue: {
-            isAuthenticated: () => authenticated,
-            sessionExpired: () => expired++,
-            redirectGuestToLogin: () => redirected++,
-          },
-        },
-      ],
+      providers: [{ provide: AuthStore, useValue: {
+        isAuthenticated: () => authenticated,
+        sessionExpired: () => expired++,
+        redirectGuestToLogin: () => redirected++,
+      } }],
     });
-  };
+  });
 
-  const fire = (url: string, method: string, status = 401): Promise<HttpErrorResponse> => {
+  const dispatch = (url: string, method: string, status?: number) => {
     const request = new HttpRequest<never>(method as 'GET', url);
-    const handler = () => throwError(() => new HttpErrorResponse({ status }));
-    return TestBed.runInInjectionContext(() => apiErrorInterceptor(request, handler))
-      .toPromise()
-      .then(
-        () => { throw new Error('expected error'); },
-        (error: HttpErrorResponse) => error,
-      );
+    const next = jest.fn(() => status
+      ? throwError(() => new HttpErrorResponse({ status }))
+      : of(new HttpResponse({ status: 200 })));
+    const result = TestBed.runInInjectionContext(() => apiErrorInterceptor(request, next));
+    return { next, result };
   };
 
-  it('un 401 con sesión activa caduca la sesión, como siempre', async () => {
-    setup();
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('un %s privado de invitado se detiene antes de la red y va al login sin error', async (method) => {
+    const { next, result } = dispatch('/api/posts/7/reactions?x=1', method);
+    expect(await lastValueFrom(result, { defaultValue: null })).toBeNull();
+    expect(next).not.toHaveBeenCalled();
+    expect(redirected).toBe(1);
+    expect(expired).toBe(0);
+  });
+
+  it.each([
+    '/api/auth/login', '/api/auth/login/verify', '/api/auth/login/passkey/options',
+    '/api/auth/login/passkey', '/api/auth/register', '/api/auth/verify-email',
+    '/api/auth/password-reset', '/api/auth/password-reset/confirm', '/api/auth/change-email/confirm',
+    '/api/digest/confirm', '/api/digest/unsubscribe', '/api/csp-report',
+  ])('el POST público %s sigue funcionando sin sesión', async (url) => {
+    const { next, result } = dispatch(url, 'POST');
+    await lastValueFrom(result);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(redirected).toBe(0);
+  });
+
+  it('no confunde una ruta privada que empieza igual que una pública', async () => {
+    const { next, result } = dispatch('/api/auth/login-falso', 'POST');
+    await lastValueFrom(result, { defaultValue: null });
+    expect(next).not.toHaveBeenCalled();
+    expect(redirected).toBe(1);
+  });
+
+  it('las lecturas públicas y las peticiones externas no fuerzan el login', async () => {
+    for (const [url, method] of [['/api/threads', 'GET'], ['https://example.com/api/post', 'POST']]) {
+      const { next, result } = dispatch(url, method);
+      await lastValueFrom(result);
+      expect(next).toHaveBeenCalledTimes(1);
+    }
+    expect(redirected).toBe(0);
+  });
+
+  it('una acción autenticada se envía y un 401 caduca la sesión', async () => {
     authenticated = true;
-    await fire('/api/threads', 'POST');
+    const { next, result } = dispatch('/api/threads', 'POST', 401);
+    await expect(lastValueFrom(result)).rejects.toMatchObject({ status: 401 });
+    expect(next).toHaveBeenCalledTimes(1);
     expect(expired).toBe(1);
     expect(redirected).toBe(0);
   });
 
-  it('un 401 de invitado en una acción (POST) reconduce al login', async () => {
-    setup();
-    authenticated = false;
-    await fire('/api/threads', 'POST');
-    expect(expired).toBe(0);
-    expect(redirected).toBe(1);
-  });
-
-  it('una contraseña errónea al confirmar la identidad (reauth) no caduca la sesión', async () => {
-    setup();
+  it('una contraseña errónea en reauth no caduca la sesión', async () => {
     authenticated = true;
-    await fire('/api/auth/reauth', 'POST');
-    await fire('/api/auth/reauth/passkey', 'POST');
+    for (const url of ['/api/auth/reauth', '/api/auth/reauth/passkey']) {
+      const { result } = dispatch(url, 'POST', 401);
+      await expect(lastValueFrom(result)).rejects.toMatchObject({ status: 401 });
+    }
     expect(expired).toBe(0);
-    expect(redirected).toBe(0);
   });
 
-  it('un 401 de invitado en una lectura (GET) no mueve al visitante', async () => {
-    setup();
-    authenticated = false;
-    await fire('/api/notifications', 'GET');
-    expect(expired).toBe(0);
-    expect(redirected).toBe(0);
-  });
-
-  it('el 401 propio del login no toca a nadie (credenciales rechazadas)', async () => {
-    setup();
-    authenticated = false;
-    const error = await fire('/api/auth/login', 'POST');
-    expect(error.status).toBe(401);
+  it('un 401 propio de un endpoint público permanece en su formulario', async () => {
+    const { result } = dispatch('/api/auth/login', 'POST', 401);
+    await expect(lastValueFrom(result)).rejects.toMatchObject({ status: 401 });
     expect(expired).toBe(0);
     expect(redirected).toBe(0);
   });

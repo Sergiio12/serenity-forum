@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 
 import { AuthStore } from './auth-store';
 import { FeedbackService } from './feedback.service';
@@ -22,15 +22,20 @@ describe('NotificationStore', () => {
   const feedback = { warning: jest.fn(), info: jest.fn(), error: jest.fn() };
 
   let staff = false;
+  let authenticated = true;
+  let sessionEpoch = 0;
 
   const buildStore = (http: Record<string, jest.Mock>) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: HttpClient, useValue: http },
+        { provide: HttpClient, useValue: { get: jest.fn().mockReturnValue(NEVER), ...http } },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => staff, can: (key: string) => staff && key === 'moderation.audit' },
+          useValue: {
+            isAuthenticated: () => authenticated, sessionEpoch: () => sessionEpoch,
+            isStaff: () => staff, can: (key: string) => staff && key === 'moderation.audit',
+          },
         },
         { provide: FeedbackService, useValue: feedback },
       ],
@@ -41,6 +46,8 @@ describe('NotificationStore', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     staff = false;
+    authenticated = true;
+    sessionEpoch = 0;
   });
 
   it('refreshes both counters only while authenticated', () => {
@@ -59,6 +66,19 @@ describe('NotificationStore', () => {
     // A member never asks for the staff queue.
     expect(http.get).toHaveBeenCalledTimes(2);
     expect(store.moderationBadge()).toBe('');
+  });
+
+  it('keeps the last unread badge when a counter refresh fails', () => {
+    const http = {
+      get: jest.fn((url: string) => url === '/api/notifications/unread-count'
+        ? throwError(() => new Error('offline')) : of({ count: 0 })),
+    };
+    const store = buildStore(http);
+    store.unread.set(3);
+
+    store.refresh();
+
+    expect(store.unread()).toBe(3);
   });
 
   it('the staff also refreshes the moderation queue, and a failure keeps the last value', () => {
@@ -80,6 +100,7 @@ describe('NotificationStore', () => {
     expect(store.moderationBadge()).toBe('7');
     // The staff bar reads the same answer split by queue.
     expect(store.moderationQueues()).toEqual({ reports: 4, appeals: 1, quarantined: 2 });
+    expect(store.moderationQueuesLoaded()).toBe(true);
 
     store.refresh();
     expect(store.moderationPending()).toBe(7);
@@ -99,6 +120,7 @@ describe('NotificationStore', () => {
     store.refresh();
     expect(store.moderationPending()).toBe(3);
     expect(store.moderationQueues()).toEqual({ reports: 0, appeals: 0, quarantined: 0 });
+    expect(store.moderationQueuesLoaded()).toBe(false);
   });
 
   it('caps the badge label at 99+', () => {
@@ -127,6 +149,33 @@ describe('NotificationStore', () => {
     expect(feedback.error).toHaveBeenCalledWith('No se pudo marcar la notificación como leída.');
   });
 
+  it('marks a known notification outside the bell list and adjusts the badge', () => {
+    const http = { post: jest.fn().mockReturnValue(of(void 0)) };
+    const store = buildStore(http);
+    store.unread.set(3);
+    const known = item(42, false);
+    const onSuccess = jest.fn();
+
+    store.markRead(42, { known, onSuccess });
+
+    expect(http.post).toHaveBeenCalledWith('/api/notifications/42/read', {});
+    expect(store.unread()).toBe(2);
+    expect(store.recent()).toEqual([]);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('notifies the page and restores the count when an outside mark fails', () => {
+    const http = { post: jest.fn().mockReturnValue(throwError(() => new Error('down'))) };
+    const store = buildStore(http);
+    store.unread.set(1);
+    const onError = jest.fn();
+
+    store.markRead(42, { known: item(42, false), onError });
+
+    expect(store.unread()).toBe(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
   it('rolls a failed mark-all back to the original list', () => {
     const http = {
       get: jest.fn().mockReturnValue(of({ count: 2 })),
@@ -145,7 +194,7 @@ describe('NotificationStore', () => {
 
   it('applies a successful mark-all instantly', () => {
     const http = {
-      get: jest.fn().mockReturnValue(of({ count: 2 })),
+      get: jest.fn().mockReturnValue(of({ count: 0 })),
       post: jest.fn().mockReturnValue(of(void 0)),
     };
     const store = buildStore(http);
@@ -156,6 +205,37 @@ describe('NotificationStore', () => {
 
     expect(store.unread()).toBe(0);
     expect(store.recent().every((entry) => entry.read)).toBe(true);
+  });
+
+  it('restores only a failed removal without undoing other changes to the bell list', () => {
+    const pending = new Subject<void>();
+    const http = { delete: jest.fn().mockReturnValue(pending.asObservable()) };
+    const store = buildStore(http);
+    store.recent.set([item(1, false), item(2, true)]);
+    store.unread.set(1);
+    const onError = jest.fn();
+
+    store.remove(1, { known: item(1, false), onError });
+    expect(store.unread()).toBe(0);
+    store.recent.set([item(3, true)]); // another update arrives while the deletion is in flight
+    pending.error(new Error('down'));
+
+    expect(store.recent().map((entry) => entry.id)).toEqual([1, 3]);
+    expect(store.unread()).toBe(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes a known unread notification that is not in the bell list', () => {
+    const http = { delete: jest.fn().mockReturnValue(of(void 0)) };
+    const store = buildStore(http);
+    store.unread.set(2);
+    const onSuccess = jest.fn();
+
+    store.remove(42, { known: item(42, false), onSuccess });
+
+    expect(http.delete).toHaveBeenCalledWith('/api/notifications/42');
+    expect(store.unread()).toBe(1);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
   it('removes a notification optimistically and adjusts the unread count', () => {
@@ -169,4 +249,112 @@ describe('NotificationStore', () => {
     expect(store.recent()).toHaveLength(1);
     expect(store.unread()).toBe(0);
   });
+  it('ignores count responses started before a write and reconciles after it commits', () => {
+    const oldCount = new Subject<{ count: number }>();
+    const freshCount = new Subject<{ count: number }>();
+    const save = new Subject<void>();
+    let countRequests = 0;
+    const http = {
+      get: jest.fn((url: string) => url === '/api/notifications/unread-count'
+        ? (++countRequests === 1 ? oldCount : freshCount) : NEVER),
+      post: jest.fn().mockReturnValue(save),
+    };
+    const store = buildStore(http);
+    store.unread.set(1);
+    store.recent.set([item(7, false)]);
+    store.refresh(); // starts a count GET which sees the old server state
+    store.markRead(7);
+    expect(store.unread()).toBe(0);
+
+    // Navigation/SSE refreshes during the write must not overwrite optimism.
+    store.refreshQuiet();
+    expect(countRequests).toBe(1);
+    save.next();
+    save.complete(); // a fresh GET is issued after the server has committed
+    expect(countRequests).toBe(2);
+    freshCount.next({ count: 0 });
+    oldCount.next({ count: 1 }); // the earlier, slower response arrives last
+    expect(store.unread()).toBe(0);
+  });
+
+  it('does not resurrect a removed row when an overlapping mark-all fails', () => {
+    const bulk = new Subject<void>();
+    const deletion = new Subject<void>();
+    const http = {
+      post: jest.fn().mockReturnValue(bulk),
+      delete: jest.fn().mockReturnValue(deletion),
+    };
+    const store = buildStore(http);
+    store.recent.set([item(1, false), item(2, false)]);
+    store.unread.set(2);
+
+    store.markAllRead();
+    store.remove(1, { known: item(1, false) });
+    deletion.next();
+    deletion.complete();
+    bulk.error(new Error('down'));
+
+    expect(store.recent().map((entry) => entry.id)).toEqual([2]);
+    expect(feedback.error).toHaveBeenCalledWith('No se pudieron marcar todas las notificaciones.');
+  });
+
+  it('coalesces simultaneous reads of the same row and informs both surfaces', () => {
+    const save = new Subject<void>();
+    const http = { post: jest.fn().mockReturnValue(save) };
+    const store = buildStore(http);
+    store.unread.set(2);
+    const first = jest.fn();
+    const second = jest.fn();
+    store.markRead(42, { known: item(42, false), onSuccess: first });
+    store.markRead(42, { known: item(42, false), onSuccess: second });
+
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(store.unread()).toBe(1);
+    save.next();
+    save.complete();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not decrement twice when a pending read is followed by deletion', () => {
+    const read = new Subject<void>();
+    const deletion = new Subject<void>();
+    const store = buildStore({ post: jest.fn().mockReturnValue(read), delete: jest.fn().mockReturnValue(deletion) });
+    store.unread.set(2);
+    store.markRead(42, { known: item(42, false) });
+    store.remove(42, { known: item(42, false) });
+
+    expect(store.unread()).toBe(1);
+    read.next(); read.complete();
+    deletion.next(); deletion.complete();
+  });
+
+  it('never applies a previous session’s late response or write failure to a new member', () => {
+    const save = new Subject<void>();
+    const oldCount = new Subject<{ count: number }>();
+    const newCount = new Subject<{ count: number }>();
+    let countRequests = 0;
+    const http = {
+      get: jest.fn((url: string) => url === '/api/notifications/unread-count'
+        ? (++countRequests === 1 ? oldCount : newCount) : NEVER),
+      post: jest.fn().mockReturnValue(save),
+    };
+    const store = buildStore(http);
+    store.refresh();
+    store.unread.set(1);
+    store.markRead(1, { known: item(1, false) });
+    authenticated = false;
+    sessionEpoch++;
+    store.refresh();
+    authenticated = true;
+    sessionEpoch++;
+    store.refresh();
+    newCount.next({ count: 4 });
+    oldCount.next({ count: 99 });
+    save.error(new Error('old session'));
+
+    expect(store.unread()).toBe(4);
+    expect(feedback.error).not.toHaveBeenCalled();
+  });
+
 });

@@ -49,8 +49,8 @@ export class ProfileWallComponent implements OnChanges {
   private static readonly COMMENT_PREVIEW = 3;
 
   private readonly api = inject(ForumApi);
-  private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
   /** Tras eliminar un mensaje del muro el foco pasa al vecino, o al propio muro si no queda ninguno. */
   private readonly rowFocus = new RowFocus('#profile-wall', inject(DOCUMENT));
@@ -86,6 +86,11 @@ export class ProfileWallComponent implements OnChanges {
   protected readonly renderRichText = renderRichText;
   protected readonly xenDate = (iso: string) => xenDate(iso, this.i18n.t.bind(this.i18n), this.i18n.locale());
   protected readonly likeSummary = (names: string[], total: number) => likeSummary(names, total, this.i18n.t.bind(this.i18n));
+
+  /** Keep the profile and any selected tab when the guest signs in to write. */
+  protected returnToWall(): string {
+    return this.router.url.startsWith('/miembros/') ? this.router.url : `/miembros/${encodeURIComponent(this.username())}`;
+  }
 
   ngOnChanges(): void {
     this.posts.set([]);
@@ -142,6 +147,10 @@ export class ProfileWallComponent implements OnChanges {
   }
 
   like(post: ProfilePost): void {
+    if (!this.auth.isAuthenticated()) {
+      this.auth.redirectGuestToLogin();
+      return;
+    }
     this.api.likeProfilePost(post.publicKey || post.id).subscribe({
       next: (fresh) => this.replacePost(fresh),
       error: () => this.toast.error(this.i18n.t('No se pudo registrar el «me gusta».')),
@@ -281,7 +290,7 @@ export class ProfileWallComponent implements OnChanges {
   /** Opens (or closes) the inline comment composer of a wall post. */
   openComment(post: ProfilePost): void {
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
+      this.auth.redirectGuestToLogin();
       return;
     }
     if (this.commentingOn() === post.id) {
@@ -313,6 +322,10 @@ export class ProfileWallComponent implements OnChanges {
 
   /** Toggles the viewer's like on a comment and updates the post thread. */
   likeComment(post: ProfilePost, comment: ProfilePostComment): void {
+    if (!this.auth.isAuthenticated()) {
+      this.auth.redirectGuestToLogin();
+      return;
+    }
     this.api.likeWallComment(comment.publicKey || comment.id).subscribe({
       next: (freshComment) => {
         this.posts.update((posts) => posts.map((candidate) => candidate.id === post.id

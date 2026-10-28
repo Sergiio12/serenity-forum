@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
@@ -63,6 +63,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { findPostByRef, focusPostFragment, jumpToThreadPost, threadReturnUrl } from './thread-post-navigation';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -129,6 +130,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly historyCanRestore = signal(false);
 
   readonly thread = signal<ThreadDetail | null>(null);
+  readonly canReply = computed(() => {
+    const current = this.thread();
+    return !!current && !current.locked && !current.deleted && !current.awaitingReview;
+  });
   readonly currentPage = signal(0);
   readonly loading = signal(true);
   /** The last load failed for a reason other than «no such thread»: offer a retry. */
@@ -164,6 +169,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private streamSubscription: Subscription | null = null;
   /** Thread reference the poll and the push channel are watching. */
   private watchedRef: string | null = null;
+  private navigationSubscription: Subscription | null = null;
+  private locationRequest: Subscription | null = null;
+  private threadRequest: Subscription | null = null;
+  private activeIntent: string | null = null;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -177,11 +186,18 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.watchNewReplies(ref);
       }
     });
+    // Angular reuses this component when a bell item opens a different message
+    // in the same thread. paramMap alone does not emit for a new fragment.
+    this.navigationSubscription = this.router.events.pipe(filter((event) => event instanceof NavigationEnd))
+        .subscribe(() => this.openChangedAnchor());
   }
 
   ngOnDestroy(): void {
     this.replyPoll?.unsubscribe();
     this.streamSubscription?.unsubscribe();
+    this.navigationSubscription?.unsubscribe();
+    this.locationRequest?.unsubscribe();
+    this.threadRequest?.unsubscribe();
   }
 
   /**
@@ -191,16 +207,37 @@ export class ThreadComponent implements OnDestroy, OnInit {
    * message may live on page 3 and an anchor is useless on page 0.
    */
   private openAt(ref: string, page: number | null, postRef: string | null): void {
+    this.locationRequest?.unsubscribe();
+    this.threadRequest?.unsubscribe();
+    const intent = JSON.stringify([ref, page, postRef]);
+    this.activeIntent = intent;
     if (page !== null || postRef === null) {
-      this.load(ref, page ?? 0);
+      this.load(ref, page ?? 0, intent);
       return;
     }
     this.loading.set(true);
-    this.api.postLocation(postRef).subscribe({
-      next: (location) => this.load(ref, location.page),
+    this.locationRequest = this.api.postLocation(postRef).subscribe({
+      next: (location) => this.load(ref, location.page, intent),
       // Not found or not visible: the thread still opens, from the start.
-      error: () => this.load(ref, 0),
+      error: () => this.load(ref, 0, intent),
     });
+  }
+
+  /** Respond to an anchor navigation even when the router reuses this thread. */
+  private openChangedAnchor(): void {
+    const ref = this.route.snapshot.paramMap.get('id');
+    const postRef = this.requestedPostRef();
+    if (!ref || ref !== this.watchedRef || !postRef) { return; }
+    const page = this.requestedPage();
+    const intent = JSON.stringify([ref, page, postRef]);
+    // The initial route or an in-thread jump may already have started this load.
+    if (this.loading() && (intent === this.activeIntent || (page !== null && page === this.currentPage()))) { return; }
+    if (!this.loading() && (page === null || page === this.currentPage())
+        && findPostByRef(this.thread()?.posts.items ?? [], postRef)) {
+      this.scrollToHash('post-' + postRef);
+    } else {
+      this.openAt(ref, page, postRef);
+    }
   }
 
   /** `?page=N` of the current URL, or null when the URL does not name one. */
@@ -315,6 +352,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
       this.historyPostId.set(null);
     }
     // The staff panel closes itself: `ThreadStaffToolsComponent` listens too.
+  }
+
+  /** Preserve the thread and page when a guest signs in to participate. */
+  returnToThread(): string { return threadReturnUrl(this.router.url, this.thread()); }
+
+  private signInForThread(): void {
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: this.returnToThread() } });
   }
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */
@@ -466,7 +510,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
    */
   react(post: Post, type: ReactionKind): void {
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
+      this.signInForThread();
       return;
     }
     const previous: Post = { ...post, reactions: post.reactions.map((entry) => ({ ...entry })) };
@@ -492,7 +536,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
    */
   toggleThanks(post: Post): void {
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
+      this.signInForThread();
       return;
     }
     const previous: Post = { ...post };
@@ -609,7 +653,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   askReport(post: Post): void {
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
+      this.signInForThread();
       return;
     }
     this.reportingPostId.set(post.id);
@@ -890,12 +934,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
   }
 
-  private load(ref: number | string, page: number): void {
+  private load(ref: number | string, page: number, intent: string | null = null): void {
+    this.locationRequest?.unsubscribe();
+    this.locationRequest = null;
+    this.threadRequest?.unsubscribe();
+    this.activeIntent = intent;
     this.loading.set(true);
     this.failed.set(false);
     this.lastRef = ref;
     this.currentPage.set(page);
-    this.api.thread(ref, page).subscribe({
+    this.threadRequest = this.api.thread(ref, page).subscribe({
       next: (thread) => {
         this.thread.set(thread);
         this.picked.retain(thread.posts.items.map((post) => post.id));
@@ -931,48 +979,17 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  /**
-   * Jumps to a message the thread map points at: a scroll when it sits on
-   * this page, otherwise the page that holds it and then the scroll. The
-   * address bar names the message either way, as a pasted permalink would.
-   */
+  /** Jump from the thread map, loading the target's page if needed. */
   jumpToPost(key: string): void {
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    const fragment = 'post-' + key;
-    if (document.getElementById(fragment)) {
-      void this.router.navigate([], { fragment, queryParamsHandling: 'preserve', replaceUrl: true });
-      this.scrollToHash(fragment);
-      return;
-    }
-    this.api.postLocation(key).subscribe({
-      next: (location) => {
-        void this.router.navigate([], {
-          fragment,
-          queryParams: { page: location.page > 0 ? location.page : null },
-          queryParamsHandling: 'merge',
-          replaceUrl: true,
-        });
-        this.load(current.publicKey || current.id, location.page);
-      },
-      error: () => this.toast.info(this.i18n.t('Ese mensaje ya no está disponible.')),
+    jumpToThreadPost(key, {
+      thread: this.thread(), router: this.router, api: this.api,
+      load: (ref, page) => this.load(ref, page),
+      missing: () => this.toast.info(this.i18n.t('Ese mensaje ya no está disponible.')),
     });
   }
 
   private scrollToHash(anchor?: string): void {
-    const hash = anchor ? '#' + anchor : window.location.hash;
-    if (!hash.startsWith('#post-')) {
-      return;
-    }
-    setTimeout(() => {
-      // Focus as well as scroll: a deep link or a jump from the map leaves the reader on the message.
-      const target = revealAndFocus(hash.slice(1));
-      if (target) {
-        target.classList.add('post-highlight');
-        setTimeout(() => target.classList.remove('post-highlight'), 2400);
-      }
-    }, 120);
+    const fragment = anchor ?? this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, '');
+    focusPostFragment(fragment, this.thread()?.posts.items ?? []);
   }
 }

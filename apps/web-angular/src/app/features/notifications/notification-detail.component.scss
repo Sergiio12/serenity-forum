@@ -1,0 +1,10 @@
+.notice-detail {
+  max-width: 48rem;
+  padding: 1.35rem 1.5rem;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.notice-detail p { margin: 0; }
+.back-link { display: inline-flex; margin-top: 1rem; }

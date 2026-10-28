@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { Subject, concat, defer, of } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
@@ -29,6 +30,7 @@ const DIGEST_OFF = { available: false, status: 'off', email: null, lastSentAt: n
 describe('SettingsComponent', () => {
   let http: HttpTestingController;
   let deepLink: string | null;
+  let queryChanges: Subject<ParamMap>;
   let logoutCalls: number;
   let applyCalls: string[];
   let verifyCalls: number;
@@ -38,6 +40,7 @@ describe('SettingsComponent', () => {
 
   beforeEach(async () => {
     deepLink = null;
+    queryChanges = new Subject<ParamMap>();
     logoutCalls = 0;
     applyCalls = [];
     verifyCalls = 0;
@@ -51,11 +54,8 @@ describe('SettingsComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: {
-              get queryParamMap() {
-                return deepLink ? convertToParamMap({ tab: deepLink }) : convertToParamMap({});
-              },
-            },
+            queryParamMap: concat(defer(() => of(deepLink
+              ? convertToParamMap({ tab: deepLink }) : convertToParamMap({}))), queryChanges),
           },
         },
         {
@@ -96,6 +96,21 @@ describe('SettingsComponent', () => {
 
     expect(fixture.componentInstance.tab()).toBe('perfil');
     flushInitialLoads();
+  });
+
+  it('abre cuenta cuando un aviso de seguridad llega con ajustes ya abierto', () => {
+    deepLink = 'perfil';
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    expect(fixture.componentInstance.tab()).toBe('perfil');
+    queryChanges.next(convertToParamMap({ tab: 'cuenta' }));
+    expect(fixture.componentInstance.tab()).toBe('cuenta');
+    queryChanges.next(convertToParamMap({ tab: 'no-existe' }));
+    expect(fixture.componentInstance.tab()).toBe('cuenta');
+    fixture.destroy();
+    queryChanges.next(convertToParamMap({ tab: 'perfil' }));
+    expect(fixture.componentInstance.tab()).toBe('cuenta');
   });
 
   it('falls back to the first tab without a deep link', () => {

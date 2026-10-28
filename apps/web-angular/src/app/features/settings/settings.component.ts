@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -72,6 +73,7 @@ export class SettingsComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(FeedbackService);
   readonly i18n = inject(I18nService);
   private readonly pageTitle = inject(PageTitleStrategy);
@@ -177,11 +179,12 @@ export class SettingsComponent implements OnInit {
     if (!this.auth.isAuthenticated()) {
       return;
     }
-    // Deep links like /ajustes?tab=perfil come from the account popup.
-    const requested = this.route.snapshot.queryParamMap.get('tab') as SettingsTab | null;
-    if (requested && this.tabs.some((entry) => entry.id === requested)) {
-      this.tab.set(requested);
-    }
+    // A security notification can open the account tab while settings is
+    // already mounted; follow query changes as well as the initial deep link.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const requested = params.get('tab') as SettingsTab | null;
+      this.tab.set(requested && this.tabs.some((entry) => entry.id === requested) ? requested : 'cuenta');
+    });
     this.reloadIgnored();
     this.push.initialize();
     this.loadSettings();

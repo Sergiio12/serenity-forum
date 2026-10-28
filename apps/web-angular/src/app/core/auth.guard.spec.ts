@@ -70,7 +70,7 @@ describe('Guardias de acceso', () => {
 
     staff = false;
     const redirect = run(() => staffGuard({} as never, {} as never));
-    expect(urlOf(redirect)).toBe('/');
+    expect(urlOf(redirect)).toBe('/login');
     // Un miembro con sesión pero sin rango ni permiso tampoco pasa.
     authenticated = true;
     expect(urlOf(run(() => staffGuard({} as never, {} as never)))).toBe('/');
@@ -86,11 +86,13 @@ describe('Guardias de acceso', () => {
     // STAFF que no es ADMIN: fuera.
     admin = false;
     staff = true;
+    authenticated = true;
     expect(urlOf(run(() => adminGuard({} as never, {} as never)))).toBe('/');
 
     // Visitante: fuera también.
     staff = false;
-    expect(urlOf(run(() => adminGuard({} as never, {} as never)))).toBe('/');
+    authenticated = false;
+    expect(urlOf(run(() => adminGuard({} as never, {} as never)))).toBe('/login');
   });
 
   it('el fallback siempre navega por el Router (UrlTree), no por strings sueltos', async () => {

@@ -22,7 +22,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   THANK: { icon: 'star', label: tk('Agradecimiento'), tone: 'tone-social' },
   MESSAGE: { icon: 'mail', label: tk('Mensaje privado'), tone: 'tone-message' },
   PROFILE_POST: { icon: 'message', label: tk('Tu perfil'), tone: 'tone-reply' },
-  PROFILE_REPLY: { icon: 'reply', label: tk('Comentario en tu perfil'), tone: 'tone-reply' },
+  PROFILE_REPLY: { icon: 'reply', label: tk('Comentario en el muro'), tone: 'tone-reply' },
   MENTION: { icon: 'at', label: tk('Mención'), tone: 'tone-reply' },
   SOLUTION: { icon: 'check', label: tk('Solución'), tone: 'tone-ok' },
   THREAD_MODERATED: { icon: 'shield', label: tk('Moderación'), tone: 'tone-mod' },

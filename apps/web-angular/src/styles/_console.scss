@@ -125,7 +125,7 @@
     &:first-child { margin-top: 0.2rem; }
   }
 
-  button {
+  button, a.console-side-link {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -141,6 +141,7 @@
     padding: 0.45rem 0.6rem;
     cursor: pointer;
     text-align: left;
+    text-decoration: none;
 
     app-icon { color: var(--text-faint); flex-shrink: 0; }
 
@@ -174,7 +175,7 @@
 
     .console-side-group { display: none; }
 
-    button {
+    button, a.console-side-link {
       width: auto;
       white-space: nowrap;
       border-left: none;

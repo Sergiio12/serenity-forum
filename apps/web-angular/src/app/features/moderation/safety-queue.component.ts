@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -20,6 +20,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { RowFocus } from '../../shared/focus-on-show/row-focus';
 
 /** What the reviewer can record, in the order the team reads them. */
 export const SAFETY_OUTCOMES: ReadonlyArray<{ value: SafetyOutcome; label: string; hint: string }> = [
@@ -61,6 +62,9 @@ export class SafetyQueueComponent {
   private readonly i18n = inject(I18nService);
   private readonly api = inject(SafetyApi);
   private readonly toast = inject(FeedbackService);
+  private readonly rowFocus = new RowFocus('.moderation-navigation [aria-current="page"]', inject(DOCUMENT));
+  /** Keep the console badge in sync when a reviewer closes a signal. */
+  readonly overviewChanged = output<SafetyOverview>();
 
   readonly outcomes = SAFETY_OUTCOMES;
   readonly status = signal<SafetySignalStatus | null>('OPEN');
@@ -75,10 +79,12 @@ export class SafetyQueueComponent {
   readonly saving = signal(false);
 
   readonly items = computed(() => this.page()?.items ?? []);
-  /** Member whose earlier signals are unfolded, and what was loaded for them. */
+  /** Card whose earlier signals are unfolded, and what was loaded for its member. */
   readonly historyOf = signal<string | null>(null);
   readonly history = signal<SafetySignal[]>([]);
   readonly historyLoading = signal(false);
+  readonly previousHistory = computed(() => this.history().filter((item) => item.key !== this.historyOf()));
+  private historyRequest = 0;
 
   constructor() {
     this.load(0);
@@ -91,13 +97,18 @@ export class SafetyQueueComponent {
         this.page.set(result);
         this.failed.set(false);
         this.loading.set(false);
+        this.rowFocus.settle();
       },
       error: () => {
         this.loading.set(false);
         this.failed.set(true);
+        this.rowFocus.settle();
       },
     });
-    this.api.overview().subscribe({ next: (counters) => this.overview.set(counters), error: () => undefined });
+    this.api.overview().subscribe({
+      next: (counters) => { this.overview.set(counters); this.overviewChanged.emit(counters); },
+      error: () => undefined,
+    });
   }
 
   setStatus(status: SafetySignalStatus | null): void {
@@ -130,6 +141,7 @@ export class SafetyQueueComponent {
           items: current.items.map((item) => (item.key === reviewed.key ? reviewed : item)),
         });
         this.toast.success(this.i18n.t('Señal revisada. Gracias por mirar.'));
+        this.rowFocus.remember(this.items().map((item) => 'safety-' + item.key), 'safety-' + signal.key);
         this.load(this.page()?.page ?? 0);
       },
       error: (error) => {
@@ -139,21 +151,25 @@ export class SafetyQueueComponent {
     });
   }
 
-  /** Unfolds (or folds) the earlier signals about the member of a card. */
-  toggleHistory(username: string): void {
-    if (this.historyOf() === username) {
+  /** Unfold the history only on the requested card; ignore stale responses. */
+  toggleHistory(signal: SafetySignal): void {
+    const request = ++this.historyRequest;
+    if (this.historyOf() === signal.key) {
       this.historyOf.set(null);
+      this.historyLoading.set(false);
       return;
     }
-    this.historyOf.set(username);
+    this.historyOf.set(signal.key);
     this.history.set([]);
     this.historyLoading.set(true);
-    this.api.history(username).subscribe({
+    this.api.history(signal.member.username).subscribe({
       next: (list) => {
+        if (request !== this.historyRequest) { return; }
         this.history.set(list);
         this.historyLoading.set(false);
       },
       error: (error) => {
+        if (request !== this.historyRequest) { return; }
         this.historyLoading.set(false);
         this.historyOf.set(null);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el historial.')));

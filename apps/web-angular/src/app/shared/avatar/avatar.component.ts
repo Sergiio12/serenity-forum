@@ -69,7 +69,8 @@ export class AvatarComponent {
       hash = (hash * 31 + char.charCodeAt(0)) | 0;
     }
     const hue = AVATAR_HUES[Math.abs(hash) % AVATAR_HUES.length];
-    return `linear-gradient(135deg, hsl(${hue}, 42%, 42%), hsl(${hue}, 48%, 30%))`;
+    // Both ends keep the white initials readable even for the brighter hues.
+    return `linear-gradient(135deg, hsl(${hue}, 42%, 35%), hsl(${hue}, 48%, 30%))`;
   });
 
   imageFailed(url: string): void {

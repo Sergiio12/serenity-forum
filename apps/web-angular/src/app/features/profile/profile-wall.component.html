@@ -11,7 +11,7 @@
       </button>
     </div>
   } @else {
-    <div class="card-body muted"><a routerLink="/login">{{ 'Inicia sesión' | t }}</a> {{ 'para escribir en este perfil.' | t }}</div>
+    <div class="card-body muted"><a routerLink="/login" [queryParams]="{ returnUrl: returnToWall() }">{{ 'Inicia sesión' | t }}</a> {{ 'para escribir en este perfil.' | t }}</div>
   }
 
   @for (post of posts(); track post.id) {

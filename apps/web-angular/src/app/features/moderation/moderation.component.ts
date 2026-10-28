@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -34,44 +35,11 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { BanTab, MODERATION_TABS, revealCurrentSection, visibleTabs } from './moderation-navigation';
+
+export { MODERATION_TABS, visibleTabs } from './moderation-navigation';
 
 type QueueFilter = ReportStatus | 'ALL';
-type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
-
-/**
- * Tabs of the console. Declared outside the class so tests can check every
- * icon against the icon set without instantiating the component.
- */
-/**
- * Console tabs; `slug` is the value of `?pestana=` in the address bar and
- * `permission` the catalogue key the API asks for behind the tab (S-27):
- * a member who does not hold it is not shown the door (B-72).
- */
-export const MODERATION_TABS = [
-  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart', group: tk('Panel'),
-    permission: 'moderation.audit' },
-  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag', group: tk('Colas'),
-    permission: 'moderation.reports' },
-  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield', group: tk('Colas'),
-    permission: 'moderation.reports' },
-  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart', group: tk('Colas'),
-    permission: 'moderation.safety' },
-  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply', group: tk('Colas'),
-    permission: 'moderation.bans' },
-  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock', group: tk('Miembros'),
-    permission: 'moderation.bans' },
-  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users', group: tk('Miembros'),
-    permission: 'moderation.isolation' },
-  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list', group: tk('Historial'),
-    permission: 'moderation.audit' },
-] as const;
-
-/** The tabs a member holding `permissions` may open, in console order; admins hold everything. */
-export function visibleTabs(can: (key: string) => boolean): readonly (typeof MODERATION_TABS)[number][] {
-  return MODERATION_TABS.filter((tab) => can(tab.permission));
-}
-
-
 /**
  * Moderation command center: dashboard, report queue, ban book with timed
  * sanctions, appeals routed to the issuing moderator, profile isolation and
@@ -99,7 +67,7 @@ export class ModerationComponent {
    * Después de resolver, descartar, levantar o retirar, la fila desaparece o se vuelve a pintar y el
    * botón que tenía el foco deja de existir: sin esto el foco caería a <body>. Respaldo: la pestaña activa.
    */
-  private readonly rowFocus = new RowFocus('.console-side [role="tab"][aria-selected="true"]', this.document);
+  private readonly rowFocus = new RowFocus('.console-side [aria-current="page"]', this.document);
   private readonly safetyApi = inject(SafetyApi);
   /** Open safety signals, for the badge of the tab. */
   readonly safetyOpen = signal(0);
@@ -115,6 +83,8 @@ export class ModerationComponent {
   readonly tabs = computed(() => visibleTabs((key) => this.auth.can(key)));
   /** Whether the «sanction» shortcuts of the other tabs lead anywhere. */
   readonly canSanction = computed(() => this.auth.can('moderation.bans'));
+  readonly canAudit = computed(() => this.auth.can('moderation.audit'));
+  readonly canWarnings = computed(() => this.auth.can('moderation.warnings'));
   /** Removing a reported message follows `moderation.posts` since B-74 (`PostService` asks the same key). */
   readonly canDeleteContent = computed(() => this.auth.canModerateContent());
 
@@ -124,6 +94,7 @@ export class ModerationComponent {
 
   /** Anti-spam quarantine queue (first posts of new accounts). */
   readonly quarantine = signal<QuarantinedPost[]>([]);
+  readonly quarantineLoading = signal(false);
   readonly filters: QueueFilter[] = ['OPEN', 'RESOLVED', 'DISMISSED', 'ALL'];
   readonly appealFilters = ['PENDING', 'ACCEPTED', 'REJECTED', 'ALL'] as const;
 
@@ -148,6 +119,8 @@ export class ModerationComponent {
   readonly appealFilter = signal<'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL'>('PENDING');
   readonly isolations = signal<Isolation[] | null>(null);
   readonly warnings = signal<Warning[]>([]);
+  readonly warningLoading = signal(false);
+  readonly warningFailed = signal(false);
   readonly loading = signal(true);
   readonly reportPage = signal(0);
   /** Action filter of the «Registro» tab; a summary card can preset it. */
@@ -193,6 +166,15 @@ export class ModerationComponent {
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */
   readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());
+  readonly revealedReports = signal<ReadonlySet<number>>(new Set());
+
+  toggleReportText(id: number): void {
+    this.revealedReports.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) { next.delete(id); } else { next.add(id); }
+      return next;
+    });
+  }
 
   isQuarantineCovered(item: QuarantinedPost): boolean {
     return item.sensitiveContent === true && !this.revealedQuarantine().has(item.postId);
@@ -209,15 +191,24 @@ export class ModerationComponent {
       const tab = MODERATION_TABS.find((entry) => entry.id === this.activeTab());
       this.pageTitle.setSection(tab ? { label: tab.label } : null);
     });
+    // Deep links and bell notifications may select a section beyond the visible
+    // part of the horizontal mobile navigation. Only that strip should scroll.
+    effect((onCleanup) => {
+      this.activeTab(); this.overview(); this.safetyOpen(); this.tabs(); this.i18n.locale();
+      const view = this.document.defaultView;
+      const frame = view?.requestAnimationFrame(() =>
+        revealCurrentSection(this.document.querySelector<HTMLElement>('.moderation-navigation')));
+      onCleanup(() => { if (frame !== undefined) { view?.cancelAnimationFrame(frame); } });
+    });
     // The dashboard reads the audit: a delegate without that key lands on
     // the first tab they hold instead of a 403 (B-72).
-    const landing = this.tabs()[0]?.id ?? 'overview';
     if (this.auth.can('moderation.audit')) {
       this.loadOverview();
     } else if (this.auth.can('moderation.safety')) {
       this.safetyApi.overview().subscribe({ next: (c) => this.safetyOpen.set(c.open), error: () => undefined });
     }
-    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const route = inject(ActivatedRoute);
+    const query = route.snapshot.queryParamMap;
     // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
     // a refresh and a link pasted to a colleague land on the queue, not on
     // the dashboard. A tab the member cannot open falls back to the landing.
@@ -225,18 +216,39 @@ export class ModerationComponent {
     // is being activated supersedes the one that opened it, and when the URL
     // is the same it is skipped, so the original never ends (no NavigationEnd:
     // no title, no focus, no meta description) (U-69).
-    const tab = this.tabs().find((entry) => entry.slug === query.get('pestana'));
-    const opening = tab?.id ?? landing;
+    const opening = this.resolveTab(query.get('pestana'));
     if (opening !== 'overview') {
       this.openTab(opening);
     }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
     const requested = query.get('miembro')?.trim();
-    if (requested) {
+    if (requested && this.canAudit()) {
       this.inspectorQuery.set(requested);
       this.inspectMember();
     }
+    // The bell can target another queue while this console is already open.
+    // Reflect query changes without starting a second navigation or bypassing permissions.
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const selected = this.resolveTab(params.get('pestana'));
+      if (selected !== this.activeTab()) {
+        this.openTab(selected);
+      }
+    });
+    // Permissions may be refreshed while the page is open: stop showing a
+    // section that is no longer allowed and switch to the first available one.
+    effect(() => {
+      const available = this.tabs();
+      if (available.length && !available.some((entry) => entry.id === this.activeTab())) {
+        untracked(() => this.openTab(available[0].id));
+      }
+    });
+  }
+
+  /** The warnings-only link also works for colleagues whose warnings live under sanctions. */
+  private resolveTab(slug: string | null): BanTab {
+    if (slug === 'avisos' && this.canWarnings() && this.canSanction()) { return 'bans'; }
+    return this.tabs().find((entry) => entry.slug === slug)?.id ?? this.tabs()[0]?.id ?? 'overview';
   }
 
   private injectorCleanup(): void {
@@ -261,8 +273,14 @@ export class ModerationComponent {
     return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
   }
 
+  /** Whether a dashboard shortcut points to a section the member may actually open. */
+  canOpen(tab: BanTab | null | undefined): boolean {
+    return this.tabs().some((entry) => entry.id === tab);
+  }
+
   /** Opens a tab from a click: the address bar follows (`?pestana=`). */
   selectTab(tab: BanTab): void {
+    if (!this.canOpen(tab)) { return; }
     this.openTab(tab);
     const slug = MODERATION_TABS.find((entry) => entry.id === tab)?.slug ?? null;
     void this.router.navigate([], {
@@ -279,6 +297,9 @@ export class ModerationComponent {
   /** Shows a tab and loads what it lists; the address bar is not touched. */
   private openTab(tab: BanTab): void {
     this.activeTab.set(tab);
+    if (tab === 'overview') {
+      this.loadOverview();
+    }
     if (tab === 'reports') {
       this.loadReports();
     }
@@ -287,6 +308,9 @@ export class ModerationComponent {
     }
     if (tab === 'bans') {
       this.loadBans();
+    }
+    if (tab === 'warnings') {
+      this.loadRecentWarnings();
     }
     if (tab === 'appeals') {
       this.loadAppeals();
@@ -320,10 +344,12 @@ export class ModerationComponent {
   }
 
   loadQuarantine(): void {
+    this.quarantineLoading.set(true);
     this.markFailed('quarantine', false);
     this.api.quarantineQueue().subscribe({
-      next: (items) => this.quarantine.set(items),
+      next: (items) => { this.quarantine.set(items); this.quarantineLoading.set(false); },
       error: (error) => {
+        this.quarantineLoading.set(false);
         this.markFailed('quarantine', true);
         this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.')));
       },
@@ -336,6 +362,7 @@ export class ModerationComponent {
       next: () => {
         this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadQuarantine();
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
         this.rowFocus.settle();
@@ -359,6 +386,7 @@ export class ModerationComponent {
       next: () => {
         this.rowFocus.remember(this.quarantine().map((item) => 'quarantine-' + item.postId), 'quarantine-' + postId);
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadQuarantine();
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje rechazado.'));
         this.rowFocus.settle();
@@ -484,7 +512,7 @@ export class ModerationComponent {
   /** Looks up a member dossier by username and keeps it in the shared cache. */
   inspectMember(): void {
     const username = this.inspectorQuery().trim();
-    if (!username || this.inspectorLoading()) {
+    if (!this.canAudit() || !username || this.inspectorLoading()) {
       return;
     }
     this.inspectorLoading.set(true);
@@ -506,6 +534,7 @@ export class ModerationComponent {
   /** Staff-only: possibly related accounts per dossier username, fetched on demand. */
   readonly related = signal<Record<string, RelatedAccount[]>>({});
   readonly relatedLoading = signal<string | null>(null);
+  readonly relatedFailed = signal<Record<string, boolean>>({});
 
   /** Loads the admin-only related-accounts hint for an open dossier. */
   loadRelated(username: string): void {
@@ -513,14 +542,15 @@ export class ModerationComponent {
       return;
     }
     this.relatedLoading.set(username);
+    this.relatedFailed.update((current) => ({ ...current, [username]: false }));
     this.moderationApi.relatedAccounts(username).subscribe({
       next: (list) => {
         this.related.update((current) => ({ ...current, [username]: list }));
-        this.relatedLoading.set(null);
+        if (this.relatedLoading() === username) { this.relatedLoading.set(null); }
       },
       error: () => {
-        this.related.update((current) => ({ ...current, [username]: [] }));
-        this.relatedLoading.set(null);
+        this.relatedFailed.update((current) => ({ ...current, [username]: true }));
+        if (this.relatedLoading() === username) { this.relatedLoading.set(null); }
       },
     });
   }
@@ -536,21 +566,22 @@ export class ModerationComponent {
   }
 
   /** Opens the author dossier, fetching it the first time it is asked for. */
-  toggleContext(username: string): void {
-    if (this.openContext() === username) {
+  toggleContext(username: string, location = username): void {
+    if (!this.canAudit()) { return; }
+    if (this.openContext() === location) {
       this.openContext.set(null);
       return;
     }
-    this.openContext.set(username);
-    if (!this.contexts()[username]) {
+    this.openContext.set(location);
+    if (!this.contexts()[username] && this.contextLoading() !== username) {
       this.contextLoading.set(username);
       this.moderationApi.memberContext(username).subscribe({
         next: (context) => {
-          this.contextLoading.set(null);
+          if (this.contextLoading() === username) { this.contextLoading.set(null); }
           this.contexts.update((current) => ({ ...current, [username]: context }));
         },
         error: (error) => {
-          this.contextLoading.set(null);
+          if (this.contextLoading() === username) { this.contextLoading.set(null); }
           this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la ficha de {name}.', { name: username })));
         },
       });
@@ -558,6 +589,7 @@ export class ModerationComponent {
   }
 
   loadOverview(): void {
+    if (!this.canAudit()) { return; }
     this.overviewLoading.set(true);
     if (this.auth.can('moderation.safety')) {
       this.safetyApi.overview().subscribe({
@@ -575,6 +607,10 @@ export class ModerationComponent {
         // verdict here it must drop at once, not at the next poll.
         if (snapshot) {
           this.notifications.moderationPending.set(snapshot.pending);
+          this.notifications.moderationQueues.set({
+            reports: snapshot.openReports, quarantined: snapshot.quarantined, appeals: snapshot.openAppeals,
+          });
+          this.notifications.moderationQueuesLoaded.set(true);
         }
       },
       error: () => {
@@ -611,13 +647,16 @@ export class ModerationComponent {
 
   /**
    * The "latest warnings" panel under the sanctions. It needs its own
-   * permission, so a refusal just leaves the panel out instead of nagging a
-   * moderator who only handles bans.
+   * permission: do not make a request that would record a refusal when the
+   * moderator only handles bans.
    */
   loadRecentWarnings(): void {
+    if (!this.canWarnings()) { this.warnings.set([]); return; }
+    this.warningLoading.set(true);
+    this.warningFailed.set(false);
     this.moderationApi.recentWarnings().subscribe({
-      next: (warnings) => this.warnings.set(warnings),
-      error: () => this.warnings.set([]),
+      next: (warnings) => { this.warnings.set(warnings); this.warningLoading.set(false); },
+      error: () => { this.warnings.set([]); this.warningLoading.set(false); this.warningFailed.set(true); },
     });
   }
 
@@ -676,6 +715,7 @@ export class ModerationComponent {
 
   /** From a summary card straight to the audit trail, already filtered. */
   openLogFor(action: string): void {
+    if (!this.canOpen('log')) { return; }
     this.logAction.set(action);
     this.selectTab('log');
   }

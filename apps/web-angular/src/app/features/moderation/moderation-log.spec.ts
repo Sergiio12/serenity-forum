@@ -102,11 +102,14 @@ describe('Registro de moderación y cuarentena', () => {
             },
           },
         },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
+        { provide: ActivatedRoute, useValue: {
+          snapshot: { queryParamMap: convertToParamMap(queryParams) },
+          queryParamMap: of(convertToParamMap(queryParams)),
+        } },
         { provide: FeedbackService, useValue: { success: () => undefined, info: () => undefined, error: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
         { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, can: () => true, canModerateContent: () => true } },
-        { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
+        { provide: NotificationStore, useValue: { moderationPending: signal(0), moderationQueuesLoaded: signal(false), moderationQueues: signal({ reports: 0, appeals: 0, quarantined: 0 }) } },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -167,7 +170,7 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.overview()?.quarantined).toBe(2);
     component.selectTab('quarantine');
     fixture.detectChanges();
-    const badge = fixture.nativeElement.querySelector('.console-side button[aria-selected="true"] .tab-badge');
+    const badge = fixture.nativeElement.querySelector('.console-side [aria-current="page"] .tab-badge');
     expect(badge?.textContent?.trim()).toBe('2');
 
     const before = overviewCalls;

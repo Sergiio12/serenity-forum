@@ -1,3 +1,7 @@
+@use './queue-shared' as queue;
+
+@include queue.surface;
+
 /* La cola de señales hereda las tarjetas de la consola; aquí solo lo propio. */
 
 .safety-counters {
@@ -46,8 +50,8 @@
   letter-spacing: 0.04em;
   border-radius: var(--radius-sm);
   padding: 0.18rem 0.5rem;
-  background: var(--orange-soft);
-  color: var(--orange);
+  background: var(--warn-soft);
+  color: var(--warn);
 
   &.high { background: rgb(231 76 60 / 0.16); color: var(--danger-text); }
 }
@@ -138,7 +142,8 @@
   color: var(--text-muted);
   font-size: 0.8rem;
   cursor: pointer;
-  padding: 0.2rem 0;
+  min-height: 2.75rem;
+  padding: 0.35rem 0;
 
   &:hover, &:focus-visible { color: var(--accent); }
 }
@@ -153,4 +158,23 @@
   font-size: 0.82rem;
 
   li { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+}
+
+.safety-panel { display: flex; flex-direction: column; gap: 0.7rem; }
+.row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { color: var(--text-strong); background: var(--accent-soft); }
+  &:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
 }

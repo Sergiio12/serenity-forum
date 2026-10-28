@@ -100,6 +100,7 @@ describe('AppComponent — cascarón del foro', () => {
             conversationBadge: () => '', moderationBadge: () => moderationBadge,
             moderationPending: () => Number(moderationBadge) || 0,
             moderationQueues: () => ({ reports: Number(moderationBadge) || 0, appeals: 0, quarantined: 0 }),
+            moderationQueuesLoaded: () => true,
           },
         },
         { provide: NotificationStreamService, useValue: { events: sseEvents } },
@@ -202,6 +203,23 @@ describe('AppComponent — cascarón del foro', () => {
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement).toBe(el.querySelector('.account-menu'));
+  });
+
+  it('todos los avisos de la campana, incluidos los históricos leídos, se pueden abrir', () => {
+    authed = true;
+    const recent = {
+      id: 1, actorUsername: 'nube_tinta', type: 'PROFILE_REPLY', threadId: null,
+      threadTitle: null, message: 'Un aviso', read: true, createdAt: new Date().toISOString(),
+    };
+    jest.spyOn(TestBed.inject(NotificationStore), 'recent').mockReturnValue([
+      recent, { ...recent, id: 2, read: false }, { ...recent, id: 3, threadId: 4 },
+    ]);
+    const component = boot();
+    component.toggleBell();
+    fixture.detectChanges();
+
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.bell-item'));
+    expect(buttons.map((button) => button.disabled)).toEqual([false, false, false]);
   });
 
   it('Escape devuelve el foco al botón que abrió la capa (campana, cuenta o hamburguesa)', () => {

@@ -91,17 +91,28 @@ public class NotificationService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
             String threadTitle, Notice notice) {
+        notifyTarget(recipient, actor, type, threadId, postId, threadTitle, null, notice);
+    }
+
+    /** A social event on a wall records its owner instead of guessing from the actor. */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyOnProfile(ForumUser recipient, ForumUser actor, NotificationType type,
+            String targetProfileUsername, Notice notice) {
+        notifyTarget(recipient, actor, type, null, null, null, targetProfileUsername, notice);
+    }
+
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    private void notifyTarget(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
+            String threadTitle, String targetProfileUsername, Notice notice) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
-        // Whoever is ignored does not ring the bell: mentions, likes, replies
-        // or follows from that member never reach this recipient. A notice
-        // from the team is not from a person: ignoring a member who holds a
-        // delegated permission must not swallow their sanction (S-36).
+        // Ignored members do not ring the bell. A notice from the team is not
+        // from a person and must not be swallowed by an ignore (S-36).
         if (!type.fromTheTeam() && ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
             return;
         }
-        deliver(recipient, actor, type, threadId, postId, threadTitle, notice);
+        deliver(recipient, actor, type, threadId, postId, threadTitle, targetProfileUsername, notice);
     }
 
     /**
@@ -136,13 +147,20 @@ public class NotificationService {
     @Transactional(propagation = Propagation.REQUIRED)
     public void notifyOncePer(ForumUser recipient, ForumUser actor, NotificationType type, Duration window,
             Notice notice) {
+        notifyOncePerOnProfile(recipient, actor, type, window, null, notice);
+    }
+
+    /** The same rate limit for a wall event, keeping its actual destination. */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyOncePerOnProfile(ForumUser recipient, ForumUser actor, NotificationType type, Duration window,
+            String targetProfileUsername, Notice notice) {
         if (recipient == null || actor == null) {
             return;
         }
         boolean already = notificationRepository.existsByRecipientIdAndActorIdAndTypeAndPostIdIsNullAndCreatedAtAfter(
                 recipient.getId(), actor.getId(), type, Instant.now().minus(window));
         if (!already) {
-            notify(recipient, actor, type, null, null, null, notice);
+            notifyTarget(recipient, actor, type, null, null, null, targetProfileUsername, notice);
         }
     }
 
@@ -156,12 +174,12 @@ public class NotificationService {
         if (recipient == null) {
             return;
         }
-        deliver(recipient, null, type, null, null, null, notice);
+        deliver(recipient, null, type, null, null, null, null, notice);
     }
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     private void deliver(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
-            String threadTitle, Notice notice) {
+            String threadTitle, String targetProfileUsername, Notice notice) {
         // An erased account has no inbox any more: a reply to its old thread
         // or a message in an old conversation must not refill it (S-38).
         if (recipient.isDeleted()) {
@@ -178,6 +196,7 @@ public class NotificationService {
         notification.setThreadId(threadId);
         notification.setPostId(postId);
         notification.setThreadTitle(truncate(threadTitle, 150));
+        notification.setTargetProfileUsername(targetProfileUsername);
         notification.setMessage(truncate(notice.text(), MAX_MESSAGE_LENGTH));
         String args = notice.argsJson(mapper);
         if (notice.template().length() <= MAX_MESSAGE_LENGTH && args.length() <= MAX_ARGS_LENGTH) {
@@ -196,10 +215,41 @@ public class NotificationService {
                 "type", type.name(),
                 "message", text,
                 "unread", unreadCount(recipient.getUsername())));
-        String target = type == NotificationType.MESSAGE && threadId != null ? "/mensajes/" + threadId
-                : threadId == null ? "/notificaciones" : "/t/" + threadId;
+        String target = pushTarget(notification);
         pushDelivery.enqueue(recipient.getUsername(), new PushDeliveryService.Payload(
                 "Serenity", pushTextOf(type, actor, text, locale), target, "notification-" + notification.getId()));
+    }
+
+    /** A device opens the same kind of screen as the in-app bell. */
+    private String pushTarget(Notification notification) {
+        NotificationType type = notification.getType();
+        if (type == NotificationType.SAFETY_SIGNAL) {
+            return "/moderacion?pestana=senales";
+        }
+        if (type == NotificationType.APPEAL_FILED) {
+            return "/moderacion?pestana=apelaciones";
+        }
+        if (type == NotificationType.SECURITY) {
+            return "/ajustes?tab=cuenta";
+        }
+        if (notification.getTargetProfileUsername() != null) {
+            return "/miembros/" + notification.getTargetProfileUsername();
+        }
+        if (type == NotificationType.PROFILE_POST) {
+            return "/miembros/" + notification.getRecipient().getUsername();
+        }
+        if (type == NotificationType.FOLLOW && notification.getActor() != null) {
+            return "/miembros/" + notification.getActor().getUsername();
+        }
+        if (notification.getThreadId() != null) {
+            if (type == NotificationType.MESSAGE) {
+                return "/mensajes/" + notification.getThreadId();
+            }
+            return "/t/" + notification.getThreadId() + (notification.getPostId() == null
+                    ? "" : "#post-" + notification.getPostId());
+        }
+        // Some team notices and old wall events have no recoverable content.
+        return "/notificaciones/" + notification.getId();
     }
 
     /**
@@ -282,6 +332,18 @@ public class NotificationService {
                 : notificationRepository.pageFor(username, pageable);
         return new PageResponse<>(toDtos(notifications.getContent()), notifications.getNumber(),
                 notifications.getSize(), notifications.getTotalElements(), notifications.getTotalPages());
+    }
+
+    /** The detail remains available when an old or deleted event has no other destination. */
+    @Transactional(readOnly = true)
+    public NotificationDto detail(long notificationId, String username) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new NotFoundException("Notificación", notificationId));
+        if (!notification.getRecipient().getUsername().equals(username)) {
+            // Do not reveal whether another member's notification exists.
+            throw new NotFoundException("Notificación", notificationId);
+        }
+        return toDtos(List.of(notification)).get(0);
     }
 
     /**
@@ -382,7 +444,7 @@ public class NotificationService {
                     notification.getType().name(), linkId, threadKey,
                     notification.getPostId(), postKey,
                     notification.getThreadTitle(), textOf(notification, locale), notification.getReadAt() != null,
-                    notification.getCreatedAt()));
+                    notification.getCreatedAt(), notification.getTargetProfileUsername()));
         }
         return rendered;
     }

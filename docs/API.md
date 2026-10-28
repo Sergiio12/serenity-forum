@@ -227,6 +227,7 @@ por qué.
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
 | GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron. `actorUsername` es `null` en los avisos del equipo (sanción, veredicto, apelación, hilo moderado, rol, advertencia, seguridad): los firma el equipo, no una persona (S-36). Retención: leídos 90 días, borrados 30, cualquiera 365 (S-80) |
+| GET    | `/notifications/{id}`                  | Detalle de una notificación propia; `404` si no existe, fue borrada o pertenece a otra cuenta. Los avisos de muro nuevos incluyen `targetProfileUsername` con el perfil real; los antiguos pueden dejarlo en `null` y abrir su propio detalle |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | —      | Menciones `@nombre`                    | En mensajes, muro y comentarios; avisan a los 10 primeros miembros distintos citados por mensaje (S-114); el resto queda como texto |

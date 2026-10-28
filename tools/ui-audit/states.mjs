@@ -11,6 +11,7 @@
 //                 tampoco se distingue (1.4.11: el límite del componente debe verse)
 //   focus         al recibir el foco del teclado no cambia ni el contorno ni la sombra
 //   static-text   texto que no es un control (párrafos, chips, metadatos) por debajo de AA en reposo
+//   clipped       una capa posicionada sale de la pantalla o corta contenido en horizontal
 //
 // Además de lo que hay en pantalla al cargar, abre las capas que solo existen tras un
 // clic (LAYERS: menús de la cabecera, ficha de reacciones, selector, menú del mensaje,
@@ -226,6 +227,24 @@ function auditTextInPage(controls, root) {
     const value = ratio(fg[3] < 1 ? blend(fg, bg) : fg, bg);
     const floor = large ? 3 : 4.5;
     if (value < floor) out.push({ label: `${key.split('|')[0]} «${n.nodeValue.trim().slice(0, 18)}»`, value, floor });
+  }
+  return out;
+}
+
+/** Detecta popovers cortados por los lados, incluso si el centro de sus botones sigue visible. */
+function clippedLayerInPage(root) {
+  const el = document.querySelector(root);
+  if (!el) return [];
+  const css = getComputedStyle(el);
+  if (css.position !== 'fixed' && css.position !== 'absolute') return [];
+  const box = el.getBoundingClientRect();
+  const out = [];
+  if (box.left < -1 || box.right > innerWidth + 1) {
+    out.push(`el panel sale de la pantalla (${Math.round(box.left)}–${Math.round(box.right)} de ${innerWidth} px)`);
+  }
+  const excess = el.scrollWidth - el.clientWidth;
+  if (excess > 1 && !/auto|scroll/.test(css.overflowX)) {
+    out.push(`el contenido queda cortado ${excess} px en horizontal`);
   }
   return out;
 }
@@ -556,6 +575,12 @@ async function auditControls(tab, width, path, root, counters) {
       console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\tstatic-text\t${t.value.toFixed(2)}:1 (suelo ${t.floor})`);
     }
     if (theme === THEMES[0]) {
+      if (root) {
+        for (const detail of await tab.evaluate(clippedLayerInPage, root)) {
+          counters.findings++;
+          console.log(`${width}\t${theme}\t${where}\trest\t${root}\tclipped\t${detail}`);
+        }
+      }
       for (const c of await tab.evaluate(coveredInPage, TARGETS, root ?? null)) {
         counters.findings++;
         console.log(`${width}\t${theme}\t${where}\trest\t${c.label}\tcovered\tel centro lo tapa ${c.by}`);

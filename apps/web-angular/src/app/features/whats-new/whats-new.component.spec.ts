@@ -90,6 +90,7 @@ describe('WhatsNewComponent — qué hay de nuevo', () => {
     const rows = Array.from(el.querySelectorAll('.feed-row'));
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('No puedo dormir');
+    expect(rows[0].querySelector('.feed-title')!.textContent).toContain('No puedo dormir');
     expect(rows[0].textContent).toContain('respondió en');
     expect(rows[0].textContent).toContain('autor1');
     expect(el.querySelector('.card-header .muted')!.textContent).toContain('2 mensajes');

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
@@ -154,6 +154,59 @@ describe('SafetyQueueComponent', () => {
     expect(card.querySelector('.history-list')).toBeNull();
   });
 
+  it('announces the selected filter as a pressed button, not a malformed tablist', () => {
+    setup();
+    const group: HTMLElement = fixture.nativeElement.querySelector('.filter-row');
+    const buttons = group.querySelectorAll('button');
+    expect(group.getAttribute('role')).toBe('group');
+    expect(Array.from(buttons).map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    buttons[1].click(); fixture.detectChanges();
+    expect(Array.from(buttons).map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+  });
+
+  it('expands only the selected card even if two signals belong to the same person', () => {
+    setup();
+    const cards: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.safety-card');
+    (cards[0].querySelector('.context-toggle') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(cards[0].querySelector('.history-list')).not.toBeNull();
+    expect(cards[1].querySelector('.history-list')).toBeNull();
+    expect(cards[1].querySelector('.context-toggle')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows the empty history after excluding the current signal', () => {
+    setup();
+    jest.spyOn(TestBed.inject(SafetyApi), 'history').mockReturnValue(of([signals[0]]));
+    const card: HTMLElement = fixture.nativeElement.querySelector('.safety-card');
+    (card.querySelector('.context-toggle') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(card.querySelector('.history-list')?.textContent).toContain('Es la primera señal sobre esta persona.');
+  });
+
+  it('ignores a late history response after another card is opened', () => {
+    setup();
+    const first = new Subject<SafetySignal[]>();
+    const second = new Subject<SafetySignal[]>();
+    jest.spyOn(TestBed.inject(SafetyApi), 'history').mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const cards: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.safety-card');
+    (cards[0].querySelector('.context-toggle') as HTMLButtonElement).click();
+    (cards[1].querySelector('.context-toggle') as HTMLButtonElement).click();
+    first.next([buildSignal('old-first')]);
+    expect(fixture.componentInstance.historyLoading()).toBe(true);
+    second.next([buildSignal('old-second', { status: 'REVIEWED', outcome: 'NO_ACTION' })]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.history().map((item) => item.key)).toEqual(['old-second']);
+    expect(cards[0].querySelector('.history-list')).toBeNull();
+    expect(cards[1].querySelector('.history-list')?.textContent).toContain('Sin acción');
+  });
+
+  it('reports updated counters to the parent after reviewing', () => {
+    setup();
+    const observed: number[] = [];
+    fixture.componentInstance.overviewChanged.subscribe((overview) => observed.push(overview.open));
+    fixture.componentInstance.openReview(signals[0]);
+    fixture.componentInstance.submitReview(signals[0]);
+    expect(observed).toEqual([1]);
+  });
+
   it('tells the deleted content apart and offers a retry when the queue fails', () => {
     signals = [buildSignal('gone', { contentDeleted: true, excerpt: null })];
     setup();
@@ -165,5 +218,7 @@ describe('SafetyQueueComponent', () => {
     fixture.componentInstance.load(0);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('No pudimos cargar');
+    expect(fixture.nativeElement.querySelectorAll('.safety-card').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('button').length).toBe(4); // filtros y un único reintento
   });
 });

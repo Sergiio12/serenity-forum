@@ -313,7 +313,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   respuesta disponible» y es el lector quien decide cuándo actualizar.
 - **Validaciones antes de la red**: los formularios (login, registro, nuevo hilo, encuestas…)
   comprueban en el cliente los mínimos de título, contenido y contraseña, así no se llama al
-  backend en balde.
+  backend en balde. Las acciones privadas de visitantes van directamente al acceso, sin enviar
+  la escritura ni mostrar un aviso de error; las lecturas públicas siguen abiertas. Login,
+  registro, recuperación y enlaces de cuenta conservan sus peticiones públicas.
 - **Responsive sin desbordes (320–2560 px)**: la portada, los hilos, las notificaciones y la
   cabecera se reorganizan sin scroll horizontal en ningún ancho — el héroe se apila en móvil,
   la cabecera de invitado compacta sus botones y oculta el texto de la marca, las pestañas con

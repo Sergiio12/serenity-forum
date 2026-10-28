@@ -857,6 +857,11 @@ export class ForumApi {
     return this.http.get<Page<AppNotification>>('/api/notifications', { params });
   }
 
+  /** One notification belonging to this member, including historical notices without a target. */
+  notification(id: number): Observable<AppNotification> {
+    return this.http.get<AppNotification>(`/api/notifications/${id}`);
+  }
+
   // ---- Misc ----
 
   trophies(): Observable<Trophy[]> {

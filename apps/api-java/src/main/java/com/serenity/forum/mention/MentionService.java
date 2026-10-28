@@ -53,6 +53,18 @@ public class MentionService {
      */
     @Transactional
     public void notifyMentions(String content, ForumUser author, Long threadId, Long postId, String threadTitle) {
+        notifyMentionsAt(content, author, threadId, postId, threadTitle, null);
+    }
+
+    /** A mention on a wall keeps the owner, who may not be the author or recipient. */
+    @Transactional
+    public void notifyMentionsOnProfile(String content, ForumUser author, String ownerUsername) {
+        notifyMentionsAt(content, author, null, null, null, ownerUsername);
+    }
+
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    private void notifyMentionsAt(String content, ForumUser author, Long threadId, Long postId, String threadTitle,
+            String ownerUsername) {
         if (content == null || content.isBlank() || author == null) {
             return;
         }
@@ -69,9 +81,14 @@ public class MentionService {
             if (user.getId().equals(author.getId())) {
                 continue;
             }
-            notificationService.notify(user, author, NotificationType.MENTION, threadId, postId, threadTitle,
-                    threadTitle == null ? Notice.of("{0} te ha mencionado.", author.getUsername())
-                            : Notice.of("{0} te ha mencionado en «{1}».", author.getUsername(), threadTitle));
+            Notice notice = threadTitle == null ? Notice.of("{0} te ha mencionado.", author.getUsername())
+                    : Notice.of("{0} te ha mencionado en «{1}».", author.getUsername(), threadTitle);
+            if (ownerUsername != null) {
+                notificationService.notifyOnProfile(user, author, NotificationType.MENTION, ownerUsername, notice);
+            } else {
+                notificationService.notify(user, author, NotificationType.MENTION, threadId, postId,
+                        threadTitle, notice);
+            }
         }
     }
 }

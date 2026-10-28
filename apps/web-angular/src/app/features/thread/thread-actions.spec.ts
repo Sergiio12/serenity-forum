@@ -140,7 +140,39 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     component.react(postOf(component, 5), 'LIKE');
-    expect(navigate).toHaveBeenCalledWith(['/login']);
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/t/7' } });
+  });
+
+  it('ofrece responder al principio y enfoca el editor del hilo', () => {
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const reply = root.querySelector<HTMLButtonElement>('.thread-actions .thread-reply')!;
+    const editor = root.querySelector<HTMLTextAreaElement>('#reply-composer textarea')!;
+
+    expect(reply.textContent).toContain('Responder');
+    reply.click();
+    expect(document.activeElement).toBe(editor);
+  });
+
+  it('no ofrece responder ni citar en un hilo cerrado, eliminado o pendiente de revisión', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const changes of [{ locked: true }, { deleted: true }, { awaitingReview: true }]) {
+      component.thread.set({ ...detail(), ...changes });
+      fixture.detectChanges();
+      expect(root.querySelector('.thread-reply')).toBeNull();
+      expect(root.querySelector('.reply-btn')).toBeNull();
+      expect(root.querySelector('[title="Citar mensaje"]')).toBeNull();
+      expect(root.querySelector('.like-btn')).not.toBeNull();
+    }
+  });
+
+  it('permite a un visitante iniciar sesión y regresar al mismo hilo para responder', () => {
+    authed = false;
+    create();
+    const reply = fixture.nativeElement.querySelector('.thread-actions .thread-reply') as HTMLAnchorElement;
+    expect(reply.getAttribute('href')).toContain('/login?returnUrl=');
+    expect(decodeURIComponent(reply.getAttribute('href')!)).toContain('/t/7');
   });
 
   it('primera reacción: contador al aire, selector cerrado y confirmación del servidor', () => {

@@ -82,6 +82,9 @@ class PostgresSmokeTest extends BaseIntegrationTest {
                 WHERE table_schema = current_schema() AND table_name = 'forum_resources'
                 """, Integer.class)).isEqualTo(1);
         assertThat(columnExists("users", "deletion_requested_at")).isTrue();
+        // V58 preserves the wall target in both the live row and its audit history.
+        assertThat(columnExists("notifications", "target_profile_username")).isTrue();
+        assertThat(columnExists("notifications_aud", "target_profile_username")).isTrue();
     }
 
     @Test

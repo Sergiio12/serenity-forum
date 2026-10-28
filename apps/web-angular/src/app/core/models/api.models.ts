@@ -29,9 +29,10 @@ export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 /** `CONCERN` is «me preocupa esta persona»: it also opens a safety signal. */
 export type ReportCategory = 'RULE_BREAK' | 'SPAM' | 'CONCERN';
 
-export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
-  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SAFETY_SIGNAL'
-  | 'SECURITY';
+export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'PROFILE_REPLY'
+  | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED'
+  | 'APPEAL_FILED' | 'APPEAL_RESOLVED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SOLUTION'
+  | 'TAG_THREAD' | 'SAFETY_SIGNAL' | 'SECURITY';
 
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
@@ -91,6 +92,8 @@ export interface AppNotification {
   /** Message the event happened on (reply, reaction, thanks, mention, solution), when it still exists. */
   postId?: number | null;
   postKey?: string | null;
+  /** The wall on which a profile reply, reaction or mention occurred, if the API knows it. */
+  targetProfileUsername?: string | null;
   threadTitle: string | null;
   message: string;
   read: boolean;

@@ -26,13 +26,14 @@ const fakeUser: SelfUser = {
 
 describe('AuthStore', () => {
   const feedback = { warning: jest.fn(), info: jest.fn(), error: jest.fn() };
-  const router = { navigate: jest.fn() };
+  const router = { navigate: jest.fn(), url: '/' };
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }] });
     localStorage.clear();
     sessionStorage.clear();
     jest.clearAllMocks();
+    router.url = '/';
   });
 
   const buildStore = (httpOverrides: Partial<Record<'post' | 'get', jest.Mock>> = {}) => {
@@ -141,6 +142,31 @@ describe('AuthStore', () => {
     // A second expiry without session is a no-op (no duplicated card).
     store.sessionExpired();
     expect(feedback.warning).toHaveBeenCalledTimes(1);
+  });
+
+  it('un invitado va al login sin aviso, conservando página, consulta y ancla', () => {
+    const { store } = buildStore();
+    router.url = '/miembros/sol?tab=muro#wall-post-2';
+
+    store.redirectGuestToLogin();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/miembros/sol?tab=muro#wall-post-2' },
+    });
+    expect(feedback.info).not.toHaveBeenCalled();
+    expect(feedback.warning).not.toHaveBeenCalled();
+    expect(feedback.error).not.toHaveBeenCalled();
+  });
+
+  it('no redirige a un miembro ni vuelve a redirigir desde login', () => {
+    const { store } = buildStore();
+    router.url = '/login';
+    store.redirectGuestToLogin();
+    expect(router.navigate).not.toHaveBeenCalled();
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    router.url = '/t/7';
+    store.redirectGuestToLogin();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('applyResponse sustituye el token manteniendo la sesión viva en esta pestaña', () => {

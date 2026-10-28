@@ -40,6 +40,7 @@ describe('RowFocus', () => {
     focus.settle();
     jest.advanceTimersByTime(100);
     expect(document.activeElement?.id).toBe('tab');
+    expect(document.getElementById('tab')?.getAttribute('tabindex')).toBeNull();
   });
 
   it('settle() sin remember() no toca el foco, y cada recuerdo se consume una sola vez', () => {

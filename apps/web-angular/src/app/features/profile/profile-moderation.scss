@@ -249,6 +249,14 @@
   }
 }
 
+.menu-subhead {
+  display: block;
+  margin: 0.4rem 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 .mute-row {
   display: flex;
   flex-wrap: wrap;

@@ -67,6 +67,14 @@
     .board-links { flex-wrap: wrap; row-gap: 0; }
     .board-links .btn-mark-read { min-width: 1.5rem; justify-content: center; }
   }
+  /* With a narrow viewport or larger browser text, counts and actions need
+     their own lines rather than overlapping in the last two grid tracks. */
+  @media (max-width: 21.25em) {
+    grid-template-columns: 36px minmax(0, 1fr);
+    .board-stats { grid-column: 2; grid-row: 2; flex-wrap: wrap; row-gap: 0.15rem; }
+    .board-links { grid-column: 2; grid-row: 3; justify-content: flex-start; }
+    .board-latest { grid-column: 2; grid-row: 4; }
+  }
   @media (min-width: 53.75em) {
     grid-template-columns: 36px minmax(0, 1fr) 108px minmax(0, 150px);
     gap: 0.2rem 0.9rem;
@@ -472,8 +480,10 @@
     .notice-art { min-height: 135px; background-position: center 56%; }
   }
   @media (max-width: 25em) {
-    .notice-actions { width: 100%; }
-    .notice-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 0.45rem; font-size: 0.82rem; }
+    .notice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .notice-actions .btn { min-width: 0; min-height: 44px; padding-inline: 0.5rem; font-size: 0.85rem; }
+    /* Three equal buttons squeeze their labels: keep the primary action legible. */
+    .notice-actions.has-mark-read .btn:first-child { grid-column: 1 / -1; }
   }
 }
 
@@ -520,27 +530,31 @@
 
 /* Registro diario de ánimo: escala 1-5 serena, de azul frío a verde. */
 .mood-widget .card-body { display: flex; flex-direction: column; gap: 0.55rem; }
-/* Escala 1–5: cada número lleva ya su color en el borde y se llena al elegirlo;
-   dos rótulos discretos dicen hacia dónde va la escala. */
+/* A quiet five-step control. The selected value has a clear border and text,
+   not white text on a light mood colour; labels are available to every input mode. */
 .mood-scale { display: flex; justify-content: space-between; gap: 0.35rem; }
-/* Cinco hojas: todas del mismo tamaño (objetivo táctil), cada una con su
-   color; la elegida se llena y gira un poco, como si la hubieran cogido. */
 .mood-btn {
-  --mood: var(--text-faint);
-  width: 36px; height: 36px; border-radius: var(--radius-leaf);
-  border: 2px solid color-mix(in srgb, var(--mood) 55%, transparent);
+  flex: 0 1 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-leaf);
   background: var(--panel);
-  color: var(--text-soft); font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; cursor: pointer;
-  transition: transform 0.18s var(--ease-out, ease), box-shadow 0.15s ease, background-color 0.15s ease,
-    color 0.15s ease, border-color 0.15s ease;
-  &:hover { transform: translateY(-2px) rotate(-6deg); border-color: var(--mood); background: color-mix(in srgb, var(--mood) 14%, var(--panel)); }
-  &:active { transform: scale(0.94); }
-  &.picked { color: #fff; background: var(--mood); border-color: var(--mood); transform: rotate(-6deg); box-shadow: 0 6px 14px color-mix(in srgb, var(--mood) 40%, transparent); }
-  &.mood-1 { --mood: #64748b; }
-  &.mood-2 { --mood: #7d94a8; }
-  &.mood-3 { --mood: #bda369; }
-  &.mood-4 { --mood: #6fae83; }
-  &.mood-5 { --mood: #2e9d5c; }
+  color: var(--text-strong);
+  font-family: var(--font-text);
+  font-weight: 650;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover { border-color: var(--text-faint); background: var(--panel-raised); }
+  &.picked {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft-opaque);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
 }
 .mood-ends {
   display: flex; justify-content: space-between; margin-top: -0.2rem;

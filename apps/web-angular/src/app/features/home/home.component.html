@@ -2,7 +2,7 @@
   <div class="notice-copy">
     <h1 class="notice-title">{{ 'Un espacio tranquilo para hablar, escuchar y' | t }} <em class="display-em">{{ 'mejorar' | t }}</em>.</h1>
     <p class="notice-description">{{ 'Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.' | t }}</p>
-    <div class="notice-actions">
+    <div class="notice-actions" [class.has-mark-read]="anyUnread()">
       @if (auth.isAuthenticated()) {
         <a class="btn btn-brand" routerLink="/c/desahogo/nuevo">
           <app-icon name="edit" [size]="15" /> {{ 'Crear hilo' | t }}
@@ -143,6 +143,7 @@
                       [class.picked]="pickedMood() === option.value"
                       (click)="pickedMood.set(option.value)"
                       [attr.aria-pressed]="pickedMood() === option.value"
+                      [attr.aria-label]="option.value + ': ' + (option.label | t)"
                       [title]="option.label | t">{{ option.value }}</button>
             }
           </div>

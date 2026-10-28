@@ -7,6 +7,7 @@ import { tap } from 'rxjs';
 import { AuthResponse, PasskeyCredentialJson, PasswordAdvice, SelfUser, WebAuthnOptionsJson } from './models/api.models';
 import { FeedbackService } from './feedback.service';
 import { I18nService, isLang } from './i18n/i18n.service';
+import { safeReturnUrl } from './return-url';
 
 const STORAGE_KEY = 'serenity.session';
 /** What a STAFF account holds when no list came with the session (pre-2.137.0 sessions). */
@@ -313,23 +314,20 @@ export class AuthStore {
   }
 
   /**
-   * An anonymous visitor fired an action that requires a session: the API
-   * already wrote the attempt to the security trail with their address; the
-   * browser mirrors the answer by landing on the login page with where they
-   * came from, so completing the login continues the action's flow. Idempotent:
-   * nothing was stored locally, and once on /login nothing more happens.
+   * A visitor attempted a member-only action: go straight to login without a
+   * notice or a write, preserving the page (including its query and fragment).
    */
   redirectGuestToLogin(): void {
     if (this.currentToken()) {
       return;
     }
-    const wasHere = window.location.pathname;
-    if (wasHere === '/login' || wasHere === '/register') {
+    const current = this.router.url || window.location.pathname + window.location.search + window.location.hash;
+    const path = current.split(/[?#]/, 1)[0];
+    if (path === '/login' || path === '/register') {
       return;
     }
-    this.feedback.info('Inicia sesión para continuar con esa acción.');
-    const returnUrl = wasHere + window.location.search;
-    void this.router.navigate(['/login'], { queryParams: { returnUrl } });
+    const returnUrl = safeReturnUrl(current);
+    void this.router.navigate(['/login'], returnUrl ? { queryParams: { returnUrl } } : {});
   }
 
   /**

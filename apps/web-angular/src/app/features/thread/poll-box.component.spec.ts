@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 
 import { PollBoxComponent } from './poll-box.component';
+import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -31,6 +32,8 @@ describe('PollBoxComponent — encuesta del hilo', () => {
   let confirmAnswer: boolean;
   let toasts: string[];
   let component: PollBoxComponent;
+  let authenticated: boolean;
+  let redirectGuest: jest.Mock;
 
   const setup = (poll = buildPoll()) => {
     TestBed.configureTestingModule({
@@ -55,6 +58,7 @@ describe('PollBoxComponent — encuesta del hilo', () => {
             },
           },
         },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authenticated, redirectGuestToLogin: () => redirectGuest() } },
         { provide: FeedbackService, useValue: { error: (message: string) => toasts.push('error: ' + message), success: (message: string) => toasts.push('success: ' + message) } },
         { provide: ConfirmService, useValue: { confirm: async () => confirmAnswer } },
       ],
@@ -67,6 +71,8 @@ describe('PollBoxComponent — encuesta del hilo', () => {
   };
 
   beforeEach(() => {
+    authenticated = true;
+    redirectGuest = jest.fn();
     voteResponse = buildPoll();
     pendingVotes = [];
     voteCalls = [];
@@ -101,6 +107,17 @@ describe('PollBoxComponent — encuesta del hilo', () => {
     TestBed.resetTestingModule();
     setup(buildPoll({ totalVotes: 0, options: [{ id: 1, label: 'Sí', votes: 0 }] }));
     expect(component.percent(0)).toBe(0);
+  });
+
+  it('un invitado va al login antes del voto, sin cambiar la encuesta ni mostrar errores', () => {
+    authenticated = false;
+    setup();
+    component.vote(2);
+    expect(redirectGuest).toHaveBeenCalledTimes(1);
+    expect(voteCalls).toEqual([]);
+    expect(component.current()).toEqual(buildPoll());
+    expect(component.busy()).toBe(false);
+    expect(toasts).toEqual([]);
   });
 
   it('primer voto: la barra se mueve al instante y luego manda el servidor', () => {

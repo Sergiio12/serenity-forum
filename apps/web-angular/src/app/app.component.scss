@@ -416,7 +416,7 @@
     text-decoration: none;
     cursor: pointer;
 
-    &:hover { background: var(--panel-raised); color: var(--text); }
+    &:hover:not(:disabled) { background: var(--panel-raised); color: var(--text); }
   }
 }
 
@@ -483,6 +483,12 @@
       box-shadow: 0 0 0 3px rgba(79, 174, 131, 0.16);
     }
   }
+}
+
+/* El color predeterminado del navegador queda demasiado tenue en el tema oscuro. */
+.header-search input::placeholder, .search-bar input::placeholder {
+  color: var(--text-soft);
+  opacity: 1;
 }
 
 /* Estado de red e instalación: una franja discreta, siempre visible pero sin
@@ -716,7 +722,22 @@
   width: 24rem;
   max-width: 92vw;
   padding: 0.4rem;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
+}
+
+/* The bell sits near the middle of a narrow header; anchoring a wide menu
+   to the button cuts its left side off at 320 px and with larger text. */
+@media (max-width: 45em) {
+  .bell-dropdown {
+    position: fixed;
+    top: calc(var(--nav-height, 60px) + 0.35rem);
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
 }
 
 .bell-pause {
@@ -734,6 +755,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem 0.55rem;
   border-bottom: 1px solid var(--line);
@@ -745,7 +768,8 @@
   .bell-head-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.7rem;
   }
 
   a {
@@ -799,7 +823,8 @@
   padding: 0.55rem 0.55rem 0.6rem 0.45rem;
   cursor: pointer;
 
-  &:hover { background: var(--panel-raised); }
+  &:hover:not(:disabled) { background: var(--panel-raised); }
+  &:disabled { cursor: default; }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
@@ -838,7 +863,7 @@
     &.tone-neutral { color: var(--text-soft); }
   }
 
-  &:hover .bell-item-icon { transform: scale(1.08); }
+  &:hover:not(:disabled) .bell-item-icon { transform: scale(1.08); }
 
   &.unread .bell-item-icon {
     background: var(--accent);
@@ -862,10 +887,13 @@
   .bell-item-time {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.4rem;
     font-size: 0.72rem;
     color: var(--text-faint);
   }
+
+  .bell-read-action { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
   .bell-new-dot {
     width: 6px;

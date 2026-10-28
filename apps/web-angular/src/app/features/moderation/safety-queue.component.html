@@ -4,7 +4,9 @@
     <p class="muted">
       {{ 'Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se oculta: aquí se decide quién se acerca a la persona y se deja constancia.' | t }}
     </p>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()">{{ 'Refrescar' | t }}</button>
+    @if (!failed()) {
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()">{{ 'Refrescar' | t }}</button>
+    }
   </header>
 
   @if (overview(); as counters) {
@@ -15,10 +17,10 @@
     </div>
   }
 
-  <div class="filter-row" role="tablist" [attr.aria-label]="'Estado de las señales' | t">
-    <button type="button" class="chip" [class.active]="status() === 'OPEN'" (click)="setStatus('OPEN')">{{ 'Abiertas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">{{ 'Revisadas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === null" (click)="setStatus(null)">{{ 'Todas' | t }}</button>
+  <div class="filter-row" role="group" [attr.aria-label]="'Estado de las señales' | t">
+    <button type="button" class="chip" [class.active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="setStatus('OPEN')">{{ 'Abiertas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" [attr.aria-pressed]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">{{ 'Revisadas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === null" [attr.aria-pressed]="status() === null" (click)="setStatus(null)">{{ 'Todas' | t }}</button>
   </div>
 
   @if (failed()) {
@@ -34,8 +36,9 @@
     </div>
   }
 
+  @if (!failed()) {
   @for (signal of items(); track signal.key) {
-    <article class="report-card safety-card" [class.high]="signal.severity === 'HIGH'" [class.resolved]="signal.status === 'REVIEWED'">
+    <article class="report-card safety-card" [id]="'safety-' + signal.key" [class.high]="signal.severity === 'HIGH'" [class.resolved]="signal.status === 'REVIEWED'">
       <header class="report-head">
         <span class="status-badge" [class.open]="signal.status === 'OPEN'" [class.resolved]="signal.status === 'REVIEWED'">
           {{ signal.status === 'OPEN' ? ('Abierta' | t) : ('Revisada' | t) }}
@@ -93,25 +96,23 @@
         </p>
       }
 
-      <button type="button" class="context-toggle" [attr.aria-expanded]="historyOf() === signal.member.username"
-              (click)="toggleHistory(signal.member.username)">
-        <app-icon [name]="historyOf() === signal.member.username ? 'close' : 'clock'" [size]="12" />
-        {{ historyOf() === signal.member.username ? ('Ocultar señales anteriores' | t) : ('Señales anteriores de {name}' | t: { name: signal.member.username }) }}
+      <button type="button" class="context-toggle" [attr.aria-expanded]="historyOf() === signal.key"
+              (click)="toggleHistory(signal)">
+        <app-icon [name]="historyOf() === signal.key ? 'close' : 'clock'" [size]="12" />
+        {{ historyOf() === signal.key ? ('Ocultar señales anteriores' | t) : ('Señales anteriores de {name}' | t: { name: signal.member.username }) }}
       </button>
-      @if (historyOf() === signal.member.username) {
+      @if (historyOf() === signal.key) {
         <ul class="history-list">
           @if (historyLoading()) {
             <li class="muted">{{ 'Cargando…' | t }}</li>
           } @else {
-            @for (past of history(); track past.key) {
-              @if (past.key !== signal.key) {
-                <li>
-                  <span class="meta">{{ past.createdAt | timeAgo }}</span>
-                  <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}</span>
-                  {{ past.status === 'REVIEWED' ? (outcomeLabel(past.outcome) | t) : ('Abierta' | t) }}
-                  @if (past.reviewedByUsername) { <span class="meta">· {{ past.reviewedByUsername }}</span> }
-                </li>
-              }
+            @for (past of previousHistory(); track past.key) {
+              <li>
+                <span class="meta">{{ past.createdAt | timeAgo }}</span>
+                <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}</span>
+                {{ past.status === 'REVIEWED' ? (outcomeLabel(past.outcome) | t) : ('Abierta' | t) }}
+                @if (past.reviewedByUsername) { <span class="meta">· {{ past.reviewedByUsername }}</span> }
+              </li>
             } @empty {
               <li class="muted">{{ 'Es la primera señal sobre esta persona.' | t }}</li>
             }
@@ -161,8 +162,9 @@
       }
     </article>
   }
+  }
 
-  @if (page(); as current) {
+  @if (!failed() && page(); as current) {
     @if (current.totalPages > 1) {
       <app-pagination [currentPage]="current.page" [totalPages]="current.totalPages" (pageSelected)="load($event)" />
     }

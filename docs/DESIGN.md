@@ -238,6 +238,21 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va
   en una pastilla con fondo propio, nunca con sombra sola (U-57).
+- **Moderación sin duplicados y por permiso**: la barra global evita repetir las colas dentro de la
+  consola; su navegación son enlaces con `aria-current`, y las cifras solo aparecen tras una carga
+  real y con permiso de auditoría. Las tarjetas del resumen sin destino autorizado no son botones.
+  Quien solo tiene permiso de avisos dispone de esa lista sin abrir sanciones; si también puede
+  gestionar sanciones, los avisos viven allí para no duplicar secciones. Los errores se distinguen
+  de los historiales vacíos y ofrecen reintento.
+- **Tablas de moderación en móvil**: sanciones, avisos, aislamientos y registro conservan tabla,
+  cabeceras y roles explícitos, pero presentan cada fila como tarjeta bajo 45 em con etiquetas de
+  columna traducidas (`_mobile-table-cards.scss`). Así siguen siendo tablas para el lector de
+  pantalla y dejan las acciones visibles sin desplazamiento horizontal.
+- **Cambio de perfil y confirmaciones**: al cambiar de miembro se ocultan los datos anteriores,
+  borradores y diálogos; las respuestas tardías no se atribuyen al perfil nuevo. Una confirmación
+  de moderación se cancela al cambiar de perfil o salir; cada acción conserva su destinatario y
+  motivo, y comprueba los permisos vigentes antes de enviarse. Las notas del equipo solo ofrecen
+  borrar al autor o a administración.
 - **Paneles que sustituyen a su botón** (2.4.3): un formulario en línea que reemplaza al botón que lo
   abrió («Configurar ahora», «Editar», «Renombrar», «Añadir sinónimo») recibe el foco al aparecer
   (`appFocusOnShow`; `focusSelf` si hay que leer una explicación antes del campo), se cierra con
