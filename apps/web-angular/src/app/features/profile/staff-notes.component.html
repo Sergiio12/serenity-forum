@@ -20,7 +20,7 @@
     } @else if (failed()) {
       <div class="note-error" role="alert">
         <span>{{ 'No se pudieron cargar las notas del equipo.' | t }}</span>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
       </div>
     } @else if (notes().length === 0) {
       <p class="muted note-empty">{{ 'Sin notas sobre este miembro todavía.' | t }}</p>

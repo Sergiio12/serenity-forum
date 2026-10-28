@@ -217,6 +217,7 @@ por qué.
 | GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
 | GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`). Quien la abandonó ve la historia congelada en el momento de irse: ni `messages` ni `messageCount` incluyen lo escrito después (S-93) |
+| GET    | `/conversations/{id}/messages?before&size` | Página anterior a `before` (id exclusivo del mensaje más antiguo visible); devuelve `{messages, hasMore}`, ordenada de más antigua a más reciente. `size` predeterminado 50, acotado a 1–100; acceso solo para participantes y, tras abandonar, limitado al instante de salida |
 | POST   | `/conversations`           | Iniciar `{recipients[], title, message}` (1–5 destinatarios). 10 conversaciones nuevas por cuenta y hora además del presupuesto de mensajes (`429` + `Retry-After`; S-110) |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |

@@ -34,7 +34,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                     [attr.aria-current]="page === currentPage() ? 'page' : null"
                     [attr.aria-label]="'Página {n}' | t: { n: page + 1 }"
                     (click)="goTo(page)">
-              {{ page + 1 }}
+              <app-icon name="book" [size]="11" /> {{ page + 1 }}
             </button>
           }
         }

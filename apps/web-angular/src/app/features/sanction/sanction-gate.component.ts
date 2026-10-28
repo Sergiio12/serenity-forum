@@ -138,7 +138,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                 </span>
                 <button class="btn btn-primary" type="submit"
                         [appBusy]="sending()" [disabled]="appealBox().trim().length < 10">
-                  {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
+                  <app-icon name="send" [size]="14" /> {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
                 </button>
               </div>
             </form>
@@ -148,7 +148,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
         <footer class="gate-footer">
           <p class="gate-crisis"><app-crisis-line lead="Si necesitas ayuda urgente:" /></p>
           <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
-            {{ 'Cerrar sesión y volver a la entrada' | t }}
+            <app-icon name="logout" [size]="14" /> {{ 'Cerrar sesión y volver a la entrada' | t }}
           </button>
         </footer>
       </div>

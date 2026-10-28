@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -11,6 +12,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
 import { ProfileWallComponent } from './profile-wall.component';
+import { ActionLayoutService } from '../../shared/responsive-actions/action-layout.service';
 
 function card(username: string, extra: Partial<MemberCard> = {}): MemberCard {
   return {
@@ -85,8 +87,10 @@ describe('ProfileComponent', () => {
   let confirmPrompts: { title: string; message?: string }[];
   let queryParams: BehaviorSubject<ParamMap>;
   let memberParams: BehaviorSubject<ParamMap>;
+  const expanded = signal(false);
 
   beforeEach(async () => {
+    expanded.set(false);
     confirmPrompts = [];
     queryParams = new BehaviorSubject(convertToParamMap({}));
     memberParams = new BehaviorSubject(convertToParamMap({ username: 'nube_tinta' }));
@@ -94,6 +98,7 @@ describe('ProfileComponent', () => {
       imports: [ProfileComponent, HttpClientTestingModule],
       providers: [
         provideRouter([]),
+        { provide: ActionLayoutService, useValue: { expanded, onBeforeChange: () => () => undefined } },
         { provide: ActivatedRoute, useValue: {
           paramMap: memberParams.asObservable(),
           queryParamMap: queryParams.asObservable(),
@@ -568,6 +573,26 @@ describe('ProfileComponent', () => {
     expect(fixture.nativeElement.querySelector('app-staff-notes')).toBeNull();
     http.expectNone('/api/moderation/users/nube_tinta/history');
     http.expectNone('/api/moderation/users/nube_tinta/notes');
+  });
+
+  it('en ancho enseña solo herramientas autorizadas y no carga historiales sin pedirlos', () => {
+    expanded.set(true);
+    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.warnings'] } as SelfUser);
+    create();
+    // Las notas ya tenían su propio panel autorizado y se cargan por separado.
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.mod-strip-btn')).toBeNull();
+    const tools = root.querySelector('.mod-menu.actions-direct')!;
+    expect(tools.textContent).toContain('Avisar');
+    expect(tools.textContent).toContain('Historial de avisos');
+    expect(tools.textContent).not.toContain('Suspender');
+    expect(tools.textContent).not.toContain('Aislar');
+    expect(root.querySelectorAll('.content-actions.actions-direct [data-action]')).toHaveLength(3);
+    expect(root.querySelector('.content-menu-btn')).toBeNull();
+    http.expectNone('/api/moderation/users/nube_tinta/warnings');
+    http.expectNone('/api/moderation/users/nube_tinta/history');
   });
 
   it('evita ofrecer sanciones sobre miembros del equipo a quien no es administrador', () => {

@@ -36,6 +36,18 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
     List<ConversationMessage> findWindowNewestFirstUntil(@Param("conversationId") Long conversationId,
             @Param("until") Instant until, Pageable pageable);
 
+    /** Older messages before a stable cursor, even while new messages arrive. */
+    @Query("select m from ConversationMessage m join fetch m.author where m.conversation.id = :conversationId "
+            + "and m.id < :before order by m.id desc")
+    List<ConversationMessage> findOlder(@Param("conversationId") Long conversationId,
+            @Param("before") Long before, Pageable pageable);
+
+    /** An ex-participant can page only through the history visible when they left. */
+    @Query("select m from ConversationMessage m join fetch m.author where m.conversation.id = :conversationId "
+            + "and m.id < :before and m.createdAt <= :until order by m.id desc")
+    List<ConversationMessage> findOlderUntil(@Param("conversationId") Long conversationId,
+            @Param("before") Long before, @Param("until") Instant until, Pageable pageable);
+
     long countByConversationIdAndCreatedAtLessThanEqual(Long conversationId, Instant until);
 
     /**

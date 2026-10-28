@@ -36,7 +36,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
             @if (card.actions.length > 0) {
               <div class="card-actions">
                 @for (action of card.actions; track action.label) {
-                  <button type="button" (click)="feedback.act(card.id, action)">{{ action.label }}</button>
+                  <button type="button" (click)="feedback.act(card.id, action)"><app-icon name="chevron-right" [size]="14" /> {{ action.label }}</button>
                 }
               </div>
             }

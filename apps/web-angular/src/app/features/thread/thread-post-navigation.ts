@@ -25,6 +25,15 @@ export function focusPostFragment(fragment: string, posts: readonly Post[]): voi
   }, 120);
 }
 
+/** Keep the current page in the address bar without adding a history entry. */
+export function rememberThreadPage(router: Router, page: number): void {
+  void router.navigate([], {
+    queryParams: { page: page > 0 ? page : null },
+    queryParamsHandling: 'merge',
+    replaceUrl: true,
+  });
+}
+
 /** Preserve the thread, page and anchor after a visitor signs in. */
 export function threadReturnUrl(url: string, thread: ThreadDetail | null): string {
   return url.startsWith('/t/') ? url : thread ? `/t/${thread.publicKey || thread.id}` : '/';

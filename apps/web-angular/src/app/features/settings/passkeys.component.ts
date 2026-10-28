@@ -54,8 +54,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                              (ngModelChange)="password.set($event)" name="password" required />
                     </label>
                     <div class="btn-row">
-                      <button class="btn btn-danger btn-sm" type="submit" [appBusy]="busy()">{{ 'Retirar la llave' | t }}</button>
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRemove()">{{ 'Cancelar' | t }}</button>
+                      <button class="btn btn-danger btn-sm" type="submit" [appBusy]="busy()"><app-icon name="trash" [size]="14" /> {{ 'Retirar la llave' | t }}</button>
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRemove()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
                     </div>
                   </form>
                 } @else {
@@ -79,13 +79,13 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                      name="label" required autocomplete="off" />
             </label>
             <div class="btn-row">
-              <button class="btn btn-primary" type="submit" [appBusy]="busy()">{{ 'Crear la llave' | t }}</button>
-              <button class="btn btn-ghost" type="button" (click)="adding.set(false)">{{ 'Cancelar' | t }}</button>
+              <button class="btn btn-primary" type="submit" [appBusy]="busy()"><app-icon name="plus" [size]="14" /> {{ 'Crear la llave' | t }}</button>
+              <button class="btn btn-ghost" type="button" (click)="adding.set(false)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
             </div>
           </form>
         } @else if (list.length < 5) {
           <button class="btn btn-primary" id="passkey-add" type="button" (click)="adding.set(true)">
-            {{ list.length === 0 ? ('Añadir una llave de acceso' | t) : ('Añadir otra llave' | t) }}
+            <app-icon name="plus" [size]="14" /> {{ list.length === 0 ? ('Añadir una llave de acceso' | t) : ('Añadir otra llave' | t) }}
           </button>
         } @else {
           <p class="muted small">{{ 'Has llegado al máximo de cinco llaves; retira una para añadir otra.' | t }}</p>

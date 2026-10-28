@@ -99,6 +99,27 @@ class HostModalComponent {
   readonly open = signal(false);
 }
 
+@Component({
+  standalone: true,
+  imports: [FocusOnShowDirective],
+  template: `
+    <div data-responsive-actions>
+      @if (expanded()) {
+        <div class="actions-direct"><button type="button" data-action="report" (click)="open.set(true)">Denunciar</button></div>
+      } @else {
+        <button type="button" class="actions-trigger">Más</button>
+      }
+    </div>
+    @if (open()) {
+      <div appFocusOnShow role="dialog" aria-modal="true"><textarea></textarea></div>
+    }
+  `,
+})
+class HostResponsiveModalComponent {
+  readonly open = signal(false);
+  readonly expanded = signal(true);
+}
+
 describe('FocusOnShowDirective', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -194,6 +215,23 @@ describe('FocusOnShowDirective', () => {
 
       expect(document.body.classList.contains('has-modal')).toBe(false);
       expect(document.activeElement).toBe(opener);
+    });
+
+    it('returns to the compact action trigger if the opener was replaced while the modal was open', () => {
+      const fixture = TestBed.createComponent(HostResponsiveModalComponent);
+      fixture.detectChanges();
+      const opener = fixture.nativeElement.querySelector('[data-action="report"]') as HTMLElement;
+      opener.focus();
+      opener.click();
+      fixture.detectChanges();
+      jest.runAllTimers();
+      expect(document.activeElement?.tagName).toBe('TEXTAREA');
+
+      fixture.componentInstance.expanded.set(false);
+      fixture.detectChanges();
+      fixture.componentInstance.open.set(false);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.actions-trigger'));
     });
 
     it('leaves the focus alone when the opener is gone or the focus moved elsewhere', () => {

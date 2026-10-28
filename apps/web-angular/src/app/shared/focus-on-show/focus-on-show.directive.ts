@@ -40,6 +40,8 @@ export class FocusOnShowDirective implements AfterViewInit {
   private readonly host = inject(ElementRef<HTMLElement>);
   /** Element focused before the overlay appeared: where the focus returns. */
   private readonly opener: Element | null = typeof document === 'undefined' ? null : document.activeElement;
+  private readonly openerGroup = this.opener?.closest('[data-responsive-actions]') ?? null;
+  private readonly openerAction = this.opener?.getAttribute('data-action') ?? null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.release());
@@ -93,9 +95,20 @@ export class FocusOnShowDirective implements AfterViewInit {
     const opener = this.opener;
     const active = document.activeElement;
     const focusInside = active === null || active === document.body || this.host.nativeElement.contains(active);
-    if (focusInside && opener instanceof HTMLElement && opener.isConnected) {
+    if (!focusInside) { return; }
+    if (opener instanceof HTMLElement && opener.isConnected) {
       opener.focus();
+      return;
     }
+    // A responsive group can replace the original trigger while a modal is open.
+    // Return to the corresponding inline action, or to the compact menu button.
+    if (!this.openerGroup?.isConnected) { return; }
+    const matching = this.openerAction
+      ? Array.from(this.openerGroup.querySelectorAll<HTMLElement>('[data-action]'))
+        .find((element) => element.dataset['action'] === this.openerAction)
+      : null;
+    const target = matching ?? this.openerGroup.querySelector<HTMLElement>('.actions-trigger, .actions-direct button, .actions-direct a');
+    target?.focus();
   }
 
   private isModal(): boolean {

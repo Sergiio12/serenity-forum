@@ -30,13 +30,13 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
           {{ 'Pediste la baja. Tu cuenta se eliminará el' | t }} <strong>{{ dayLabel(day) }}</strong>{{ '; hasta entonces todo sigue igual y puedes cambiar de idea con un clic.' | t }}
         </p>
         <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="cancel()">
-          {{ busy() ? ('Un momento…' | t) : ('Cancelar la baja y quedarme' | t) }}
+          <app-icon name="close" [size]="14" /> {{ busy() ? ('Un momento…' | t) : ('Cancelar la baja y quedarme' | t) }}
         </button>
       } @else if (!open()) {
         <p class="muted">
           {{ 'Si decides irte, la cuenta se elimina catorce días después de pedirlo, no hoy: un plazo para pensarlo con calma, y una forma de cancelarlo aquí mismo si cambias de idea.' | t }}
         </p>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(true)">{{ 'Quiero eliminar mi cuenta' | t }}</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(true)"><app-icon name="trash" [size]="14" /> {{ 'Quiero eliminar mi cuenta' | t }}</button>
       } @else {
         <p class="muted">{{ 'Qué pasa cuando se cumpla el plazo:' | t }}</p>
         <ul class="deletion-facts">
@@ -61,9 +61,9 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
         }
         <div class="deletion-actions">
           <button class="btn btn-danger" type="button" [appBusy]="busy()" [disabled]="!password()" (click)="request()">
-            {{ busy() ? ('Enviando…' | t) : ('Pedir la baja (se aplica en 14 días)' | t) }}
+            <app-icon name="trash" [size]="14" /> {{ busy() ? ('Enviando…' | t) : ('Pedir la baja (se aplica en 14 días)' | t) }}
           </button>
-          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()">{{ 'Mejor no' | t }}</button>
+          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()"><app-icon name="close" [size]="14" /> {{ 'Mejor no' | t }}</button>
         </div>
       }
     </div>

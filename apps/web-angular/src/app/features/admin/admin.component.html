@@ -28,7 +28,7 @@
     <span class="search-icon"><app-icon name="search" [size]="15" /></span>
     <input type="search" [attr.placeholder]="'Buscar miembro por nombre de usuario…' | t" [attr.aria-label]="'Buscar miembro por nombre de usuario' | t" [value]="query()"
            (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
-    <button class="btn btn-primary" type="button" (click)="searchMembers()">{{ 'Buscar' | t }}</button>
+    <button class="btn btn-primary" type="button" (click)="searchMembers()"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
   </div>
 
   @if (draft(); as pending) {
@@ -60,7 +60,7 @@
               <button type="button" class="chip" role="radio"
                       [class.active]="draftBanSeconds() === option.seconds"
                       [attr.aria-checked]="draftBanSeconds() === option.seconds"
-                      (click)="draftBanSeconds.set(option.seconds)">{{ option.label | t }}</button>
+                      (click)="draftBanSeconds.set(option.seconds)"><app-icon name="clock" [size]="12" /> {{ option.label | t }}</button>
             }
           </div>
           @if (draftBanSeconds() === null) {
@@ -75,14 +75,14 @@
             @for (points of [1, 2, 3, 5]; track points) {
               <button type="button" class="chip" role="radio" [class.active]="draftPoints() === points"
                       [attr.aria-checked]="draftPoints() === points"
-                      (click)="draftPoints.set(points)">{{ points }} {{ points === 1 ? ('punto' | t) : ('puntos' | t) }}</button>
+                      (click)="draftPoints.set(points)"><app-icon name="warn" [size]="12" /> {{ points }} {{ points === 1 ? ('punto' | t) : ('puntos' | t) }}</button>
             }
           </div>
           <small class="draft-hint">{{ 'Los puntos se acumulan en la ficha del miembro; el aviso llega como notificación.' | t }}</small>
         </div>
       }
       <div class="draft-actions">
-        <button class="btn btn-ghost" type="button" (click)="cancelSanction()">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="cancelSanction()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
         <button class="btn" [class.btn-danger]="pending.type !== 'warn'" [class.btn-primary]="pending.type === 'warn'"
                 type="button" [appBusy]="saving()" (click)="applySanction()">
           <app-icon [name]="pending.type === 'ban' ? 'lock' : pending.type === 'mute' ? 'eye-off' : 'warn'" [size]="13" />
@@ -107,7 +107,7 @@
                [value]="emailDraftReason()" (input)="emailDraftReason.set($any($event.target).value)" />
       </label>
       <div class="draft-actions">
-        <button class="btn btn-ghost" type="button" (click)="cancelEmailChange()">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="cancelEmailChange()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
         <button class="btn btn-primary" type="button" [appBusy]="sendingEmailLink()" [disabled]="!emailDraftAddress().trim()"
                 (click)="sendEmailLink()">
           <app-icon name="mail" [size]="13" /> {{ 'Enviar enlace de confirmación' | t }}
@@ -123,7 +123,7 @@
         <strong>{{ 'No pudimos cargar los miembros' | t }}</strong>
         <p>{{ 'La lista no llegó; no significa que no haya coincidencias. Comprueba la conexión y vuelve a intentarlo.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="searchMembers()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="searchMembers()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-table" aria-hidden="true">
@@ -271,7 +271,7 @@
         <strong>{{ 'No pudimos cargar la estructura del foro' | t }}</strong>
         <p>{{ 'Las categorías y subforos no llegaron; hasta que carguen no conviene crear ni editar nada.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="loadGroups()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadGroups()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   }
   <div class="forum-tools">
@@ -359,7 +359,7 @@
                              (input)="editDescription.set($any($event.target).value)" />
                     </label>
                     <div class="draft-actions">
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">{{ 'Cancelar' | t }}</button>
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
                       <button class="btn btn-primary btn-sm" type="button" (click)="saveEdit()">
                         <app-icon name="check" [size]="12" /> {{ 'Guardar' | t }}
                       </button>
@@ -404,7 +404,7 @@
         }
       </ul>
       <div class="ban-actions">
-        <button class="btn btn-ghost" type="button" (click)="closePermissions()">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="closePermissions()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
         <button class="btn btn-primary" type="button" (click)="savePermissions()"
                 [appBusy]="savingPermissions()">
           <app-icon name="check" [size]="13" />

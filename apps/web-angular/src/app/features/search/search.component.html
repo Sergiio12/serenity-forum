@@ -7,7 +7,9 @@
       @if (scopedQuery()) {
         <p class="subtitle">
           {{ 'Hilos y mensajes de este miembro que mencionan «{q}».' | t: { q: scopedQuery() } }}
-          <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">{{ 'Ver todo su contenido' | t }}</a>
+          @if (!noVisibleResults()) {
+            <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">{{ 'Ver todo su contenido' | t }}</a>
+          }
         </p>
       } @else {
         <p class="subtitle">{{ 'Hilos y mensajes publicados por este miembro.' | t }}</p>
@@ -17,7 +19,6 @@
         @if (filters().in === 'titles') { {{ 'Solo en los títulos de los hilos' | t }} } @else { {{ 'En títulos y mensajes' | t }} }
         @if (filteredForum()) { {{ 'de «{forum}»' | t: { forum: filteredForum() } }}} @else { {{ 'de todo el foro' | t }}}@if (filters().since) {,
           {{ sinceLabel() | t | lowercase }}}.
-        <button class="btn btn-link btn-sm" type="button" (click)="clearFilters()">{{ 'Quitar filtros' | t }}</button>
       </p>
     } @else {
       <p class="subtitle">{{ 'Busca en los títulos de los hilos y en el texto de los mensajes de todo el foro.' | t }}</p>
@@ -29,15 +30,15 @@
   <div class="card-body">
     <input type="search" maxlength="200" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
            [(ngModel)]="query" (keyup.enter)="submit()" />
-    <button class="btn btn-primary" type="button" (click)="submit()">{{ 'Buscar' | t }}</button>
+    <button class="btn btn-primary" type="button" (click)="submit()"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
   </div>
   @if (!author()) {
     <div class="filter-row" role="group" [attr.aria-label]="'Filtros de búsqueda' | t">
       <div class="segmented" role="group" [attr.aria-label]="'Dónde buscar' | t">
         <button type="button" [class.active]="filters().in !== 'titles'" [attr.aria-pressed]="filters().in !== 'titles'"
-                (click)="setScope('all')">{{ 'Todo' | t }}</button>
+                (click)="setScope('all')"><app-icon name="list" [size]="14" /> {{ 'Todo' | t }}</button>
         <button type="button" [class.active]="filters().in === 'titles'" [attr.aria-pressed]="filters().in === 'titles'"
-                (click)="setScope('titles')">{{ 'Solo títulos' | t }}</button>
+                (click)="setScope('titles')"><app-icon name="book" [size]="14" /> {{ 'Solo títulos' | t }}</button>
       </div>
       <label class="filter-box">
         <span class="muted">{{ 'Foro' | t }}</span>
@@ -80,28 +81,36 @@
 @if (loading()) {
   <div class="loading">{{ 'Buscando…' | t }}</div>
 } @else if (failed()) {
-  <div class="empty-state">
-    <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>{{ 'No pudimos completar la búsqueda' | t }}</h3>
-    <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-    <button class="btn btn-ghost" type="button" (click)="retry()">{{ 'Reintentar' | t }}</button>
-  </div>
+  <app-load-error [title]="'No pudimos completar la búsqueda' | t" (retry)="retry()" />
 } @else {
   @if (results(); as r) {
-  @if (r.threads.totalElements === 0 && r.posts.totalElements === 0 && r.members.totalElements === 0) {
+  @if (noVisibleResults()) {
     <div class="empty-state">
       <h2><app-icon name="search" [size]="15" /> {{ 'Sin resultados' | t }}</h2>
-      <p>{{ 'Prueba con otras palabras clave o explora una etiqueta popular.' | t }}</p>
-      @if (popularTags().length > 0) {
-        <div class="tag-suggestions" [attr.aria-label]="'Etiquetas populares' | t">
-          @for (tag of popularTags(); track tag.slug) {
-            <app-tag-chip [tag]="tag" />
-          }
-        </div>
+      @if (author()) {
+        @if (scopedQuery()) {
+          <p>{{ 'No hay hilos ni mensajes de este miembro que coincidan con «{q}».' | t: { q: scopedQuery() } }}</p>
+          <a class="btn btn-ghost" routerLink="/busqueda" [queryParams]="{ author: author() }"><app-icon name="search" [size]="14" /> {{ 'Ver todo su contenido' | t }}</a>
+        } @else {
+          <p>{{ 'Este miembro aún no tiene hilos ni mensajes visibles.' | t }}</p>
+          <a class="btn btn-ghost" [routerLink]="['/miembros', author()]"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver al perfil' | t }}</a>
+        }
+      } @else {
+        <p>{{ 'Prueba con otras palabras clave o explora una etiqueta popular.' | t }}</p>
+        @if (popularTags().length > 0) {
+          <div class="tag-suggestions" [attr.aria-label]="'Etiquetas populares' | t">
+            @for (tag of popularTags(); track tag.slug) {
+              <app-tag-chip [tag]="tag" />
+            }
+          </div>
+        }
+        <a class="btn btn-ghost" routerLink="/"><app-icon name="list" [size]="14" /> {{ 'Explorar los foros' | t }}</a>
       }
-      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
     </div>
   } @else {
+  @if (hasMoreMatches()) {
+    <p class="search-limit" role="status">{{ 'Se muestran las primeras coincidencias de cada sección. Prueba con palabras o filtros más concretos para encontrar otras.' | t }}</p>
+  }
   <section class="card">
     <div class="card-header"><h2>{{ 'Hilos' | t }} ({{ r.threads.totalElements }})</h2></div>
     @if (r.threads.items.length === 0) {
@@ -131,14 +140,14 @@
             <span class="excerpt cover muted" role="note">
               <app-icon name="eye-off" [size]="13" aria-hidden="true" />
               {{ 'Estás ignorando a {name}.' | t: { name: item.post.author.username } }}
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">{{ 'Mostrar igualmente' | t }}</button>
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar igualmente' | t }}</button>
             </span>
           }
           @case ('sensitive') {
             <span class="excerpt cover sensitive muted" role="note">
               <app-icon name="warn" [size]="13" aria-hidden="true" />
               {{ 'Contenido que algunas personas pueden encontrar difícil.' | t }}
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">{{ 'Mostrar' | t }}</button>
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar' | t }}</button>
             </span>
           }
           @default {
@@ -180,7 +189,7 @@
           }
         </div>
       }
-      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
+      <a class="btn btn-ghost" routerLink="/"><app-icon name="list" [size]="14" /> {{ 'Explorar los foros' | t }}</a>
     </div>
 }
 }

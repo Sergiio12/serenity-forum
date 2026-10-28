@@ -14,7 +14,7 @@
           }
         </span>
         @if (canManage() && !p.closed) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="close()">{{ 'Cerrar encuesta' | t }}</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="close()"><app-icon name="lock" [size]="14" /> {{ 'Cerrar encuesta' | t }}</button>
         }
       </div>
 

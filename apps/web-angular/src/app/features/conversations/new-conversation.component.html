@@ -17,7 +17,6 @@
     @if (error(); as message) {
       <div class="alert alert-danger" role="alert" [appErrorFocus]="attempt()">{{ message }}</div>
     }
-
     <label for="recipients">{{ 'Para (nombre de usuario)' | t }}</label>
     <input id="recipients" list="member-names" type="text" [attr.placeholder]="'nube_tinta, apuntes_y_cafe…' | t"
            [ngModel]="recipients()" (ngModelChange)="recipients.set($event)" />
@@ -45,10 +44,23 @@
     <app-post-editor inputId="body" [(value)]="message" [rows]="6" [maxLength]="maxLength"
                      [placeholder]="'Escribe con cariño; al otro lado hay una persona…' | t" />
 
+    @if (sentRef() !== null) {
+      <div class="alert alert-success sent-confirmation" role="status">
+        {{ 'La conversación se ha enviado.' | t }}
+        @if (sentWithChanges()) { {{ 'Los cambios posteriores aún no se han enviado.' | t }} }
+      </div>
+    }
+
     <div class="actions">
-      <button class="btn btn-primary" type="button" [appBusy]="sending()" (click)="send()">
-        {{ sending() ? ('Enviando…' | t) : ('Enviar conversación' | t) }}
+      <button class="btn" [class.btn-primary]="sentRef() === null" [class.btn-ghost]="sentRef() !== null"
+              type="button" [appBusy]="sending()" (click)="sentRef() !== null ? prepareAnother() : send()">
+        <app-icon [name]="sentRef() !== null ? 'plus' : 'send'" [size]="14" /> @if (sentRef() !== null) { {{ 'Preparar otra conversación' | t }} }
+        @else if (sending()) { {{ 'Enviando…' | t }} }
+        @else { {{ 'Enviar conversación' | t }} }
       </button>
+      @if (sentRef(); as ref) {
+        <a class="btn btn-primary" [routerLink]="['/mensajes', ref]"><app-icon name="mail" [size]="14" /> {{ 'Abrir conversación enviada' | t }}</a>
+      }
     </div>
   </div>
 </section>

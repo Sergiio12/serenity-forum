@@ -53,7 +53,7 @@ export type PasswordResetMode = 'request' | 'confirm';
               </div>
               @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
               <button class="btn btn-primary btn-block" type="submit" [appBusy]="sending()" [disabled]="!identifier().trim()">
-                {{ sending() ? ('Enviando…' | t) : ('Enviarme el enlace' | t) }}
+                <app-icon name="mail" [size]="14" /> {{ sending() ? ('Enviando…' | t) : ('Enviarme el enlace' | t) }}
               </button>
             </form>
           }
@@ -74,7 +74,7 @@ export type PasswordResetMode = 'request' | 'confirm';
               </div>
               @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
               <button class="btn btn-primary btn-block" type="submit" [appBusy]="sending()" [disabled]="!password()">
-                {{ sending() ? ('Guardando…' | t) : ('Guardar y entrar de nuevo' | t) }}
+                <app-icon name="check" [size]="14" /> {{ sending() ? ('Guardando…' | t) : ('Guardar y entrar de nuevo' | t) }}
               </button>
             </form>
           }

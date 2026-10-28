@@ -12,7 +12,7 @@
           {{ 'Únete a Serenity' | t }} <app-icon name="chevron-right" [size]="16" />
         </a>
       }
-      <a class="btn btn-ghost" routerLink="/novedades">{{ 'Qué hay de nuevo' | t }}</a>
+      <a class="btn btn-ghost" routerLink="/novedades"><app-icon name="bell" [size]="14" /> {{ 'Qué hay de nuevo' | t }}</a>
       @if (anyUnread()) {
         <button class="btn btn-ghost" type="button" (click)="markAllRead()"
                 [appBusy]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
@@ -44,7 +44,7 @@
         <app-icon name="warn" [size]="26" aria-hidden="true" />
         <h3>{{ 'No pudimos cargar el índice del foro' | t }}</h3>
         <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-        <button class="btn btn-ghost" type="button" (click)="loadCategories()">{{ 'Reintentar' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="loadCategories()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
       </div>
     } @else {
       @for (group of groups(); track group.slug) {
@@ -144,7 +144,7 @@
                       (click)="pickedMood.set(option.value)"
                       [attr.aria-pressed]="pickedMood() === option.value"
                       [attr.aria-label]="option.value + ': ' + (option.label | t)"
-                      [title]="option.label | t">{{ option.value }}</button>
+                      [title]="option.label | t"><app-icon name="heart" [size]="11" /> {{ option.value }}</button>
             }
           </div>
           <div class="mood-ends" aria-hidden="true"><span>{{ 'Muy bajo' | t }}</span><span>{{ 'Genial' | t }}</span></div>
@@ -155,7 +155,7 @@
                    [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
             <button class="btn btn-ghost btn-sm mood-save" type="button"
                     (click)="saveMood()" [appBusy]="moodBusy()">
-              {{ mood()?.today?.mood === pickedMood() ? ('Actualizar' | t) : ('Guardar' | t) }}
+              <app-icon name="check" [size]="14" /> {{ mood()?.today?.mood === pickedMood() ? ('Actualizar' | t) : ('Guardar' | t) }}
             </button>
           }
           @if (mood()?.recent?.length) {
@@ -168,11 +168,11 @@
             <div class="mood-manage">
               @if (mood()?.today) {
                 <button class="mood-forget" type="button" (click)="forgetMoodToday()" [disabled]="moodBusy()">
-                  {{ 'Borrar el de hoy' | t }}
+                  <app-icon name="trash" [size]="14" /> {{ 'Borrar el de hoy' | t }}
                 </button>
               }
               <button class="mood-forget danger" type="button" (click)="clearMoodJournal()" [disabled]="moodBusy()">
-                {{ 'Borrar todo el diario' | t }}
+                <app-icon name="trash" [size]="14" /> {{ 'Borrar todo el diario' | t }}
               </button>
             </div>
           }
@@ -195,7 +195,7 @@
         @if (auth.isAuthenticated()) {
           <a class="btn btn-primary btn-sm" routerLink="/mensajes/nueva"><app-icon name="edit" [size]="13" /> {{ 'Escribir un mensaje' | t }}</a>
         } @else {
-          <a class="btn btn-primary btn-sm" routerLink="/register">{{ 'Únete y participa' | t }}</a>
+          <a class="btn btn-primary btn-sm" routerLink="/register"><app-icon name="user" [size]="14" /> {{ 'Únete y participa' | t }}</a>
         }
       </div>
     </section>
@@ -251,7 +251,7 @@
       </div>
       <div class="card-body resources-body">
         <p><app-crisis-line lead="" /></p>
-        <a class="btn btn-ghost btn-sm" routerLink="/ayuda">{{ 'Ver recursos' | t }}</a>
+        <a class="btn btn-ghost btn-sm" routerLink="/ayuda"><app-icon name="book" [size]="14" /> {{ 'Ver recursos' | t }}</a>
       </div>
     </section>
 

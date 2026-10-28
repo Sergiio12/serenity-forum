@@ -34,7 +34,7 @@
         <strong>{{ 'No pudimos cargar las reglas' | t }}</strong>
         <p>{{ 'Las reglas siguen aplicándose en el servidor; solo falló mostrarlas aquí.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>

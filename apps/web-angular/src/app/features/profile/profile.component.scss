@@ -195,6 +195,9 @@
 }
 
 .profile-cover {
+  --action-border: rgb(242 245 243 / 65%);
+  --action-active-border: #9dd9b6;
+  --disabled-action-border: rgb(242 245 243 / 80%);
   position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -207,7 +210,7 @@
 
   .btn-ghost {
     color: rgb(242 245 243 / 88%);
-    border-color: rgb(242 245 243 / 30%);
+    border-color: rgb(242 245 243 / 65%);
 
     &:hover {
       background: rgb(255 255 255 / 9%);
@@ -592,6 +595,31 @@
       font-size: 0.78125rem;
     }
   }
+}
+
+/* In a wide cover, expose the three distinct content destinations directly. */
+.content-actions.actions-direct {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+
+  .btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+
+/* A compact dropdown sits on a light/dark panel, not on the dark cover. */
+.profile-cover .content-actions:not(.actions-direct) {
+  --action-border: var(--field-border);
+  --action-active-border: var(--accent);
+
+  .btn-ghost { color: var(--text); }
 }
 
 // ---------- Tabs (active one merges with the content below) ----------

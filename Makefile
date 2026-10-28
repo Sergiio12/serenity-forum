@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check ui-audit ui-states ui-states-phone ui-outages ui-csp ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit ui-action-icons ui-states ui-states-phone ui-outages ui-csp ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -60,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test postgres-migrate postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
-       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check nginx-check boot4-readiness gates-check audit \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check ui-action-icons i18n-check deploy-env-check nginx-check boot4-readiness gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -208,6 +208,9 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema y que todo campo de la SPA tenga nombre accesible
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit fields
+
+ui-action-icons: ## Revisa iconos en botones y enlaces-botón de todas las plantillas Angular; requiere npm ci en apps/web-angular
+	node tools/ui-audit/action-icons.mjs
 
 ui-audit: ## Mide la SPA real en Chromium sin cabeza (botones hermanos desiguales, objetivos < 24 px, desbordes); requiere API y SPA levantadas y `npm install` en tools/ui-audit
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node audit.mjs

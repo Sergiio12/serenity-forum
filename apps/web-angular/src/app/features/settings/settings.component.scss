@@ -189,6 +189,10 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 
   .knob {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
     position: absolute;
     top: 2px;
     left: 2px;
@@ -207,6 +211,7 @@
     .knob {
       transform: translateX(20px);
       background: #fff;
+      color: #1c724e;
     }
   }
 }

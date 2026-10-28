@@ -4,7 +4,7 @@
     <app-illustration class="empty-art" name="seedling" />
     <h3>{{ 'Esta etiqueta no existe' | t }}</h3>
     <p>{{ 'Ningún hilo lleva «{tag}»; puede que el enlace esté mal escrito.' | t: { tag: slug() } }}</p>
-    <a class="btn btn-ghost" routerLink="/etiquetas">{{ 'Ver todas las etiquetas' | t }}</a>
+    <a class="btn btn-ghost" routerLink="/etiquetas"><app-icon name="tag" [size]="14" /> {{ 'Ver todas las etiquetas' | t }}</a>
   </div>
 } @else {
 <app-breadcrumbs [items]="[{ label: 'Etiquetas' | t, link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
@@ -42,7 +42,7 @@
     <app-icon name="warn" [size]="26" aria-hidden="true" />
     <h3>{{ 'No pudimos cargar los hilos de esta etiqueta' | t }}</h3>
     <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-    <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
+    <button class="btn btn-ghost" type="button" (click)="load(currentPage())"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @if (page(); as result) {

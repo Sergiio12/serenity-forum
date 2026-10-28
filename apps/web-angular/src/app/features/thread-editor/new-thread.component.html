@@ -4,7 +4,7 @@
     <app-icon name="warn" [size]="26" aria-hidden="true" />
     <h3>{{ 'Este foro no existe' | t }}</h3>
     <p>{{ 'No hay dónde publicar el hilo: puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.' | t }}</p>
-    <a class="btn btn-ghost" routerLink="/">{{ 'Volver a la portada' | t }}</a>
+    <a class="btn btn-ghost" routerLink="/"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver a la portada' | t }}</a>
   </div>
 } @else {
 <app-breadcrumbs [items]="crumbs()" />
@@ -49,7 +49,7 @@
           @for (template of templates; track template.id) {
             <button type="button" class="guided-chip" [class.used]="templateUsed() === template.id"
                     (click)="applyTemplate(template.id)" [title]="template.hint">
-              {{ template.label }}
+              <app-icon name="template" [size]="13" /> {{ template.label }}
             </button>
           }
         </div>
@@ -126,17 +126,17 @@
             </div>
           }
           @if (pollOptions().length < 10) {
-            <button class="btn btn-ghost btn-sm" type="button" (click)="addPollOption()">{{ '+ Añadir opción' | t }}</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="addPollOption()"><app-icon name="plus" [size]="14" /> {{ 'Añadir opción' | t }}</button>
           }
         </div>
       }
 
       <div class="editor-actions">
-        <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">{{ 'Cancelar' | t }}</a>
+        <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]"><app-icon name="chevron-left" [size]="14" /> {{ 'Cancelar' | t }}</a>
         <span class="spacer"></span>
         <button class="btn btn-brand" type="submit" [appBusy]="sending()" [disabled]="!board()"
                 [attr.title]="'Ctrl+Intro también publica' | t">
-          {{ 'Publicar hilo' | t }}
+          <app-icon name="send" [size]="14" /> {{ 'Publicar hilo' | t }}
         </button>
       </div>
     </form>

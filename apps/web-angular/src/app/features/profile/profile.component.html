@@ -84,14 +84,16 @@
             }
 
             @if (!isOwnProfile()) {
-              <div class="menu-anchor">
-                <button class="btn btn-ghost pill content-menu-btn" type="button" (click)="toggleContentMenu()" [attr.aria-expanded]="contentMenuOpen()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
-                @if (contentMenuOpen()) {
-                  <div class="dropdown-menu">
-                    <span class="menu-head">{{ 'Encontrar contenido' | t }}</span>
-                    <button type="button" (click)="findContent('hilos')">{{ 'Ver todos sus hilos' | t }}</button>
-                    <button type="button" (click)="findContent('mensajes')">{{ 'Ver todos sus mensajes' | t }}</button>
-                    <a [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }">{{ 'Buscar todo su contenido' | t }}</a>
+              <div class="menu-anchor content-anchor" appResponsiveActions data-responsive-actions>
+                @if (!actionLayout.expanded()) {
+                  <button class="btn btn-ghost pill content-menu-btn actions-trigger" type="button" (click)="toggleContentMenu()" [attr.aria-expanded]="contentMenuOpen()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
+                }
+                @if (actionLayout.expanded() || contentMenuOpen()) {
+                  <div class="dropdown-menu content-actions" [class.actions-direct]="actionLayout.expanded()">
+                    @if (!actionLayout.expanded()) { <span class="menu-head">{{ 'Encontrar contenido' | t }}</span> }
+                    <button class="btn btn-ghost pill" type="button" data-action="threads" (click)="findContent('hilos')"><app-icon name="book" [size]="14" /> {{ 'Ver todos sus hilos' | t }}</button>
+                    <button class="btn btn-ghost pill" type="button" data-action="posts" (click)="findContent('mensajes')"><app-icon name="message" [size]="14" /> {{ 'Ver todos sus mensajes' | t }}</button>
+                    <a class="btn btn-ghost pill" data-action="search" [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }"><app-icon name="search" [size]="14" /> {{ 'Buscar todo su contenido' | t }}</a>
                   </div>
                 }
               </div>
@@ -104,14 +106,16 @@
       @if (canManage()) {
         <div class="mod-strip">
           <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> {{ 'Moderación' | t }}</span>
-          <div class="menu-anchor">
-            <button class="mod-strip-btn" type="button" (click)="toggleModMenu()"
-                    [attr.aria-expanded]="modMenuOpen()">
-              {{ 'Herramientas de moderador' | t }}
-              <app-icon name="chevron-down" [size]="12" />
-            </button>
-            @if (modMenuOpen()) {
-              <div class="dropdown-menu mod-menu">
+          <div class="menu-anchor mod-anchor" [class.expanded]="actionLayout.expanded()" appResponsiveActions data-responsive-actions>
+            @if (!actionLayout.expanded()) {
+              <button class="mod-strip-btn actions-trigger" type="button" (click)="toggleModMenu()"
+                      [attr.aria-expanded]="modMenuOpen()">
+                <app-icon name="shield" [size]="13" /> {{ 'Herramientas de moderador' | t }}
+                <app-icon name="chevron-down" [size]="12" />
+              </button>
+            }
+            @if (actionLayout.expanded() || modMenuOpen()) {
+              <div class="dropdown-menu mod-menu" [class.actions-direct]="actionLayout.expanded()">
                 @if (auth.can('moderation.isolation') || auth.can('moderation.warnings') || canSanctionTarget()) {
                   <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
                   <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
@@ -135,7 +139,7 @@
                     @if (isolationsLoading()) {
                       <span class="warn-line">{{ 'Cargando…' | t }}</span>
                     } @else if (isolationsFailed()) {
-                      <button type="button" (click)="loadIsolations()">{{ 'No se pudieron cargar los aislamientos. Reintentar' | t }}</button>
+                      <button type="button" (click)="loadIsolations()"><app-icon name="restore" [size]="14" /> {{ 'No se pudieron cargar los aislamientos. Reintentar' | t }}</button>
                     } @else if (isolations().length === 0) {
                       <span class="warn-line">{{ 'No hay aislamientos activos.' | t }}</span>
                     } @else {
@@ -158,7 +162,7 @@
                     @if (warningsLoading()) {
                       <span class="warn-line">{{ 'Cargando…' | t }}</span>
                     } @else if (warningsFailed()) {
-                      <button type="button" (click)="loadWarnings()">{{ 'No se pudieron cargar los avisos. Reintentar' | t }}</button>
+                      <button type="button" (click)="loadWarnings()"><app-icon name="restore" [size]="14" /> {{ 'No se pudieron cargar los avisos. Reintentar' | t }}</button>
                     } @else if (warnings().length === 0) {
                       <span class="warn-line">{{ 'No hay avisos registrados.' | t }}</span>
                     } @else {
@@ -257,7 +261,7 @@
               </p>
               <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
                       [appBusy]="relatedLoading()">
-                {{ relatedLoading() ? ('Comprobando…' | t) : relatedFailed() ? ('Reintentar' | t) : ('Comprobar ahora' | t) }}
+                <app-icon name="restore" [size]="14" /> {{ relatedLoading() ? ('Comprobando…' | t) : relatedFailed() ? ('Reintentar' | t) : ('Comprobar ahora' | t) }}
               </button>
               @if (relatedFailed()) {
                 <p class="muted" role="alert">{{ 'No se pudieron comprobar las cuentas relacionadas.' | t }}</p>
@@ -289,7 +293,7 @@
               <p class="muted">{{ 'Cargando…' | t }}</p>
             } @else if (historyFailed()) {
               <p class="muted" role="alert">{{ 'No se pudo cargar el historial.' | t }}</p>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="loadHistory()">{{ 'Reintentar' | t }}</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="loadHistory()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
             } @else if (history().length === 0) {
               <p class="muted">{{ 'Sin actuaciones registradas sobre este miembro.' | t }}</p>
             }
@@ -312,14 +316,14 @@
       <nav class="profile-tabs" [attr.aria-label]="'Secciones del perfil' | t">
         <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')"
                 [attr.aria-pressed]="tab() === 'muro'">
-          {{ 'Mensajes del perfil' | t }}
+          <app-icon name="message" [size]="14" /> {{ 'Mensajes del perfil' | t }}
         </button>
         <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')"
-                [attr.aria-pressed]="tab() === 'actividad'">{{ 'Actividad reciente' | t }}</button>
+                [attr.aria-pressed]="tab() === 'actividad'"><app-icon name="clock" [size]="14" /> {{ 'Actividad reciente' | t }}</button>
         <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')"
-                [attr.aria-pressed]="tab() === 'mensajes'">{{ 'Publicaciones' | t }}</button>
+                [attr.aria-pressed]="tab() === 'mensajes'"><app-icon name="book" [size]="14" /> {{ 'Publicaciones' | t }}</button>
         <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')"
-                [attr.aria-pressed]="tab() === 'info'">{{ 'Información' | t }}</button>
+                [attr.aria-pressed]="tab() === 'info'"><app-icon name="user" [size]="14" /> {{ 'Información' | t }}</button>
       </nav>
 
       @switch (tab()) {
@@ -368,7 +372,7 @@
               <div class="card-body history-footer">
                 <button class="btn btn-secondary btn-sm history-more" type="button" [disabled]="activityLoading()"
                         (click)="loadMoreActivity()">
-                  @if (activityLoading()) {
+                  <app-icon name="chevron-right" [size]="14" /> @if (activityLoading()) {
                     {{ 'Cargando…' | t }}
                   } @else {
                     {{ 'Cargar más' | t }}
@@ -384,9 +388,9 @@
               <h2>{{ 'Mensajes de {name}' | t: { name: p.member.username } }}</h2>
               <span class="spacer"></span>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'hilos'"
-                      (click)="activityFilter.set('hilos')">{{ 'Hilos ({n})' | t: { n: p.threadCount } }}</button>
+                      (click)="activityFilter.set('hilos')"><app-icon name="book" [size]="13" /> {{ 'Hilos ({n})' | t: { n: p.threadCount } }}</button>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'mensajes'"
-                      (click)="activityFilter.set('mensajes')">{{ 'Mensajes ({n})' | t: { n: p.member.postCount } }}</button>
+                      (click)="activityFilter.set('mensajes')"><app-icon name="message" [size]="13" /> {{ 'Mensajes ({n})' | t: { n: p.member.postCount } }}</button>
             </div>
 
             @if (activityFilter() === 'hilos') {
@@ -439,7 +443,7 @@
                 <button class="btn btn-secondary btn-sm history-more" type="button"
                         [disabled]="activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()"
                         (click)="loadMoreHistory(activityFilter())">
-                  @if (activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()) {
+                  <app-icon name="chevron-right" [size]="14" /> @if (activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()) {
                     {{ 'Cargando…' | t }}
                   } @else {
                     {{ 'Cargar más' | t }}
@@ -454,7 +458,7 @@
                 </span>
               }
               <button class="btn btn-ghost btn-sm" type="button"
-                      (click)="findContent(activityFilter())">{{ 'Ver todo su contenido' | t }}</button>
+                      (click)="findContent(activityFilter())"><app-icon name="search" [size]="14" /> {{ 'Ver todo su contenido' | t }}</button>
             </div>
           </section>
         }
@@ -479,8 +483,8 @@
                          [attr.placeholder]="'Una frase con la que te identifiques…' | t"
                          [ngModel]="editSignature()" (ngModelChange)="editSignature.set($event)" />
                   <div class="edit-actions">
-                    <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()">{{ 'Guardar cambios' | t }}</button>
-                    <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)">{{ 'Cancelar' | t }}</button>
+                    <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()"><app-icon name="check" [size]="14" /> {{ 'Guardar cambios' | t }}</button>
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
                   </div>
                 </div>
               </section>
@@ -533,7 +537,7 @@
       <div class="side-block social-block">
         <header>
           <h2>{{ 'Seguidores' | t }}</h2>
-          <button class="show-all" type="button" (click)="openSocial('followers')">{{ p.followersCount }}</button>
+          <button class="show-all" type="button" (click)="openSocial('followers')"><app-icon name="users" [size]="14" /> {{ p.followersCount }}</button>
         </header>
         @if (followersPreview().length > 0) {
           <div class="avatar-grid">
@@ -541,7 +545,7 @@
               <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="48" [appMemberCard]="member" />
             }
           </div>
-          <button class="show-all wide" type="button" (click)="openSocial('followers')">{{ 'Mostrar todos' | t }}</button>
+          <button class="show-all wide" type="button" (click)="openSocial('followers')"><app-icon name="users" [size]="14" /> {{ 'Mostrar todos' | t }}</button>
         } @else {
           <p class="side-empty">{{ 'Todavía sin seguidores.' | t }}</p>
         }
@@ -616,7 +620,7 @@
           <app-icon name="warn" [size]="16" />
           {{ 'No se pudo cargar la lista.' | t }}
           <button class="btn btn-ghost btn-sm" type="button"
-                  (click)="loadSocialList(socialDialog()!, p.member.username)">{{ 'Reintentar' | t }}</button>
+                  (click)="loadSocialList(socialDialog()!, p.member.username)"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
         </p>
       } @else if (socialMembers().length === 0) {
         <p class="muted empty-hint">
@@ -643,7 +647,7 @@
       @if (socialHasMore() && !socialFailed()) {
         <button class="btn btn-ghost btn-sm social-more" type="button" [appBusy]="socialLoading()"
                 (click)="loadMoreSocial()">
-          {{ 'Mostrar más ({shown} de {total})' | t: { shown: socialMembers().length, total: socialTotal() } }}
+          <app-icon name="chevron-right" [size]="14" /> {{ 'Mostrar más ({shown} de {total})' | t: { shown: socialMembers().length, total: socialTotal() } }}
         </button>
       }
     </div>
@@ -676,14 +680,14 @@
         @for (option of banDurations; track option.label) {
           <button type="button" class="choice-chip" role="radio" [class.active]="banSeconds() === option.seconds"
                   [attr.aria-checked]="banSeconds() === option.seconds"
-                  (click)="banSeconds.set(option.seconds)">{{ option.label | t }}</button>
+                  (click)="banSeconds.set(option.seconds)"><app-icon name="clock" [size]="12" /> {{ option.label | t }}</button>
         }
       </div>
       @if (banSeconds() === null) {
         <p class="muted ban-hint">{{ 'Una suspensión permanente solo se levanta a mano.' | t }}</p>
       }
       <div class="warn-actions">
-        <button class="btn btn-ghost" type="button" (click)="banDialogOpen.set(false)">{{ 'Cancelar' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="banDialogOpen.set(false)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
         <button class="btn btn-danger" type="button" (click)="ban()">
           <app-icon name="lock" [size]="13" /> {{ 'Suspender' | t }}
         </button>

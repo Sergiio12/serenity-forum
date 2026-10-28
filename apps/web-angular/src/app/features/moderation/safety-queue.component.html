@@ -5,7 +5,7 @@
       {{ 'Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se oculta: aquí se decide quién se acerca a la persona y se deja constancia.' | t }}
     </p>
     @if (!failed()) {
-      <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()">{{ 'Refrescar' | t }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()"><app-icon name="restore" [size]="14" /> {{ 'Refrescar' | t }}</button>
     }
   </header>
 
@@ -18,16 +18,16 @@
   }
 
   <div class="filter-row" role="group" [attr.aria-label]="'Estado de las señales' | t">
-    <button type="button" class="chip" [class.active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="setStatus('OPEN')">{{ 'Abiertas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" [attr.aria-pressed]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">{{ 'Revisadas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === null" [attr.aria-pressed]="status() === null" (click)="setStatus(null)">{{ 'Todas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="setStatus('OPEN')"><app-icon name="heart" [size]="12" /> {{ 'Abiertas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" [attr.aria-pressed]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')"><app-icon name="check" [size]="12" /> {{ 'Revisadas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === null" [attr.aria-pressed]="status() === null" (click)="setStatus(null)"><app-icon name="list" [size]="12" /> {{ 'Todas' | t }}</button>
   </div>
 
   @if (failed()) {
     <div class="empty-state" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
       <p>{{ 'No pudimos cargar la cola. Comprueba la conexión y vuelve a intentarlo.' | t }}</p>
-      <button type="button" class="btn btn-ghost btn-sm" (click)="load(0)">{{ 'Reintentar' | t }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load(0)"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (!loading() && items().length === 0) {
     <div class="empty-state">
@@ -148,9 +148,9 @@
           </label>
           <div class="row-actions">
             <button type="submit" class="btn btn-primary btn-sm" [appBusy]="saving()">
-              {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
+              <app-icon name="check" [size]="14" /> {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()">{{ 'Cancelar' | t }}</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
           </div>
         </form>
       } @else {

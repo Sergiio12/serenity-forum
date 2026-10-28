@@ -30,6 +30,7 @@ describe('AppComponent — cascarón del foro', () => {
   let staff: boolean;
   let admin: boolean;
   let moderationBadge: string;
+  let unreadMessages: number;
   let siteConfig: typeof PUBLIC_CONFIG;
   let siteFails: boolean;
   let storeRefresh: jest.Mock;
@@ -50,6 +51,7 @@ describe('AppComponent — cascarón del foro', () => {
     staff = false;
     admin = false;
     moderationBadge = '';
+    unreadMessages = 0;
     siteConfig = PUBLIC_CONFIG;
     siteFails = false;
     passwordAdvice = null;
@@ -97,7 +99,9 @@ describe('AppComponent — cascarón del foro', () => {
           useValue: {
             refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0,
             loading: () => false, failed: () => false, recent: () => [], loadRecent: () => undefined,
-            conversationBadge: () => '', moderationBadge: () => moderationBadge,
+            conversations: () => unreadMessages,
+            conversationBadge: () => unreadMessages > 99 ? '99+' : unreadMessages > 0 ? String(unreadMessages) : '',
+            moderationBadge: () => moderationBadge,
             moderationPending: () => Number(moderationBadge) || 0,
             moderationQueues: () => ({ reports: Number(moderationBadge) || 0, appeals: 0, quarantined: 0 }),
             moderationQueuesLoaded: () => true,
@@ -161,6 +165,18 @@ describe('AppComponent — cascarón del foro', () => {
     expect(moderation.querySelector('.mail-badge')!.textContent).toBe('4');
     expect(moderation.querySelector('.mail-badge')!.getAttribute('aria-label')).toBe('4 pendientes de revisar');
     expect(el.querySelector('.main-nav a[href="/admin"] .mail-badge')).toBeNull();
+  });
+
+  it('anuncia la cantidad exacta de mensajes sin leer en la navegación de escritorio y móvil', () => {
+    authed = true;
+    unreadMessages = 102;
+    boot();
+    const links = fixture.nativeElement.querySelectorAll('a.mail-link[href="/mensajes"], .mobile-dock a[href="/mensajes"]');
+    expect(links.length).toBe(2);
+    for (const link of links) {
+      expect(link.textContent).toContain('102 mensajes sin leer');
+      expect(link.querySelector('.mail-badge[aria-hidden="true"], .dock-badge[aria-hidden="true"]').textContent).toBe('99+');
+    }
   });
 
   it('cada destino de navegación tiene un icono reconocido y un rótulo', () => {
@@ -437,13 +453,14 @@ describe('AppComponent — cascarón del foro', () => {
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('.lang-switch .lang-btn'));
     expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Español', 'English']);
     expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
-    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Entrar');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent?.trim()).toBe('Entrar');
+    expect(host.querySelector('.auth-buttons .btn-ghost app-icon svg')?.getAttribute('aria-hidden')).toBe('true');
 
     buttons[1].click();
     fixture.detectChanges();
 
     expect(host.querySelector('.skip-link')?.textContent).toBe('Skip to main content');
-    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Sign in');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent?.trim()).toBe('Sign in');
     expect(host.querySelector('.main-nav a')?.textContent?.trim()).toBe('Forums');
     expect(host.querySelector('.header-search input')?.getAttribute('placeholder')).toBe('Search threads, posts and members…');
     expect(buttons[1].getAttribute('aria-pressed')).toBe('true');

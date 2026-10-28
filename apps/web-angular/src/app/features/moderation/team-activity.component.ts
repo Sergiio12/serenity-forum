@@ -36,7 +36,7 @@ export const TEAM_ACTIVITY_SIZE = 8;
       } @else if (failed()) {
         <p class="activity-empty" role="alert">
           {{ 'No se pudo cargar la actividad reciente.' | t }}
-          <button type="button" class="btn btn-ghost btn-sm" (click)="load()">{{ 'Reintentar' | t }}</button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
         </p>
       } @else if (entries().length === 0) {
         <p class="activity-empty">{{ 'Aún no hay acciones registradas.' | t }}</p>

@@ -770,6 +770,13 @@ export interface ConversationMessage {
   createdAt: string;
 }
 
+export interface ConversationHistory {
+  /** Older messages in chronological order. */
+  messages: ConversationMessage[];
+  /** Whether another page exists before these messages. */
+  hasMore: boolean;
+}
+
 export interface ConversationPreview {
   authorUsername: string;
   excerpt: string;

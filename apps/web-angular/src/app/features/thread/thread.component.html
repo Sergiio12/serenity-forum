@@ -79,6 +79,46 @@
       </button>
     }
 
+    <!-- One permission-aware set of commands is rendered either inline or in the compact menu. -->
+    <ng-template #postActions let-post let-thread="thread" let-inMenu="inMenu">
+      @if (canManage(post) && editingPostId() !== post.id) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" [id]="'post-edit-' + post.id" data-action="edit" (click)="startEdit(post); closePostMenu()">
+          <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
+        </button>
+      }
+      @if (canManage(post) && editingPostId() !== post.id) {
+        <button class="post-action danger" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="delete" (click)="removePost(post)">
+          <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
+        </button>
+      }
+      <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="share" (click)="sharePost(post); closePostMenu()">
+        <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
+      </button>
+      @if (auth.canModerateContent()) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="pin" (click)="togglePin(post); closePostMenu()">
+          <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
+        </button>
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="spam" (click)="flagSpam(post); closePostMenu()">
+          <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
+        </button>
+        @if (thread.bestAnswerPostId === post.id) {
+          <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="clear-solution" (click)="clearSolution(); closePostMenu()">
+            <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
+          </button>
+        }
+      }
+      @if (auth.can('moderation.warnings') && auth.user()?.username !== post.author.username) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="warn" (click)="openWarn(post)">
+          <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
+        </button>
+      }
+      @if (!post.author.staff && auth.user()?.username !== post.author.username) {
+        <button class="post-action danger" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="report" (click)="askReport(post); closePostMenu()">
+          <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
+        </button>
+      }
+    </ng-template>
+
     <section class="posts">
       @for (post of t.posts.items; track post.id; let index = $index) {
         <article class="post card" [id]="'post-' + (post.publicKey || post.id)" [class.picked]="picked.has(post.id)">
@@ -143,8 +183,8 @@
                  [attr.aria-label]="'Enlace al mensaje {n}' | t: { n: t.posts.page * t.posts.size + index + 1 }"
                  [attr.title]="'Enlace permanente a este mensaje' | t">#{{ t.posts.page * t.posts.size + index + 1 }}</a>
               @if (canManage(post) && editingPostId() === post.id) {
-                <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">{{ 'Guardar' | t }}</button>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">{{ 'Cancelar' | t }}</button>
+                <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()"><app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
               }
             </div>
 
@@ -152,10 +192,10 @@
               <div class="ignored-note" role="note">
                 <app-icon name="eye-off" [size]="14" />
                 {{ 'Estás ignorando a {name}, así que has ocultado este mensaje.' | t: { name: post.author.username } }}
-                <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">{{ 'Mostrar igualmente' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar igualmente' | t }}</button>
               </div>
             } @else if (editingPostId() === post.id) {
-              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-menu-' + post.id">
+              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-edit-' + post.id + ', #post-menu-' + post.id">
               <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()"
                                [label]="'Texto del mensaje' | t" />
               <input class="edit-reason" type="text" maxlength="200" [attr.aria-label]="'Motivo de la edición' | t"
@@ -166,7 +206,7 @@
               <div class="cw-cover">
                 <app-icon name="warn" [size]="16" />
                 <p>{{ 'Este mensaje contiene contenido que algunas personas pueden encontrar difícil.' | t }}</p>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="reveal(post.id)">{{ 'Mostrar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="reveal(post.id)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar' | t }}</button>
               </div>
             } @else {
               <div class="content rich-text" [innerHTML]="renderRichText(post.content)"></div>
@@ -191,49 +231,24 @@
               <!-- Izquierda: herramientas y moderación; derecha: gracias, me gusta y responder. -->
               <div class="post-tools">
                 @if (auth.isAuthenticated()) {
-                  <span class="menu-anchor">
-                    <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
-                            [class.active]="menuFor() === post.id"
-                            [attr.aria-expanded]="menuFor() === post.id"
-                            aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
-                      <app-icon name="ellipsis" [size]="15" />
-                    </button>
-                    @if (menuFor() === post.id) {
-                      <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
-                        @if (canManage(post) && editingPostId() !== post.id) {
-                          <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
-                            <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
-                          </button>
-                        }
-                        @if (canManage(post) && editingPostId() !== post.id) {
-                          <button role="menuitem" type="button" class="danger" (click)="removePost(post)">
-                            <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
-                          </button>
-                        }
-                        <button role="menuitem" type="button" (click)="sharePost(post); closePostMenu()">
-                          <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
+                  <span class="post-overflow-actions" appResponsiveActions data-responsive-actions>
+                    @if (actionLayout.expanded()) {
+                      <span class="actions-direct post-expanded-actions">
+                        <ng-container [ngTemplateOutlet]="postActions"
+                                      [ngTemplateOutletContext]="{ $implicit: post, thread: t, inMenu: false }" />
+                      </span>
+                    } @else {
+                      <span class="menu-anchor">
+                        <button class="post-action actions-trigger" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
+                                [class.active]="menuFor() === post.id" [attr.aria-expanded]="menuFor() === post.id"
+                                aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
+                          <app-icon name="ellipsis" [size]="15" />
                         </button>
-                        @if (auth.canModerateContent()) {
-                          <button role="menuitem" type="button" (click)="togglePin(post); closePostMenu()">
-                            <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
-                          </button>
-                          <button role="menuitem" type="button" (click)="openWarn(post)">
-                            <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
-                          </button>
-                          <button role="menuitem" type="button" (click)="flagSpam(post); closePostMenu()">
-                            <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
-                          </button>
-                          @if (t.bestAnswerPostId !== null) {
-                            <button role="menuitem" type="button" (click)="clearSolution(); closePostMenu()">
-                              <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
-                            </button>
-                          }
-                        }
-                        @if (reportingPostId() !== post.id && !post.author.staff
-                             && auth.user()?.username !== post.author.username) {
-                          <button role="menuitem" type="button" class="danger" (click)="askReport(post); closePostMenu()">
-                            <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
-                          </button>
+                        @if (menuFor() === post.id) {
+                          <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
+                            <ng-container [ngTemplateOutlet]="postActions"
+                                          [ngTemplateOutletContext]="{ $implicit: post, thread: t, inMenu: true }" />
+                          </span>
                         }
                       </span>
                     }
@@ -396,7 +411,7 @@
               <app-icon name="quote" [size]="14" />
               <strong>{{ multiQuote.count() }}</strong> {{ multiQuote.count() === 1 ? ('mensaje seleccionado para citar.' | t) : ('mensajes seleccionados para citar.' | t) }}
               <span class="spacer"></span>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()">{{ 'Quitar selección' | t }}</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()"><app-icon name="close" [size]="14" /> {{ 'Quitar selección' | t }}</button>
               <button class="btn btn-primary btn-sm" type="button" (click)="insertQuotes()">
                 <app-icon name="reply" [size]="12" /> {{ 'Insertar citas' | t }}
               </button>
@@ -417,7 +432,7 @@
             <span class="muted">{{ 'Sé amable. Si alguien está en crisis, recomienda' | t }} <app-crisis-line variant="number" />. {{ 'Ctrl+Enter para publicar' | t }}</span>
             <span class="spacer"></span>
             <button class="btn btn-brand" type="button" [appBusy]="sending()" [disabled]="!replyBox().trim() || replyTooLong()" (click)="sendReply()">
-              {{ 'Publicar respuesta' | t }}
+              <app-icon name="send" [size]="14" /> {{ 'Publicar respuesta' | t }}
             </button>
           </div>
         </div>

@@ -69,16 +69,21 @@ const LAYERS = [
   { path: '/t/4', steps: ['.postbit app-avatar'], scope: '.hover-layer' },
   { path: '/t/4', steps: ['.reactors-btn'], scope: '.reactors-card' },
   { path: '/t/4', steps: ['.picker-btn'], scope: '.picker' },
-  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu' },
+  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu', layout: 'compact' },
   // Se denuncia el primer mensaje que lo permita: ni los del equipo ni los propios lo ofrecen.
-  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Denunciar'], scope: '.report-dialog' },
-  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Denunciar'], scope: '.report-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="report"]'], scope: '.report-dialog', layout: 'expanded' },
+  { path: '/t/4', steps: ['*[data-action="warn"]'], scope: '.warn-dialog', layout: 'expanded' },
   { path: '/t/4', steps: ['texto=Prefijo y etiquetas'], scope: '.decorate-dialog' },
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu' },
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu:not(.actions-direct)', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['texto=Avisar'], scope: '.warn-dialog', layout: 'expanded' },
   // Diálogos que preceden a una acción: medirlos no la ejecuta (Escape cancela; nunca se pulsa Enter).
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog' },
-  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['texto^=Suspender'], scope: '.ban-dialog', layout: 'expanded' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="delete"]'], scope: '.confirm-dialog', layout: 'expanded' },
   // Diálogos de las consolas (U-58). «Ficha» solo existe con alguna sanción en el historial
   // (semilla-demo.py deja una levantada): sin datos se omite.
   { path: '/moderacion?pestana=sanciones', steps: ['texto=Nueva sanción'], scope: '.ban-dialog' },
@@ -90,7 +95,9 @@ const LAYERS = [
   // panel. «Editar perfil» solo existe en el perfil propio (nube_tinta) y «Editar» en el muro solo
   // para el equipo: con la otra cuenta se omiten.
   { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Editar'], scope: '.edit-area', close: 'texto=Cancelar',
-    closeIn: '.post:has(.edit-area)' },
+    closeIn: '.post:has(.edit-area)', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="edit"]'], scope: '.edit-area', close: 'texto=Cancelar',
+    closeIn: '.post:has(.edit-area)', returnTo: '.post-expanded-actions [data-action="edit"]', layout: 'expanded' },
   { path: '/miembros/nube_tinta', steps: ['texto=Editar'], scope: '.wall-edit-area', close: 'texto=Cancelar',
     returnTo: '[id^="wall-edit-"]' },
   { path: '/miembros/nube_tinta', steps: ['texto=Editar perfil'], scope: '.edit-form', close: 'texto=Cancelar', returnTo: '#edit-profile' },
@@ -184,12 +191,15 @@ function measureInPage(index) {
   const large = size >= 24 || (size >= 18.66 && bold);
   const svg = el.querySelector('svg');
   const icon = svg ? parse(getComputedStyle(svg).color) : null;
+  // Un icono puede vivir sobre un fondo propio (p. ej. la perilla blanca de un
+  // interruptor); se contrasta con ese fondo compuesto, no con el de su botón.
+  const iconBg = svg && icon ? backgroundOf(svg, getComputedStyle(svg), icon).bg : bg;
   const border = parse(cs.borderTopColor);
   const hasBorder = cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0 && border[3] > 0;
   return {
     text: text ? ratio(textFg[3] < 1 ? blend(textFg, textBg) : textFg, textBg) : null,
     large,
-    icon: !text && icon ? ratio(icon[3] < 1 ? blend(icon, bg) : icon, bg) : null,
+    icon: !text && icon ? ratio(icon[3] < 1 ? blend(icon, iconBg) : icon, iconBg) : null,
     border: hasBorder ? ratio(border[3] < 1 ? blend(border, behind) : border, behind) : null,
     surface: ratio(bg, behind),
     outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 ? `${cs.outlineColor} ${cs.outlineWidth}` : '',
@@ -669,7 +679,9 @@ for (const width of WIDTHS) {
       await auditControls(tab, width, path, null, counters);
       if (width === WIDTHS[0]) await auditOutline(tab, width, path, counters);
       if (width <= 480) await auditFocusObscured(tab, width, path, counters);
-      for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
+      const expandedActions = await tab.evaluate(() => matchMedia('(min-width: 60em)').matches);
+      for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width))
+        && (!l.layout || l.layout === (expandedActions ? 'expanded' : 'compact')))) {
         // La capa anterior se cerró con Escape o con su «Cancelar»; si algo quedó abierto se recarga la página.
         if (await tab.$(`[role="dialog"], [role="alertdialog"], [role="menu"], ${ANY_LAYER}`) !== null) {
           try {

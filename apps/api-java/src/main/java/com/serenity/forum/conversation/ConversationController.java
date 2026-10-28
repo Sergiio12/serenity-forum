@@ -72,6 +72,15 @@ public class ConversationController {
     }
 
     /**
+     * Reads older messages before the oldest visible message, participants only.
+     */
+    @GetMapping("/{id}/messages")
+    public ConversationHistoryDto olderMessages(@AuthenticationPrincipal UserDetails principal,
+            @PathVariable("id") String ref, @RequestParam long before, @RequestParam(defaultValue = "50") int size) {
+        return conversationService.olderMessages(principal.getUsername(), conversationRefs.idOf(ref), before, size);
+    }
+
+    /**
      * Replies inside a conversation.
      */
     @PostMapping("/{id}/messages")

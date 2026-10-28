@@ -25,15 +25,15 @@ import { TPipe } from '../../core/i18n/t.pipe';
           <div class="nudge-actions">
             @if (!calm.calm()) {
               <button class="btn btn-primary btn-sm" type="button" (click)="enableCalm()">
-                {{ 'Entrar en modo calma' | t }}
+                <app-icon name="leaf" [size]="14" /> {{ 'Entrar en modo calma' | t }}
               </button>
             }
             <button class="btn btn-ghost btn-sm" type="button" (click)="nudge.dismiss()">
-              {{ 'Vale, en un rato' | t }}
+              <app-icon name="close" [size]="14" /> {{ 'Vale, en un rato' | t }}
             </button>
           </div>
           <button class="nudge-not-today" type="button" (click)="nudge.dismissToday()">
-            {{ 'No mostrar más hoy' | t }}
+            <app-icon name="close" [size]="14" /> {{ 'No mostrar más hoy' | t }}
           </button>
         </div>
       </aside>

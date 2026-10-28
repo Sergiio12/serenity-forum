@@ -4,7 +4,7 @@
     <app-icon name="warn" [size]="26" aria-hidden="true" />
     <h3>{{ 'Este foro no existe' | t }}</h3>
     <p>{{ 'Puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.' | t }}</p>
-    <a class="btn btn-ghost" routerLink="/">{{ 'Volver a la portada' | t }}</a>
+    <a class="btn btn-ghost" routerLink="/"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver a la portada' | t }}</a>
   </div>
 } @else {
 <app-breadcrumbs [items]="[{ label: board()?.name ?? '…' }]" />
@@ -22,7 +22,7 @@
         <app-icon name="book" [size]="14" /> {{ 'Recursos' | t }}
       </a>
       @if (auth.isAuthenticated()) {
-        <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">{{ '+ Nuevo hilo' | t }}</a>
+        <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']"><app-icon name="plus" [size]="14" /> {{ 'Nuevo hilo' | t }}</a>
       }
     </div>
   }
@@ -62,7 +62,7 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h3>{{ 'No pudimos cargar los hilos de esta categoría' | t }}</h3>
       <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="retry()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="retry()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">

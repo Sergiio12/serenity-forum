@@ -135,7 +135,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 ## 5. Movimiento
 
 - Entre rutas: fundido de 180 ms (View Transitions API vía `withViewTransitions`, sin
-  transición inicial). Donde el navegador no la soporta no pasa nada.
+  transición inicial). Al entrar, salir o cambiar de mensajes privados se omite el fundido:
+  la instantánea de una conversación no debe superponerse a la siguiente. Donde el navegador
+  no soporta la API se navega sin transición.
 - La imagen de portada es estática; no hay movimiento decorativo mientras se lee.
 - Todo movimiento muere con `prefers-reduced-motion` **y** con el modo calma, incluidos los
   pseudoelementos `::view-transition-*` (reglas explícitas en `styles.scss`; el comodín
@@ -253,6 +255,19 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   de moderación se cancela al cambiar de perfil o salir; cada acción conserva su destinatario y
   motivo, y comprueba los permisos vigentes antes de enviarse. Las notas del equipo solo ofrecen
   borrar al autor o a administración.
+- **Conversaciones privadas**: cada ruta muestra solo el contenido autorizado de su conversación;
+  al cambiar de ruta o sesión se ocultan de inmediato los datos anteriores. El historial se carga
+  hacia atrás por cursor, sin huecos al recibir mensajes en vivo, y quien lee mensajes antiguos decide
+  cuándo saltar a los nuevos. Los borradores se conservan por conversación solo en memoria de esta
+  página: se borran al recargar o cerrar sesión, nunca se guardan en el almacenamiento del navegador.
+  Un envío pendiente no puede duplicarse al volver, y una confirmación tardía no borra otro borrador.
+- **Bandeja y nueva conversación**: cambiar de página cancela la consulta anterior y el reintento
+  conserva la página solicitada; si esta desaparece, se abre la última disponible. Si se edita el
+  formulario mientras se crea una conversación, se conserva el texto, se confirma qué se envió y
+  se ofrece abrirla o preparar explícitamente otra, sin repetir el envío por accidente.
+- **Búsqueda sin resultados obsoletos**: cada petición sustituye a la anterior; el reintento usa
+  la consulta y los filtros que fallaron. Las búsquedas por autor se pueden compartir por URL y, si
+  hay más coincidencias que las devueltas, se aclara el límite sin fingir que existe paginación.
 - **Paneles que sustituyen a su botón** (2.4.3): un formulario en línea que reemplaza al botón que lo
   abrió («Configurar ahora», «Editar», «Renombrar», «Añadir sinónimo») recibe el foco al aparecer
   (`appFocusOnShow`; `focusSelf` si hay que leer una explicación antes del campo), se cierra con
@@ -326,6 +341,28 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   izquierda por `order`; un estado vacío es `h1` si es toda la página y `h2` bajo el título;
   los formularios de una consola («Crear subforo», «Nuevo aislamiento») son `h2`. `make ui-states`
   lo mide (`outline`) (U-70).
+
+## 8. Acciones visibles y adaptables
+
+- Los botones y enlaces con aspecto de botón tienen un contorno rectangular visible en reposo,
+  no solo al pasar el puntero. `_action-controls.scss` aplica el contrato incluso cuando un
+  componente antiguo eliminaba su borde; conserva el color, el relleno, el foco y los estados
+  propios de cada control. `--action-border` y `--action-active-border` permiten adaptar el
+  contraste a superficies especiales, como la portada oscura del perfil. El estado deshabilitado
+  conserva un borde distinguible y no parece una acción disponible.
+- Toda acción lleva un icono de la biblioteca propia, decorativo para el lector (`aria-hidden`),
+  además de su texto o nombre accesible. Las elecciones numéricas, los interruptores y las
+  muestras conservan también su valor o su estado semántico; el icono no sustituye la etiqueta.
+- Desde `60em`, las acciones autorizadas de cada mensaje y del perfil aparecen directamente y
+  se distribuyen en varias líneas si hace falta. En pantallas estrechas, las mismas acciones
+  viven en sus menús con teclado, sin duplicarlas. `ActionLayoutService` y
+  `appResponsiveActions` conservan el foco si se cambia el ancho mientras se usa una acción.
+  Las herramientas del equipo respetan permisos granulares; abrir la vista amplia no solicita
+  historiales de avisos, aislamientos ni auditoría hasta que se pidan expresamente. Las notas
+  siguen en su panel autorizado independiente, que se carga al abrir el perfil.
+- Una capa que sustituye su disparador devuelve el foco al cerrarse, también en la vista amplia;
+  los diálogos conservan sus acciones cancelables. Las acciones de solución no se repiten en
+  cada mensaje: la opción de quitarla aparece solo en el mensaje marcado como solución.
 
 ## Licencias
 

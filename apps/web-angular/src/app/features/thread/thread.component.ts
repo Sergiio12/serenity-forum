@@ -1,5 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal,
+  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -43,6 +44,8 @@ import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.di
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
+import { ActionLayoutService } from '../../shared/responsive-actions/action-layout.service';
+import { ResponsiveActionsDirective } from '../../shared/responsive-actions/responsive-actions.directive';
 import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage, problemStatus } from '../../core/problem-detail';
@@ -63,7 +66,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
-import { findPostByRef, focusPostFragment, jumpToThreadPost, threadReturnUrl } from './thread-post-navigation';
+import { findPostByRef, focusPostFragment, jumpToThreadPost, rememberThreadPage, threadReturnUrl } from './thread-post-navigation';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -80,7 +83,7 @@ const REPLY_MAX_LENGTH = 20000;
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [BusyDirective, TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+  imports: [NgTemplateOutlet, ResponsiveActionsDirective, BusyDirective, TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
     KeepOnScreenDirective, ReturnFocusDirective, LoadErrorComponent,
@@ -105,6 +108,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
+  readonly actionLayout = inject(ActionLayoutService);
   private readonly drafts = inject(DraftStore);
   readonly multiQuote = inject(MultiQuoteService);
   private readonly stream = inject(NotificationStreamService);
@@ -173,6 +177,11 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private locationRequest: Subscription | null = null;
   private threadRequest: Subscription | null = null;
   private activeIntent: string | null = null;
+
+  constructor() {
+    // A compact menu must not reopen unexpectedly after a wider layout is used.
+    effect(() => { if (this.actionLayout.expanded()) { this.menuFor.set(null); } });
+  }
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -294,7 +303,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.newReplies.set(false);
     const current = this.thread();
     if (current) {
-      this.rememberPage(lastPageOf(current));
+      rememberThreadPage(this.router, lastPageOf(current));
       this.load(current.id, lastPageOf(current));
     }
   }
@@ -857,21 +866,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (current) {
       // Cambiar de página devuelve al principio del hilo, como una recarga de foro.
       window.scrollTo({ top: 0, behavior: 'auto' });
-      this.rememberPage(page);
+      rememberThreadPage(this.router, page);
       this.load(current.id, page);
     }
-  }
-
-  /**
-   * Keeps the page in the address bar (`?page=N`, no history entry, no
-   * anchor) so a reload or a copied address comes back to the same page.
-   */
-  private rememberPage(page: number): void {
-    void this.router.navigate([], {
-      queryParams: { page: page > 0 ? page : null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
   }
 
   /**
@@ -888,7 +885,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.toast.success(this.i18n.t('Respuesta publicada.'));
     const anchor = 'post-' + (created.publicKey || created.id);
     if (!onLastPage) {
-      this.rememberPage(lastPageOf(current));
+      rememberThreadPage(this.router, lastPageOf(current));
       this.pendingFocus = { id: anchor, scroll: true };
       this.load(current.id, lastPageOf(current));
       return;

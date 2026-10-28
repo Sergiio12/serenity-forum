@@ -8,7 +8,7 @@
       <input type="search" [attr.placeholder]="'Filtrar etiquetas…' | t" [attr.aria-label]="'Filtrar etiquetas' | t"
              [value]="query()" (input)="query.set($any($event.target).value)"
              (keyup.enter)="load()" />
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Buscar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
     </div>
   </div>
 
@@ -19,7 +19,7 @@
         <strong>{{ 'No pudimos cargar las etiquetas' | t }}</strong>
         <p>{{ 'El catálogo no llegó; no conviene editar sin saber el estado actual.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-table" aria-hidden="true">
@@ -40,8 +40,8 @@
                        [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
                        (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
                 <button class="btn btn-primary btn-sm" type="button"
-                        [appBusy]="renaming()" [disabled]="renameDraft().trim().length < titleMin" (click)="rename()">{{ 'Guardar' | t }}</button>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">{{ 'Cancelar' | t }}</button>
+                        [appBusy]="renaming()" [disabled]="renameDraft().trim().length < titleMin" (click)="rename()"><app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
               </div>
             } @else {
               <div>
@@ -64,7 +64,7 @@
                 <span class="alias-chip">
                   {{ alias }}
                   <button type="button" [attr.aria-label]="'Retirar sinónimo {alias}' | t: { alias }" [appBusy]="removingAlias(alias)" [disabled]="!!operation() && !removingAlias(alias)"
-                          (click)="removeAlias(tag, alias)">×</button>
+                          (click)="removeAlias(tag, alias)"><app-icon name="close" [size]="12" /></button>
                 </span>
               }
             }
@@ -77,7 +77,7 @@
               <button class="btn btn-primary btn-sm" type="button" [appBusy]="addingAlias()" [disabled]="!!operation() && !addingAlias()" (click)="addAlias()">
                 <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
               </button>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">{{ 'Cancelar' | t }}</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
             </div>
           } @else {
             <button class="row-action" type="button" [id]="'alias-' + tag.slug" (click)="aliasTarget.set(tag.slug); newAlias.set('')">

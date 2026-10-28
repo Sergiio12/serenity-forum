@@ -202,6 +202,32 @@
   }
 }
 
+/* On a wide screen the exact same permitted tools become a wrapping workbench.
+   Histories remain closed until explicitly requested; no private data is prefetched. */
+.mod-strip .mod-anchor.expanded { flex: 1 1 100%; min-width: 0; }
+
+.mod-menu.actions-direct {
+  position: static;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+
+  .menu-head { flex-basis: 100%; margin-top: 0.35rem; }
+  > input { flex: 1 1 100%; }
+  .isolate-row { flex: 1 1 18rem; }
+  .warn-line { flex-basis: 100%; }
+  > button { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+
 /* Menú de moderador: ancho, con secciones y scroll si desborda. */
 .mod-menu {
   width: min(92vw, 22rem);

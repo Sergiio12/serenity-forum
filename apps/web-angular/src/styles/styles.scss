@@ -318,7 +318,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-ghost {
   background: transparent;
   color: var(--text-soft);
-  border-color: var(--line-strong);
+  border-color: var(--field-border);
   font-weight: 500;
 
   &:hover:not(:disabled) {
@@ -333,7 +333,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-danger {
   background: transparent;
   color: var(--danger-text);
-  border-color: var(--line-strong);
+  border-color: var(--field-border);
   font-weight: 600;
 
   &:hover:not(:disabled) {
@@ -346,7 +346,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-link {
   background: transparent;
-  border-color: transparent;
+  border-color: var(--field-border);
   color: var(--accent);
   font-weight: 500;
   padding-inline: 0.5rem;
@@ -358,12 +358,12 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-sm { padding: 0.2rem 0.65rem; min-height: 28px; font-size: 0.82rem; border-radius: var(--radius-sm); }
 .btn-lg { padding: 0.65rem 1.4rem; min-height: 44px; font-size: 1rem; border-radius: var(--radius-sm); }
 
-/* Icon-only round button. */
+/* Icon-only actions retain the same outlined rectangular shape. */
 .btn-icon {
   padding: 0;
   width: 36px;
   min-height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radius-btn);
 
   &.btn-sm { width: 28px; min-height: 28px; }
 }
@@ -921,6 +921,7 @@ html.calm-mode::view-transition-new(*) {
 @include meta.load-css('editor');
 @include meta.load-css('profile-social');
 @include meta.load-css('dock');
+@include meta.load-css('action-controls');
 
 /* Modo calma: para momentos sensibles. Menos movimiento y un acento más
    apagado, pero SIEMPRE legible (AA): cada tema trae su valor — auditoría

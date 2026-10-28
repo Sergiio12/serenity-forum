@@ -74,6 +74,12 @@ class ConversationFlowTest extends BaseIntegrationTest {
         assertThat(detail.path("messages").get(0).path("body").asText()).isEqualTo("Mensaje 1");
         assertThat(detail.path("messages").get(199).path("body").asText()).isEqualTo("Mensaje 200");
 
+        // The history endpoint is capped even when a client asks for an enormous page.
+        var older = jsonOf(getAs("/api/conversations/" + conversationId + "/messages?before="
+                + Long.MAX_VALUE + "&size=10000", hostToken));
+        assertThat(older.path("messages")).hasSize(100);
+        assertThat(older.path("hasMore").asBoolean()).isTrue();
+
         var fresh = jsonOf(postAs("/api/conversations", hostToken, """
                 {"title":"Nota corta","recipients":["%s"],"message":"Solo una"}""".formatted(guest)));
         assertThat(fresh.path("messageCount").asLong()).isEqualTo(1);

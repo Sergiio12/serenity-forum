@@ -152,6 +152,34 @@ public class ConversationService {
     }
 
     /**
+     * Pages backwards through a conversation without offset pagination: the
+     * oldest message already on screen is the exclusive cursor. A member who
+     * left can only page through the same frozen history as {@link #detail}.
+     */
+    @Transactional(readOnly = true)
+    public ConversationHistoryDto olderMessages(String viewerUsername, long conversationId, long before, int size) {
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
+        if (before <= 0) {
+            throw new BadRequestException("El identificador del mensaje debe ser positivo.");
+        }
+        int limit = Pagination.pageSize(size);
+        // One bounded extra row tells the client whether another page exists.
+        Pageable window = PageRequest.of(0, limit + 1);
+        Instant until = participant.getLeftAt();
+        List<ConversationMessage> newestFirst = until == null
+                ? messageRepository.findOlder(conversationId, before, window)
+                : messageRepository.findOlderUntil(conversationId, before, until, window);
+        boolean hasMore = newestFirst.size() > limit;
+        List<ConversationMessage> messages = new ArrayList<>(
+                newestFirst.subList(0, Math.min(limit, newestFirst.size())));
+        Collections.reverse(messages);
+        Set<ForumUser> authors = new LinkedHashSet<>();
+        messages.forEach(message -> authors.add(message.getAuthor()));
+        Map<Long, MemberCardDto> cards = userService.toCards(authors);
+        return new ConversationHistoryDto(renderMessages(messages, cards), hasMore);
+    }
+
+    /**
      * Adds a reply from an active participant and notifies the other recipients.
      */
     @Transactional
@@ -307,14 +335,18 @@ public class ConversationService {
         recipients.forEach(p -> members.add(p.getUser()));
         messages.forEach(m -> members.add(m.getAuthor()));
         Map<Long, MemberCardDto> cards = userService.toCards(members);
-        List<ConversationMessageDto> rendered = messages.stream()
+        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
+                cards.get(conversation.getCreator().getId()),
+                recipients.stream().map(p -> cards.get(p.getUser().getId())).toList(), renderMessages(messages, cards),
+                messageCount, conversation.getCreatedAt());
+    }
+
+    private List<ConversationMessageDto> renderMessages(List<ConversationMessage> messages,
+            Map<Long, MemberCardDto> cards) {
+        return messages.stream()
                 .map(message -> new ConversationMessageDto(message.getId(), cards.get(message.getAuthor().getId()),
                         message.getBody(), message.getCreatedAt()))
                 .toList();
-        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
-                cards.get(conversation.getCreator().getId()),
-                recipients.stream().map(p -> cards.get(p.getUser().getId())).toList(), rendered, messageCount,
-                conversation.getCreatedAt());
     }
 
     private ConversationMessageDto toMessageDto(ConversationMessage message) {

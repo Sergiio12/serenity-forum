@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { AuthStore } from '../../core/auth-store';
@@ -25,7 +26,8 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [BusyDirective, TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
+  imports: [BusyDirective, TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent,
+    AppIconComponent, ErrorFocusDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',
@@ -36,6 +38,9 @@ export class NewConversationComponent implements OnInit {
   private readonly auth = inject(AuthStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private viewEpoch = this.auth.sessionEpoch();
+  private viewToken = this.auth.token();
 
   readonly directory = signal<MemberCard[]>([]);
   readonly maxRecipients = MAX_RECIPIENTS;
@@ -45,14 +50,38 @@ export class NewConversationComponent implements OnInit {
   readonly message = signal('');
   readonly error = signal<string | null>(null);
   readonly sending = signal(false);
+  readonly sentRef = signal<string | number | null>(null);
+  readonly sentWithChanges = signal(false);
+
+  constructor() {
+    effect(() => {
+      const epoch = this.auth.sessionEpoch();
+      const token = this.auth.token();
+      if (epoch === this.viewEpoch && token === this.viewToken) { return; }
+      this.viewEpoch = epoch;
+      this.viewToken = token;
+      this.recipients.set('');
+      this.title.set('');
+      this.message.set('');
+      this.directory.set([]);
+      this.error.set(null);
+      this.sentRef.set(null);
+      this.sentWithChanges.set(false);
+      this.sending.set(false);
+    });
+  }
 
   ngOnInit(): void {
     // The sender is not a possible recipient: the directory leaves them out.
     const me = this.auth.user()?.username;
-    this.api.members(0, 50, 'points').subscribe({
-      next: (page) => this.directory.set(page.items.filter((member) => member.username !== me)),
+    const epoch = this.viewEpoch;
+    const token = this.viewToken;
+    this.api.members(0, 50, 'points').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => {
+        if (this.isSession(epoch, token)) { this.directory.set(page.items.filter((member) => member.username !== me)); }
+      },
       // The datalist only suggests names; typing one still works without it.
-      error: () => this.directory.set([]),
+      error: () => { if (this.isSession(epoch, token)) { this.directory.set([]); } },
     });
     const to = this.route.snapshot.queryParamMap.get('to');
     if (to) {
@@ -70,7 +99,8 @@ export class NewConversationComponent implements OnInit {
 
   /** Whether the username is already among the recipients. */
   hasRecipient(username: string): boolean {
-    return this.recipientList().includes(username.trim());
+    const name = username.trim().toLowerCase();
+    return this.recipientList().some((recipient) => recipient.toLowerCase() === name);
   }
 
   private recipientList(): string[] {
@@ -84,10 +114,20 @@ export class NewConversationComponent implements OnInit {
   readonly attempt = signal(0);
 
   send(): void {
+    const epoch = this.viewEpoch;
+    const token = this.viewToken;
+    if (!this.isSession(epoch, token)) {
+      if (!this.auth.token()) { this.auth.redirectGuestToLogin(); }
+      return;
+    }
+    if (this.sending() || this.sentRef() !== null) { return; }
     this.attempt.update((n) => n + 1);
+    const recipientsText = this.recipients();
+    const titleText = this.title();
+    const messageText = this.message();
     const recipients = this.recipientList();
-    const subject = this.title().trim();
-    const body = this.message().trim();
+    const subject = titleText.trim();
+    const body = messageText.trim();
 
     const problem = this.validate(recipients, subject, body);
     if (problem) {
@@ -96,18 +136,55 @@ export class NewConversationComponent implements OnInit {
     }
 
     this.error.set(null);
+    this.sentRef.set(null);
+    this.sentWithChanges.set(false);
     this.sending.set(true);
-    this.api.createConversation({ title: subject, recipients, message: body }).subscribe({
-      next: (conversation) => {
-        void this.router.navigate(['/mensajes', conversation.publicKey || conversation.id]);
-      },
-      error: (error: unknown) => {
-        this.sending.set(false);
-        // The API says exactly what is wrong (unknown member, closed inbox,
-        // isolation…); that beats a generic guess about the usernames.
-        this.error.set(problemMessage(error, this.i18n.t('No se pudo iniciar la conversación. Revisa los nombres de usuario.')));
-      },
-    });
+    // Leaving the view stops listening and prevents a late redirect; it does
+    // not undo a request that may already have reached the server.
+    this.api.createConversation({ title: subject, recipients, message: body })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (conversation) => {
+          if (!this.isSession(epoch, token)) { return; }
+          const ref = conversation.publicKey || conversation.id;
+          if (this.recipients() === recipientsText && this.title() === titleText && this.message() === messageText) {
+            void this.router.navigate(['/mensajes', ref]).then((navigated) => {
+              if (!navigated && this.isSession(epoch, token)) {
+                this.sending.set(false);
+                this.sentRef.set(ref);
+              }
+            }, () => {
+              if (this.isSession(epoch, token)) {
+                this.sending.set(false);
+                this.sentRef.set(ref);
+              }
+            });
+          } else {
+            // The opening message was sent, but edits made meanwhile are not
+            // part of it. Keep them visible instead of navigating them away.
+            this.sending.set(false);
+            this.sentWithChanges.set(true);
+            this.sentRef.set(ref);
+          }
+        },
+        error: (error: unknown) => {
+          if (!this.isSession(epoch, token)) { return; }
+          this.sending.set(false);
+          // The API says exactly what is wrong (unknown member, closed inbox,
+          // isolation…); that beats a generic guess about the usernames.
+          this.error.set(problemMessage(error, this.i18n.t('No se pudo iniciar la conversación. Revisa los nombres de usuario.')));
+        },
+      });
+  }
+
+  /** Explicitly prepare another conversation without losing the edited text. */
+  prepareAnother(): void {
+    this.sentRef.set(null);
+    this.sentWithChanges.set(false);
+  }
+
+  private isSession(epoch: number, token: string | null): boolean {
+    return !this.destroyRef.destroyed && token !== null
+      && this.auth.sessionEpoch() === epoch && this.auth.token() === token;
   }
 
   /** Client-side mirror of the API rules, so the form explains before asking. */

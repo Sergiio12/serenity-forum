@@ -14,10 +14,10 @@
   <div class="head-tools">
     <div class="segmented" role="group" [attr.aria-label]="'Filtrar notificaciones' | t">
       <button type="button" [class.active]="!unreadOnly()" [attr.aria-pressed]="!unreadOnly()"
-              (click)="setUnreadOnly(false)">{{ 'Todas' | t }}</button>
+              (click)="setUnreadOnly(false)"><app-icon name="list" [size]="14" /> {{ 'Todas' | t }}</button>
       <button type="button" [class.active]="unreadOnly()" [attr.aria-pressed]="unreadOnly()"
               (click)="setUnreadOnly(true)">
-        {{ 'Sin leer' | t }}
+        <app-icon name="mail" [size]="14" /> {{ 'Sin leer' | t }}
         @if (unreadCount > 0) { <span class="count">{{ unreadCount }}</span> }
       </button>
     </div>
@@ -38,7 +38,7 @@
     <app-icon name="warn" [size]="26" aria-hidden="true" />
     <h3>{{ 'No pudimos cargar tus notificaciones' | t }}</h3>
     <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-    <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+    <button class="btn btn-ghost" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @if (page(); as current) {
@@ -48,7 +48,7 @@
           <app-illustration class="empty-art" name="calm" />
           <h3>{{ 'Todo leído' | t }}</h3>
           <p>{{ 'No te queda nada pendiente. Las notificaciones anteriores siguen en «Todas».' | t }}</p>
-          <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)">{{ 'Ver todas' | t }}</button>
+          <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)"><app-icon name="list" [size]="14" /> {{ 'Ver todas' | t }}</button>
         </div>
       } @else {
         <div class="empty-state">

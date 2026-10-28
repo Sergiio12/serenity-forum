@@ -36,14 +36,14 @@ import { AppIconComponent } from '../icon/icon.component';
             <p class="step-up-error" role="alert">{{ message }}</p>
           }
           <div class="step-up-actions">
-            <button class="btn btn-ghost" type="button" (click)="stepUp.cancel()">{{ 'Cancelar' | t }}</button>
+            <button class="btn btn-ghost" type="button" (click)="stepUp.cancel()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
             @if (stepUp.passkeyAvailable()) {
               <button class="btn btn-ghost" type="button" [appBusy]="stepUp.busy()" (click)="usePasskey()">
                 <app-icon name="shield" [size]="13" /> {{ 'Usar llave de acceso' | t }}
               </button>
             }
             <button class="btn btn-primary" type="submit" [appBusy]="stepUp.busy()"
-                    [disabled]="password().length === 0">{{ 'Confirmar' | t }}</button>
+                    [disabled]="password().length === 0"><app-icon name="check" [size]="14" /> {{ 'Confirmar' | t }}</button>
           </div>
         </form>
       </div>

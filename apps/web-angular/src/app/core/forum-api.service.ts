@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { pageParams } from './pagination-params';
 
 import {
   AuthResponse,
@@ -19,8 +20,7 @@ import {
   CommunityEventPayload,
   ForumResource,
   ForumResourcePayload,
-  ConversationDetail,
-  ConversationMessage,
+  ConversationDetail, ConversationHistory, ConversationMessage,
   EditRevision,
   ConversationSummary,
   Bookmark,
@@ -643,6 +643,11 @@ export class ForumApi {
     return this.http.get<ConversationDetail>(`/api/conversations/${ref}`);
   }
 
+  /** Reads older messages before the oldest visible message, without shifting when new ones arrive. */
+  olderConversationMessages(ref: number | string, before: number, size = 50): Observable<ConversationHistory> {
+    return this.http.get<ConversationHistory>(`/api/conversations/${ref}/messages`, { params: { before, size } });
+  }
+
   createConversation(payload: NewConversation): Observable<ConversationDetail> {
     return this.http.post<ConversationDetail>('/api/conversations', payload);
   }
@@ -991,8 +996,4 @@ export class ForumApi {
     return this.http.get<UsernameAvailability>('/api/auth/username-available',
         { params: { username } });
   }
-}
-
-function pageParams(page: number, size: number): HttpParams {
-  return new HttpParams().set('page', page).set('size', size);
 }

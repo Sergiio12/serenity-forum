@@ -46,11 +46,11 @@
           </div>
           <p class="muted">{{ 'Abre tu app de autenticación e introduce el código de 6 dígitos.' | t }}</p>
           <button class="btn btn-primary btn-block" type="button" [appBusy]="sending()"
-                  (click)="verifyTotp()">{{ 'Verificar' | t }}</button>
+                  (click)="verifyTotp()"><app-icon name="check" [size]="14" /> {{ 'Verificar' | t }}</button>
         }
         <p class="muted small">{{ '¿Ya no tienes la app ni la llave? Escribe al equipo desde la' | t }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a>{{ ': comprobarán que eres tú y la restablecerán.' | t }}</p>
         <button class="btn btn-ghost btn-block" type="button" (click)="challengeToken.set(null); totpCode.set('')">
-          {{ 'Volver' | t }}
+          <app-icon name="chevron-left" [size]="14" /> {{ 'Volver' | t }}
         </button>
       </div>
     } @else {
@@ -76,7 +76,7 @@
       </div>
 
       <button class="btn btn-primary btn-block" type="submit" [appBusy]="sending()">
-        {{ 'Entrar' | t }}
+        <app-icon name="login" [size]="14" /> {{ 'Entrar' | t }}
       </button>
     </form>
     }

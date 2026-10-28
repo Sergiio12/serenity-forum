@@ -1,4 +1,5 @@
 {
+  "El identificador del mensaje debe ser positivo.": "The message identifier must be positive.",
   "1 respuesta": "1 reply",
   "1 respuesta nueva": "1 new reply",
   "A {0} le gusta tu comentario.": "{0} likes your comment.",

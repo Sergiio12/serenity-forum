@@ -32,7 +32,7 @@ export class NotificationStore {
 
   /** Unread notifications (the badge). */
   readonly unread = signal(0);
-  /** Unread private conversations (the envelope badge). */
+  /** Unread private messages across active conversations (the envelope badge). */
   readonly conversations = signal(0);
   /** Items awaiting a staff verdict: reports, appeals and held messages (staff only). */
   readonly moderationPending = signal(0);

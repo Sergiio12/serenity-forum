@@ -589,6 +589,8 @@
     background: var(--accent);
   }
 
+  &.danger { color: var(--danger-text); }
+
   &.solve {
     color: var(--brand);
 
@@ -777,6 +779,9 @@
     align-items: center;
     gap: 0.55rem;
     width: 100%;
+    height: auto;
+    min-height: 40px;
+    justify-content: flex-start;
     padding: 0.5rem 0.6rem;
     border: none;
     border-radius: 7px;
@@ -800,6 +805,15 @@
       &:hover { background: rgb(220 68 55 / 8%); }
     }
   }
+}
+
+/* Wide screens show the same commands directly; groups wrap rather than overflow. */
+@media (min-width: 60em) {
+  .post-foot { flex-wrap: wrap; }
+  .post-tools { flex-basis: 100%; }
+  .post-overflow-actions { flex: 1 1 100%; min-width: 0; }
+  .post-expanded-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .post-primary { margin-inline-start: auto; }
 }
 
 @media (max-width: 40em) {

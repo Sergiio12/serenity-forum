@@ -28,7 +28,7 @@
         <span class="field-label" id="ban-duration-label">{{ 'Duración' | t }}</span>
         <div class="duration-presets">
           @for (preset of durationPresets; track preset.label) {
-            <button type="button" class="chip" (click)="applyDuration(preset)">{{ preset.label | t }}</button>
+            <button type="button" class="chip" (click)="applyDuration(preset)"><app-icon name="clock" [size]="12" /> {{ preset.label | t }}</button>
           }
         </div>
         <div class="duration-row">
@@ -44,7 +44,7 @@
       </div>
     }
     <div class="ban-actions">
-      <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">{{ 'Cancelar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="cancelled.emit()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
       <button class="btn btn-danger" type="button" (click)="create()" [appBusy]="banning()">
         <app-icon name="lock" [size]="13" />
         {{ banning() ? ('Aplicando…' | t) : ('Aplicar sanción' | t) }}

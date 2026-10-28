@@ -22,6 +22,8 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { ActionLayoutService } from '../../shared/responsive-actions/action-layout.service';
+import { ResponsiveActionsDirective } from '../../shared/responsive-actions/responsive-actions.directive';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
@@ -57,7 +59,7 @@ const PROFILE_TABS: ReadonlyArray<string> = ['muro', 'actividad', 'mensajes', 'i
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+  imports: [ResponsiveActionsDirective, BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
     LoadErrorComponent,
     MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
     ProfileAboutComponent, StaffNotesComponent, ProfileWallComponent],
@@ -80,6 +82,7 @@ export class ProfileComponent implements OnInit {
   private readonly toast = inject(FeedbackService);
 
   readonly auth = inject(AuthStore);
+  readonly actionLayout = inject(ActionLayoutService);
   private readonly confirm = inject(ConfirmService);
   private profileConfirmation: unknown = null;
 

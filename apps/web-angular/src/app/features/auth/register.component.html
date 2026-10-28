@@ -91,7 +91,7 @@
       }
 
       <button class="btn btn-brand btn-block" type="submit" [appBusy]="sending()">
-        {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}
+        <app-icon name="user" [size]="14" /> {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}
       </button>
     </form>
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angul
 
 import { ConfirmService } from '../../core/confirm.service';
 import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
+import { AppIconComponent } from '../icon/icon.component';
 
 /**
  * Renders the pending confirmation dialog of {@link ConfirmService}:
@@ -11,7 +12,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
   selector: 'app-confirm-outlet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FocusOnShowDirective],
+  imports: [FocusOnShowDirective, AppIconComponent],
   template: `
     <!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- el teclado cierra con Escape (HostListener document:keydown.escape más abajo); el click del backdrop es sólo el gesto de puntero/táctil. -->
     @if (confirm.current(); as request) {
@@ -25,11 +26,11 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
           <p>{{ request.message }}</p>
           <div class="confirm-actions">
             <button class="btn btn-ghost" type="button" (click)="confirm.settle(false)">
-              {{ request.cancelLabel ?? 'Cancelar' }}
+              <app-icon name="close" [size]="14" /> {{ request.cancelLabel ?? 'Cancelar' }}
             </button>
             <button class="btn" [class.btn-danger]="request.danger" [class.btn-primary]="!request.danger"
                     type="button" (click)="confirm.settle(true)">
-              {{ request.confirmLabel ?? 'Confirmar' }}
+              <app-icon [name]="request.danger ? 'warn' : 'check'" [size]="14" /> {{ request.confirmLabel ?? 'Confirmar' }}
             </button>
           </div>
         </div>

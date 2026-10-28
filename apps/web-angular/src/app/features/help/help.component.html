@@ -51,7 +51,7 @@
           [class.active]="c.code === countryCode()"
           [attr.aria-pressed]="c.code === countryCode()"
           (click)="setCountry(c.code)">
-          {{ c.label | t }}
+          <app-icon name="globe" [size]="12" /> {{ c.label | t }}
         </button>
       }
     </div>

@@ -16,7 +16,7 @@
              [attr.aria-expanded]="quick() !== null"
              (input)="onSearchInput(searchDesk.value)"
              (keydown)="onSearchKeydown($event)" />
-      <button class="btn btn-primary btn-sm" type="submit">{{ 'Buscar' | t }}</button>
+      <button class="btn btn-primary btn-sm" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
       @if (quick() !== null) {
         <div class="quick-results" id="quick-search-results" role="listbox" [attr.aria-label]="'Resultados sugeridos' | t">
           @if (quickOptions().length === 0) {
@@ -73,7 +73,7 @@
                 <span class="bell-head-actions">
                   @if (notifications.badge()) {
                     <button type="button" class="bell-mark-all" (click)="markAllFromBell()"
-                            [attr.title]="'Marcar todas como leídas' | t">{{ 'Marcar leídas' | t }}</button>
+                            [attr.title]="'Marcar todas como leídas' | t"><app-icon name="check" [size]="14" /> {{ 'Marcar leídas' | t }}</button>
                   }
                   <a routerLink="/notificaciones" (click)="bellOpen.set(false)">{{ 'Ver todas' | t }}</a>
                 </span>
@@ -184,15 +184,15 @@
                 </a>
               </div>
               <button class="account-logout" type="button" (click)="logout()">
-                <app-icon name="close" [size]="14" /> {{ 'Cerrar sesión' | t }}
+                <app-icon name="logout" [size]="14" /> {{ 'Cerrar sesión' | t }}
               </button>
             </div>
           }
         </div>
       } @else {
         <div class="auth-buttons">
-          <a class="btn btn-ghost" routerLink="/login">{{ 'Entrar' | t }}</a>
-          <a class="btn btn-primary" routerLink="/register">{{ 'Registro' | t }}</a>
+          <a class="btn btn-ghost" routerLink="/login"><app-icon name="login" [size]="14" /> {{ 'Entrar' | t }}</a>
+          <a class="btn btn-primary" routerLink="/register"><app-icon name="user" [size]="14" /> {{ 'Registro' | t }}</a>
         </div>
       }
     </div>
@@ -222,7 +222,8 @@
          [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="navOpen.set(false)" class="mail-link">
         <app-icon name="mail" [size]="17" /> <span>{{ 'Mensajes' | t }}</span>
         @if (notifications.conversationBadge() && !auth.isPaused()) {
-          <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
+          <span class="mail-badge" aria-hidden="true">{{ notifications.conversationBadge() }}</span>
+          <span class="visually-hidden">{{ notifications.conversations() === 1 ? ('1 mensaje sin leer' | t) : ('{n} mensajes sin leer' | t: { n: notifications.conversations() }) }}</span>
         }
       </a>
     }
@@ -241,7 +242,7 @@
     <div class="search-bar">
       <input #searchBox type="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t" [attr.aria-label]="'Buscar en el foro' | t"
              (keyup.enter)="submitSearch(searchBox.value)" appFocusOnShow />
-      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">{{ 'Buscar' | t }}</button>
+      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
     </div>
   }
 </header>
@@ -292,8 +293,8 @@
     </div>
     <div class="pwa-status-actions">
       <a class="btn btn-primary btn-sm" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
-         (click)="auth.dismissPasswordAdvice()">{{ 'Cambiarla en Ajustes' | t }}</a>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="auth.dismissPasswordAdvice()">{{ 'Ahora no' | t }}</button>
+         (click)="auth.dismissPasswordAdvice()"><app-icon name="gear" [size]="14" /> {{ 'Cambiarla en Ajustes' | t }}</a>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="auth.dismissPasswordAdvice()"><app-icon name="close" [size]="14" /> {{ 'Ahora no' | t }}</button>
     </div>
   </aside>
 }
@@ -364,7 +365,7 @@
       @for (option of languages; track option.code) {
         <button type="button" class="lang-btn" [class.on]="i18n.lang() === option.code"
                 [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code"
-                (click)="languagePreference.choose(option.code)">{{ option.label }}</button>
+                (click)="languagePreference.choose(option.code)"><app-icon name="globe" [size]="13" /> {{ option.label }}</button>
       }
     </p>
   </div>
@@ -415,10 +416,13 @@
       <span class="dock-icon">
         <app-icon name="mail" [size]="20" />
         @if (notifications.conversationBadge() && !auth.isPaused()) {
-          <span class="dock-badge">{{ notifications.conversationBadge() }}</span>
+          <span class="dock-badge" aria-hidden="true">{{ notifications.conversationBadge() }}</span>
         }
       </span>
       <span>{{ 'Mensajes' | t }}</span>
+      @if (notifications.conversationBadge() && !auth.isPaused()) {
+        <span class="visually-hidden">{{ notifications.conversations() === 1 ? ('1 mensaje sin leer' | t) : ('{n} mensajes sin leer' | t: { n: notifications.conversations() }) }}</span>
+      }
     </a>
   } @else {
     <a routerLink="/ayuda" routerLinkActive="active" #dockHelp="routerLinkActive"

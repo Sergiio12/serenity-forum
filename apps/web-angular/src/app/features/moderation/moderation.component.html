@@ -24,7 +24,7 @@
   <section class="empty-state">
     <h2>{{ 'Sin secciones de consola disponibles' | t }}</h2>
     <p>{{ 'Puedes usar tus herramientas de moderación desde los hilos y perfiles, según tus permisos.' | t }}</p>
-    <a class="btn btn-ghost" routerLink="/">{{ 'Volver al foro' | t }}</a>
+    <a class="btn btn-ghost" routerLink="/"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver al foro' | t }}</a>
   </section>
 } @else {
 <div class="console-layout">
@@ -53,7 +53,7 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h2>{{ 'No pudimos cargar el resumen' | t }}</h2>
       <p>{{ 'Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [appBusy]="overviewLoading()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [appBusy]="overviewLoading()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (!overview()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -88,7 +88,7 @@
              [value]="inspectorQuery()" (input)="inspectorQuery.set($any($event.target).value)" />
       <button type="submit" class="btn btn-primary btn-sm"
               [disabled]="inspectorLoading() || !inspectorQuery().trim()">
-        {{ inspectorLoading() ? ('Buscando…' | t) : ('Inspeccionar' | t) }}
+        <app-icon name="search" [size]="14" /> {{ inspectorLoading() ? ('Buscando…' | t) : ('Inspeccionar' | t) }}
       </button>
     </form>
     @if (inspectorFailed()) {
@@ -111,7 +111,7 @@
       <h2><app-icon name="shield" [size]="16" /> {{ 'Mensajes en cuarentena' | t }}</h2>
       <p class="muted">{{ 'Primeras publicaciones de cuentas nuevas, retenidas hasta que el equipo las revise.' | t }}</p>
       @if (!failed()['quarantine']) {
-        <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()" [appBusy]="quarantineLoading()">{{ 'Refrescar' | t }}</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()" [appBusy]="quarantineLoading()"><app-icon name="restore" [size]="14" /> {{ 'Refrescar' | t }}</button>
       }
     </header>
     @if (failed()['quarantine']) {
@@ -191,7 +191,7 @@
     @for (option of filters; track option) {
       <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)"
               [attr.aria-pressed]="filter() === option">
-        {{ filterLabels[option] | t }}
+        <app-icon name="flag" [size]="12" /> {{ filterLabels[option] | t }}
       </button>
     }
     @if (selectableReports().length > 0) {
@@ -222,7 +222,7 @@
               (click)="bulkClose('DISMISS')">
         <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
       </button>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">{{ 'Quitar selección' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()"><app-icon name="close" [size]="14" /> {{ 'Quitar selección' | t }}</button>
     </div>
   }
 
@@ -376,10 +376,10 @@
     <div class="filter-row">
       <button type="button" class="chip" [class.active]="banFilter() === 'active'"
               [attr.aria-pressed]="banFilter() === 'active'"
-              (click)="setBanFilter('active')">{{ 'Activas' | t }}</button>
+              (click)="setBanFilter('active')"><app-icon name="lock" [size]="12" /> {{ 'Activas' | t }}</button>
       <button type="button" class="chip" [class.active]="banFilter() === 'history'"
               [attr.aria-pressed]="banFilter() === 'history'"
-              (click)="setBanFilter('history')">{{ 'Historial' | t }}</button>
+              (click)="setBanFilter('history')"><app-icon name="clock" [size]="12" /> {{ 'Historial' | t }}</button>
     </div>
     <span class="spacer"></span>
     <button class="btn btn-primary" type="button" (click)="openBanDialog()">
@@ -492,6 +492,7 @@
       <button type="button" class="chip" [class.active]="appealFilter() === option"
               [attr.aria-pressed]="appealFilter() === option"
               (click)="setAppealFilter(option)">
+        <app-icon [name]="option === 'PENDING' ? 'clock' : option === 'ACCEPTED' ? 'check' : option === 'REJECTED' ? 'close' : 'list'" [size]="12" />
         {{ option === 'PENDING' ? ('Pendientes' | t) : option === 'ACCEPTED' ? ('Aceptadas' | t)
           : option === 'REJECTED' ? ('Rechazadas' | t) : ('Todas' | t) }}
       </button>
@@ -746,7 +747,7 @@
   @if (canOpen(tab) && enabled !== false) {
     <button type="button" class="stat-card" [class.attention]="attention" [class.warning]="warning"
             (click)="action !== undefined ? openLogFor(action) : selectTab(tab)">
-      <span class="value">{{ value }}</span><span class="label">{{ label }}</span>
+      <span class="value">{{ value }}</span><span class="label">{{ label }} <app-icon name="chevron-right" [size]="12" /></span>
     </button>
   } @else {
     <div class="stat-card" [class.attention]="attention" [class.warning]="warning">

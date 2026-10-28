@@ -54,7 +54,7 @@
       @if (hasGaps()) {
         <p class="about-hint">
           {{ 'Una biografía, tu ciudad o una firma ayudan a que la comunidad te conozca. Nada de esto es obligatorio y puedes cambiarlo cuando quieras.' | t }}
-          <button type="button" class="btn btn-link btn-sm" (click)="edit.emit()">{{ 'Completar mi perfil' | t }}</button>
+          <button type="button" class="btn btn-link btn-sm" (click)="edit.emit()"><app-icon name="edit" [size]="14" /> {{ 'Completar mi perfil' | t }}</button>
         </p>
       }
     </div>

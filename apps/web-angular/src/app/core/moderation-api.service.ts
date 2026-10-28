@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pageParams } from './pagination-params';
 
 import {
   RelatedAccount,
@@ -189,8 +190,4 @@ export class ModerationApi {
   changeRole(username: string, role: MemberCard['role']): Observable<SelfUser> {
     return this.http.put<SelfUser>(`/api/moderation/users/${encodeURIComponent(username)}/role`, { role });
   }
-}
-
-function pageParams(page: number, size: number): HttpParams {
-  return new HttpParams().set('page', page).set('size', size);
 }

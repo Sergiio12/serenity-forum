@@ -6,7 +6,7 @@
   <div class="empty-state">
     <app-icon name="bell" [size]="26" aria-hidden="true" />
     <h1>{{ 'Esta notificación ya no está disponible' | t }}</h1>
-    <a class="btn btn-ghost" routerLink="/notificaciones">{{ 'Volver a las notificaciones' | t }}</a>
+    <a class="btn btn-ghost" routerLink="/notificaciones"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver a las notificaciones' | t }}</a>
   </div>
 } @else if (failed()) {
   <app-load-error [level]="1" [title]="'No pudimos cargar la notificación' | t" (retry)="load()" />
