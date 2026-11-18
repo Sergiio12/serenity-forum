@@ -19,7 +19,7 @@
        con `cmd.exe /c exit 3`, que está en cualquier Windows y devuelve el código
        que se le pida: si la comprobación de $LASTEXITCODE no funciona, esto falla.
 
-    3. La coherencia del conjunto. Que los 27 ficheros lleven la marca de orden de
+    3. La coherencia del conjunto. Que todos los ficheros lleven la marca de orden de
        bytes y `#Requires -Version 5.1`, que carguen la biblioteca y que las rutas
        del repositorio que usan existan de verdad. Sin esto, un script nuevo puede
        entrar sin seguir ninguna de las convenciones.
