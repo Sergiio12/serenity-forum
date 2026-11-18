@@ -200,6 +200,8 @@
   flex-shrink: 0;
 }
 
+.auth-buttons { display: flex; gap: 0.5rem; }
+
 /* Pantallas estrechas: solo avatar (sin nombre) y gaps compactos. */
 @media (max-width: 25em) {
   .header-actions { gap: 0.25rem; }
@@ -231,7 +233,23 @@
 @media (max-width: 21.25em) {
   .header-inner { padding-inline: 0.5rem; }
   .header-actions { gap: 0.15rem; }
-  .auth-buttons .btn { padding-inline: 0.32rem; }
+  .auth-buttons { gap: 0.2rem; }
+  .auth-buttons .btn { gap: 0.2rem; padding-inline: 0.32rem; }
+}
+
+/* Si la letra o los objetivos táctiles ya no caben en una fila, las acciones
+   públicas se envuelven sin perder su texto ni obligar a desplazar la página. */
+@media (max-width: 12.125em), (max-width: 25em) and (pointer: coarse) {
+  .site-header.is-guest {
+    .header-inner { height: auto; min-height: 60px; padding-block: 4px; align-items: flex-start; }
+    .header-actions { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .auth-buttons { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  }
+}
+
+@media (pointer: coarse) {
+  .site-header .icon-btn { width: 44px; height: 44px; }
+  .auth-buttons .btn { min-width: 44px; min-height: 44px; }
 }
 
 .icon-btn {
@@ -257,8 +275,6 @@
 
   &:active { transform: scale(0.94); }
 }
-
-.auth-buttons { display: flex; gap: 0.5rem; }
 
 .user-menu { position: relative; }
 
@@ -462,35 +478,6 @@
 .search-toggle { display: inline-grid; }
 @media (min-width: 62.5em) { .search-toggle { display: none; } }
 
-.search-bar {
-  padding: 0.5rem var(--page-inline, 1.25rem);
-  display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-raised);
-
-  input {
-    flex: 1;
-    padding: 0.4rem 0.65rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--field-border);
-    background: var(--panel);
-    color: var(--text);
-
-    &:focus {
-      outline: none;
-      border-color: var(--accent-bright);
-      box-shadow: 0 0 0 3px rgba(79, 174, 131, 0.16);
-    }
-  }
-}
-
-/* El color predeterminado del navegador queda demasiado tenue en el tema oscuro. */
-.header-search input::placeholder, .search-bar input::placeholder {
-  color: var(--text-soft);
-  opacity: 1;
-}
-
 /* Estado de red e instalación: una franja discreta, siempre visible pero sin
    tapar el contenido. En modo sin conexión el color ámbar explica que leer sí
    funciona y que las acciones de escritura esperan a la red. */
@@ -596,6 +583,10 @@
 .site-footer {
   border-top: 1px solid var(--line);
   background: var(--panel-raised);
+
+  /* Las frases largas del pie se reparten mejor; los navegadores antiguos
+     conservan su ajuste normal sin necesitar una alternativa de JavaScript. */
+  p:not(.footer-brand) { text-wrap: pretty; }
 }
 
 .footer-inner {
@@ -960,19 +951,21 @@
 /* Skip link: first tab stop, visible only while focused (WCAG 2.4.1). */
 .skip-link {
   position: fixed;
-  top: -48px;
+  top: 0;
   left: 12px;
+  transform: translateY(-100%);
   z-index: 400;
+  max-width: calc(100% - 24px);
   padding: 10px 16px;
   border-radius: 0 0 5px 5px;
   background: var(--accent);
   color: var(--bg);
   font-size: 0.8125rem;
   text-decoration: none;
-  transition: top 0.15s ease;
+  transition: transform 0.15s ease;
 
   &:focus {
-    top: 0;
+    transform: translateY(0);
   }
 }
 

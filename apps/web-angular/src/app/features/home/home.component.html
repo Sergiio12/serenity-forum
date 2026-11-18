@@ -105,7 +105,7 @@
                     <div class="latest-text">
                       <a [routerLink]="['/t', latest.threadKey || latest.threadId]"
                          [fragment]="latest.postKey ? 'post-' + latest.postKey : undefined"
-                         class="latest-title" [title]="latest.postKey ? ('Ir al último mensaje' | t) : latest.threadTitle">{{ latest.threadTitle }}</a>
+                         class="latest-title" [title]="latest.threadTitle">{{ latest.threadTitle }}</a>
                       <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
                          [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                     </div>

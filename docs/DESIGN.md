@@ -178,6 +178,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   flex lleva siempre `min-width: 0` (si no, no encoge por debajo de su `size`) y la fila
   admite `flex-wrap`. Las tiras que de verdad son más anchas que la pantalla (barra del
   equipo, pestañas, laterales de consola, tablas) se desplazan ellas, con `overflow-x: auto`.
+- **Enlace de salto**: fuera de pantalla sin foco mediante una traslación de su propia altura, no
+  una distancia fija; así no asoma sobre la interfaz al ampliar la letra. Sigue siendo la primera
+  parada de Tab y se muestra entero al enfocarlo. `make ui-guest-reflow` lo comprueba en ES/EN.
 - **Puntos de corte en `em`** (U-48): toda consulta de medios de anchura va en `em`
   (`45em` = 720 px con la letra por defecto, `53.75em` = 860 px, `61.25em` = 980 px). Los
   `em` de una consulta de medios se miden sobre la letra por defecto del navegador, no sobre
@@ -190,7 +193,17 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Foco nunca oculto** (2.4.11): `html { scroll-padding-top: cabecera + 0.5rem; scroll-padding-bottom:
   barra + 0.5rem }` reserva las franjas fijas en todo desplazamiento programado (Tab, foco de un
   campo, anclas, `scrollIntoView`), así que un control enfocado no queda bajo la cabecera ni bajo la
-  barra inferior (U-52). Nada más necesita `scroll-margin` propio.
+  barra inferior (U-52). Nada más necesita `scroll-margin` propio. Las dos alturas ya no son solo el
+  token de `:root`: `FeedbackPositionDirective` mide la cabecera y la barra reales y publica
+  `--nav-height` y `--dock-h` en la raíz. Con la letra al 200 % la cabecera de visita envuelve
+  «Entrar» y «Registro» en dos filas, y la barra inferior pasa a tres columnas y dos filas para no
+  partir los rótulos letra a letra; sin esa medición, el desplazamiento del foco y los menús seguían
+  reservando la altura antigua. Solo reserva la cabecera cuando es `sticky`/`fixed` y la barra cuando
+  está fija: si vuelven al flujo (ventanas muy bajas), no tapan nada y no se reservan (U-86).
+- **Objetivos táctiles en la cabecera**: con `pointer: coarse` los botones de icono y las acciones
+  públicas miden 44 × 44 px; si aun así no caben en una fila, el bloque de acciones envuelve sin
+  cambiar la escala de la página. `make ui-guest-reflow` lo comprueba a 320 × 240 con letra de 28 y
+  32 px, incluido abrir la búsqueda con el dedo y recorrerla con `Tab` (U-86).
 - **Campos con nombre y pista anunciada** (1.3.1, 4.1.2): todo campo lleva `<label for>`, o
   `aria-label` cuando no hay etiqueta visible (`<app-post-editor [label]>` para respuestas, muro y
   firma); el placeholder nunca es el nombre. La pista (`.field-hint`) y el error de un campo llevan
@@ -246,6 +259,54 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   Quien solo tiene permiso de avisos dispone de esa lista sin abrir sanciones; si también puede
   gestionar sanciones, los avisos viven allí para no duplicar secciones. Los errores se distinguen
   de los historiales vacíos y ofrecen reintento.
+- **Resumen y actividad coherentes**: el contador global y el resumen ordenan sus lecturas como
+  una sola secuencia; las cifras de las colas son las mismas en tarjetas, pestañas y barra. Perder
+  auditoría o cambiar de sesión oculta y cancela las lecturas anteriores; las señales mantienen su
+  permiso independiente. Una concesión nueva vuelve a consultar. La navegación abre la primera cola
+  pendiente autorizada y, si se fuerza un cambio de sección por permisos, la URL lo refleja. El
+  botón «Actualizar» recarga también la actividad; si falla conserva los datos anteriores, indica
+  que están desactualizados y ofrece reintento sin soltar el foco. Al recuperarse, el foco pasa al
+  título solo si seguía en el botón o en una fila retirada. `make ui-overview-regression` verifica
+  estas carreras, permisos, reintentos y destinos con respuestas simuladas y sin escrituras reales.
+- **Fichas identificadas y confidenciales**: el inspector nombra la ficha devuelta por la API y
+  conserva el nombre enviado en su carga o error aunque se edite el campo; distingue un 404 de un
+  fallo temporal. Las fichas de la cola permiten reintentar en el lugar sin perder el foco. Una
+  lectura pendiente se comparte por miembro entre inspector y cola, y distintas personas pueden
+  cargarse a la vez; cerrar una ficha no descarta una lectura útil. Las fichas y las cuentas
+  relacionadas se guardan solo en memoria, con sus propios estados de carga y error: se cancelan y
+  borran al cambiar de sesión, perder el permiso correspondiente o salir de la consola. El foco
+  pasa al resultado solo si sigue en el botón que desaparece; nunca se recupera si la persona se fue.
+  `make ui-dossiers-regression` prueba identidades, fallos, permisos simulados y reflujo sin
+  ejecutar escrituras reales.
+- **Colas fiables**: cada cola conserva su propia carga y solo la última lectura de su filtro o
+  página puede pintar resultados (`LatestRequests`, solo para GET). Al cambiar de estado se ocultan
+  las tarjetas anteriores y se anuncia la carga. El registro conserva los filtros y el foco mientras
+  carga; reintentar repite los filtros enviados, no el texto aún sin aplicar. Una denuncia no se
+  anuncia como resuelta ni desaparece hasta que el servidor confirma; durante el envío conserva su
+  nota y bloquea decisiones duplicadas. Las confirmaciones de lotes y borrados se invalidan si cambia
+  el filtro, la página o el permiso; los lotes también si cambia la selección. Un segundo diálogo no
+  sustituye al primero. Cuarentena, apelaciones, sanciones y aislamientos comparten bloqueos por
+  elemento: no se envían acciones incompatibles a la vez y el botón conserva el foco durante la
+  petición. Tras confirmar, se vuelve a comprobar el permiso, el elemento y la versión de su cola;
+  una recarga invalida el diálogo aunque vuelva a mostrar el mismo elemento. La consola conserva la
+  petición de una nueva sanción aunque se cierre su formulario, avisa de que cerrar no la cancela y
+  evita otro envío hasta recibir respuesta; si falla, ofrece el borrador al volver a abrirlo, sin
+  atribuírselo a otro miembro. Las notas y los formularios de sanción y aislamiento no se guardan en
+  el navegador ni se borran por un error. En señales, cola e historial distinguen errores de listas
+  vacías y ofrecen reintentos que conservan el foco; al abrir o cancelar una revisión el foco pasa
+  al control correspondiente solo si la persona no lo movió. Los borradores sin enviar o fallidos
+  sobreviven a la navegación en memoria, nunca en Storage; cambiar de sesión o perder el permiso de
+  señales los borra y cancela lecturas sensibles. Una revisión enviada sigue en curso aunque se salga
+  de la sección y mantiene la señal bloqueada en esa SPA hasta recibir respuesta: el POST ya enviado
+  no se puede deshacer. El resultado anterior no se atribuye a otra sesión o concesión de permiso, y
+  al terminar se actualiza también el distintivo de la consola. Una respuesta de un permiso o sesión
+  anteriores solo provoca una lectura nueva; si se está editando otra tarjeta, la actualización se
+  aplaza y la señal afectada permanece bloqueada hasta refrescar, sin quitar el foco ni el borrador.
+  El servidor bloquea la fila mientras comprueba que sigue abierta y registra la decisión, evitando revisiones simultáneas entre clientes.
+  `make ui-moderation-regression` y `make ui-safety-regression` ensayan las carreras y los fallos en
+  Chromium con respuestas simuladas, sin ejecutar escrituras reales.
+- **Texto solo para lectores**: `.visually-hidden` es una utilidad global recortada a un píxel, no
+  `display: none`; los contadores de mensajes se anuncian sin ocupar una fila visual en la navegación.
 - **Tablas de moderación en móvil**: sanciones, avisos, aislamientos y registro conservan tabla,
   cabeceras y roles explícitos, pero presentan cada fila como tarjeta bajo 45 em con etiquetas de
   columna traducidas (`_mobile-table-cards.scss`). Así siguen siendo tablas para el lector de
@@ -290,7 +351,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Después de publicar** (2.4.3, 4.1.3): cuando el envío vacía el campo y vuelve a desactivar el
   botón, el foco no puede quedarse en `<body>`: se anuncia el resultado por `FeedbackService`
   («Respuesta publicada.») y el foco va al bloque recién creado con `revealAndFocus(id)`
-  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. Un botón
+  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. El
+  asistente de foco no altera el orden de Tab de un botón o campo ya enfocable y respeta el modo calma
+  y la preferencia de movimiento reducido. Un botón
   no contiene bloques (`<dl>`, `<div>`): si su contenido visual es una tabla de cifras, lleva un
   `aria-label` legible y el contenido `aria-hidden` (U-64).
 - **Después de actuar sobre una fila** (2.4.3, 4.1.3): cuando una acción confirmada quita una fila
@@ -300,8 +363,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   (`rowNeighbours` + `revealAndFocus(id, { scroll: false })`), y a la pestaña o cabecera de la
   sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…). La
   pieza reutilizable es `RowFocus` (`shared/focus-on-show/row-focus.ts`): `remember()` antes de
-  tocar la lista, `settle()` cuando está pintada; la usan la consola de moderación, la
-  administración, el calendario y el muro del perfil (U-65, U-66).
+  tocar la lista, `settle()` cuando está pintada. `cancel()` también invalida devoluciones ya
+  programadas al cambiar de sección, y no se roba el foco si la persona se ha movido. La usan las
+  consolas, el calendario, las notificaciones y el muro del perfil (U-65, U-66).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

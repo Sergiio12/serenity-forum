@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { finalize } from 'rxjs';
 
-import { AppNotification, Page } from './models/api.models';
+import { AppNotification, ModerationOverview, Page } from './models/api.models';
+import { LatestRequests } from '../shared/latest-requests/latest-requests';
 import { AuthStore } from './auth-store';
 import { FeedbackService } from './feedback.service';
 import { I18nService } from './i18n/i18n.service';
@@ -51,8 +52,14 @@ export class NotificationStore {
   readonly badge = computed(() => (this.unread() > 99 ? '99+' : this.unread() > 0 ? String(this.unread()) : ''));
   readonly conversationBadge = computed(() =>
     (this.conversations() > 99 ? '99+' : this.conversations() > 0 ? String(this.conversations()) : ''));
-  readonly moderationBadge = computed(() =>
-    (this.moderationPending() > 99 ? '99+' : this.moderationPending() > 0 ? String(this.moderationPending()) : ''));
+  readonly moderationBadge = computed(() => {
+    // Read the counter even while the session changes so a later fresh value
+    // invalidates the computed label after the old scope has been hidden.
+    const count = this.moderationPending();
+    if (!this.auth.isAuthenticated() || this.auth.sessionEpoch() !== this.session
+        || !this.auth.can('moderation.audit')) { return ''; }
+    return count > 99 ? '99+' : count > 0 ? String(count) : '';
+  });
 
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthStore);
@@ -70,6 +77,30 @@ export class NotificationStore {
   private recentRequest = 0;
   private recentRequested = false;
   private readonly pendingReads = new Map<number, NotificationWriteOptions[]>();
+
+  private readonly moderationReads = new LatestRequests(inject(DestroyRef));
+  private moderationReadVersion = 0;
+  private observedAudit = this.auth.isAuthenticated() && this.auth.can('moderation.audit');
+  private observedModerationSession = this.session;
+
+  constructor() {
+    // A role refresh can revoke audit access without signing the member out.
+    // Drop sensitive counters immediately and stop any in-flight read. A new
+    // grant/session gets a fresh snapshot instead of reviving the old one.
+    effect(() => {
+      const session = this.auth.sessionEpoch();
+      const allowed = this.auth.isAuthenticated() && this.auth.can('moderation.audit');
+      untracked(() => {
+        const changed = session !== this.observedModerationSession;
+        const gained = allowed && (changed || !this.observedAudit);
+        this.observedModerationSession = session;
+        this.observedAudit = allowed;
+        if (changed) { this.syncSession(); }
+        if (!allowed) { this.clearModeration(); }
+        else if (gained) { this.refreshModeration(); }
+      });
+    });
+  }
 
   /**
    * Silent refresh for live pushes: updates counters and the bell list
@@ -102,22 +133,36 @@ export class NotificationStore {
     this.refreshModeration();
   }
 
+  /** Reserve the newest counter read, shared by the poll and the console summary. */
+  beginModerationRead(): number {
+    this.syncSession();
+    this.moderationReads.cancel('moderation');
+    return ++this.moderationReadVersion;
+  }
+
+  /** Publish a console snapshot only if no later poll or session change superseded it. */
+  applyModerationOverview(snapshot: ModerationOverview, request: number): void {
+    if (!this.currentModerationRead(request)) { return; }
+    this.moderationPending.set(snapshot.pending);
+    this.moderationQueues.set({
+      reports: snapshot.openReports, quarantined: snapshot.quarantined, appeals: snapshot.openAppeals,
+    });
+    this.moderationQueuesLoaded.set(true);
+  }
+
   /**
-   * The staff queue badge. Only who may read the audit asks (the endpoint is
-   * 403 for anybody else) and a failure leaves the badge as it was: it is a
-   * hint, the console itself is the source of truth.
+   * The badge is only readable with audit permission. A failure keeps the last
+   * good snapshot, while later requests always supersede earlier ones.
    */
   private refreshModeration(): void {
-    if (!this.auth.can('moderation.audit')) {
-      this.moderationPending.set(0);
-      this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
-      this.moderationQueuesLoaded.set(false);
+    if (!this.auth.isAuthenticated() || !this.auth.can('moderation.audit')) {
+      this.clearModeration();
       return;
     }
-    const session = this.session;
-    this.http.get<ModerationQueues & { count: number }>('/api/moderation/pending-count').subscribe({
+    const request = this.beginModerationRead();
+    this.moderationReads.run('moderation', this.http.get<ModerationQueues & { count: number }>('/api/moderation/pending-count'), {
       next: (result) => {
-        if (!this.isCurrentSession(session)) { return; }
+        if (!this.currentModerationRead(request)) { return; }
         this.moderationPending.set(result.count);
         this.moderationQueuesLoaded.set(typeof result.reports === 'number'
           && typeof result.appeals === 'number' && typeof result.quarantined === 'number');
@@ -127,6 +172,19 @@ export class NotificationStore {
       },
       error: () => undefined,
     });
+  }
+
+  private currentModerationRead(request: number): boolean {
+    return request === this.moderationReadVersion && this.isCurrentSession(this.session)
+      && this.auth.can('moderation.audit');
+  }
+
+  private clearModeration(): void {
+    this.moderationReadVersion++;
+    this.moderationReads.cancel('moderation');
+    this.moderationPending.set(0);
+    this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
+    this.moderationQueuesLoaded.set(false);
   }
 
   /**
@@ -350,9 +408,7 @@ export class NotificationStore {
   private clearState(): void {
     this.unread.set(0);
     this.conversations.set(0);
-    this.moderationPending.set(0);
-    this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
-    this.moderationQueuesLoaded.set(false);
+    this.clearModeration();
     this.recent.set([]);
     this.loading.set(false);
     this.failed.set(false);

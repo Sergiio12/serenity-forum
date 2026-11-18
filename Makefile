@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check ui-audit ui-action-icons ui-states ui-states-phone ui-outages ui-csp ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit ui-action-icons ui-states ui-states-phone ui-moderation-regression ui-report-batch-regression ui-queue-pagination-regression ui-feedback-regression ui-forced-colors-regression ui-reflow-regression ui-queue-session-regression ui-sanction-gate-regression ui-staff-notes-regression ui-profile-moderation-regression ui-profile-wall-regression ui-thread-report-regression ui-thread-interactions-regression ui-thread-moderation-regression ui-category-moderation-regression ui-shell-search-regression ui-ime-regression ui-ime-pointer-regression ui-ime-replay-regression ui-dossiers-regression ui-overview-regression ui-safety-regression ui-log-regression ui-stepup-regression ui-guest-reflow ui-outages ui-csp ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -223,6 +223,81 @@ ui-snapshots-check: ## Compara cada pantalla con su referencia píxel a píxel y
 
 ui-states: ## Mide el contraste real de cada control en reposo, hover y foco (texto, iconos, borde de campo e indicador de foco) en light y dark; TSV por stdout, resumen por stderr. Filtro opcional: `make ui-states ROUTE=/admin`
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node states.mjs $(ROUTE)
+
+ui-moderation-regression: ## Ensaya colas y confirmaciones de moderación en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node moderation-regression.mjs
+
+ui-report-batch-regression: ## Ensaya selección, lotes y foco de denuncias en Chromium sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node report-batch-regression.mjs
+
+ui-queue-pagination-regression: ## Ensaya páginas, recuperación, reintentos y foco de las colas sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node queue-pagination-regression.mjs
+
+ui-feedback-regression: ## Ensaya avisos, teclado, contraste y diálogos con la SPA de desarrollo
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node feedback-regression.mjs
+
+ui-forced-colors-regression: ## Comprueba foco y estados seleccionados en colores forzados simulados por Chromium
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node forced-colors-regression.mjs
+
+ui-reflow-regression: ## Comprueba portada y perfil cargados con texto ampliado y sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node reflow-regression.mjs
+
+ui-queue-session-regression: ## Ensaya cambios de sesión, permisos y POST pendientes en Chromium sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node queue-session-regression.mjs
+
+ui-sanction-gate-regression: ## Ensaya la puerta, el reloj y las apelaciones sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node sanction-gate-regression.mjs
+
+ui-staff-notes-regression: ## Ensaya notas privadas, permisos, borradores, confirmación y foco sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node staff-notes-regression.mjs
+
+ui-profile-moderation-regression: ## Ensaya moderación del perfil, sesiones, reintentos y foco sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node profile-moderation-regression.mjs
+
+ui-profile-wall-regression: ## Ensaya permisos, borradores, acciones y foco del muro sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node profile-wall-regression.mjs
+
+ui-thread-report-regression: ## Ensaya denuncias, sesiones, acciones públicas y foco del hilo sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node thread-report-regression.mjs
+
+ui-thread-interactions-regression: ## Ensaya citas, reacciones, borradores y sesiones del hilo sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node thread-interactions-regression.mjs
+
+ui-thread-moderation-regression: ## Ensaya moderación del hilo, permisos, lotes y foco sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node thread-moderation-regression.mjs
+
+ui-category-moderation-regression: ## Ensaya categorías, lectura pública y moderación por lotes sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node category-moderation-regression.mjs
+
+ui-shell-search-regression: ## Ensaya búsqueda, teclado, capas y reflujo sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} node shell-search-regression.mjs
+
+ui-ime-regression: ## Simula composición, envíos y foco en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node ime-regression.mjs
+
+ui-ime-pointer-regression: ## Ensaya rueda, tacto, resize y avisos apilados durante composición sin escrituras reales
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node ime-pointer-regression.mjs
+
+ui-ime-replay-regression: ## Ensaya validación nativa y cancelación de una confirmación IME tardía sin escrituras
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} node ime-replay-regression.mjs
+
+ui-dossiers-regression: ## Ensaya el inspector, las fichas y sus permisos en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node dossiers-regression.mjs
+
+ui-overview-regression: ## Ensaya resumen, actividad, permisos y navegación en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node overview-regression.mjs
+
+ui-safety-regression: ## Ensaya permisos, revisiones y reintentos de señales en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node safety-regression.mjs
+
+ui-log-regression: ## Ensaya registro y tarjetas móviles compartidas en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node log-regression.mjs
+
+ui-stepup-regression: ## Ensaya confirmación de identidad, cancelación y sesión en Chromium sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node stepup-regression.mjs
+
+ui-guest-reflow: ## Ensaya cabecera pública y cumpleaños con letra ampliada en español e inglés, sin escrituras reales; requiere API y SPA levantadas
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} node guest-reflow.mjs
 
 ui-outages: ## Abre cada ruta desde la portada con la API respondiendo 503 y comprueba que la página lo dice y ofrece «Reintentar» (nunca «no encontrado» ni silencio). Filtro opcional: ROUTE=/t/4
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node outages.mjs $(ROUTE)

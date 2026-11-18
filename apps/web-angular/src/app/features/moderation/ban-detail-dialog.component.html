@@ -7,28 +7,37 @@
       <div>
         <h3>{{ 'Sanción #{id}' | t: { id: detail.id } }} · {{ detail.username }}</h3>
         <p class="muted">
-          @if (detail.liftedAt) { {{ 'Levantada' | t }} }
-          @else if (detail.remainingSeconds === 0) { {{ 'Cumplida' | t }} }
-          @else { {{ 'En curso' | t }} }
+          <span aria-live="polite" aria-atomic="true">
+            @if (expired()) { {{ 'Expirada' | t }} }
+            @else if (detail.liftedAt) { {{ 'Levantada' | t }} }
+            @else { {{ 'En curso' | t }} }
+          </span>
           · {{ 'emitida el {when}' | t: { when: longDateTime(detail.createdAt) } }}
         </p>
       </div>
     </header>
 
-    @if (detail.liftedAt) {
+    @if (expired()) {
+      <p class="ban-state-line">
+        <app-icon name="clock" [size]="13" />
+        <span>{{ 'Expirada el {when}' | t: { when: longDateTime(detail.expiresAt) } }}.</span>
+      </p>
+    } @else if (detail.liftedAt) {
       <p class="ban-state-line">
         <app-icon name="unlock" [size]="13" />
-        {{ 'Levantada el {when}' | t: { when: longDateTime(detail.liftedAt) } }}
-        {{ detail.liftedByUsername ? ('por @{name}' | t: { name: detail.liftedByUsername }) : '' }}.
-        @if (detail.liftNote) { {{ 'Nota: «{note}»' | t: { note: detail.liftNote } }} }
+        <span>
+          {{ 'Levantada el {when}' | t: { when: longDateTime(detail.liftedAt) } }}
+          {{ detail.liftedByUsername ? ('por @{name}' | t: { name: detail.liftedByUsername }) : '' }}.
+          @if (detail.liftNote) { {{ 'Nota: «{note}»' | t: { note: detail.liftNote } }} }
+        </span>
       </p>
     }
-    @if (detail.remainingSeconds < 0) {
+    @if (!detail.liftedAt && detail.remainingSeconds < 0) {
       <p class="ban-state-line permanent">
-        <app-icon name="lock" [size]="13" /> {{ 'Sanción permanente: sin caducidad propia.' | t }}
+        <app-icon name="lock" [size]="13" /> <span>{{ 'Sanción permanente: sin caducidad propia.' | t }}</span>
       </p>
     }
-    @if (!detail.liftedAt && detail.remainingSeconds > 0) {
+    @if (!detail.liftedAt && liveSeconds() > 0) {
       <section class="ban-timer" [attr.aria-label]="'Tiempo restante de la sanción' | t">
         <div class="bt-head">
           <span class="bt-label"><app-icon name="clock" [size]="13" /> {{ 'Tiempo restante' | t }}</span>
@@ -55,8 +64,10 @@
 
     <div class="ban-actions">
       @if (!detail.liftedAt && detail.remainingSeconds !== 0) {
-        <button class="row-action" type="button" (click)="lift.emit(detail)">
+        <button class="btn btn-ghost" type="button" [appBusy]="false" [appUnavailable]="liveSeconds() === 0"
+                [attr.title]="liveSeconds() === 0 ? ('Sanción expirada' | t) : null" (click)="lift.emit(detail)">
           <app-icon name="unlock" [size]="13" /> {{ 'Levantar sanción' | t }}
+          @if (liveSeconds() === 0) { <span class="visually-hidden"> · {{ 'Sanción expirada' | t }}</span> }
         </button>
       }
       <button class="btn btn-ghost" type="button" (click)="closed.emit()"><app-icon name="close" [size]="14" /> {{ 'Cerrar' | t }}</button>

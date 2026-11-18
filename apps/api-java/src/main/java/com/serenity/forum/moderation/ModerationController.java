@@ -299,7 +299,7 @@ public class ModerationController {
     @ResponseStatus(HttpStatus.CREATED)
     public AppealDto createAppeal(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody AppealRequest request) {
-        return staff.appeals().create(principal.getUsername(), request.message());
+        return staff.appeals().create(principal.getUsername(), request.message(), request.banId());
     }
 
     /**

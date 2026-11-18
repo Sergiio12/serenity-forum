@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 
 import { AuthStore } from './auth-store';
 import { FeedbackService } from './feedback.service';
 import { NotificationStore } from './notification-store';
-import { AppNotification } from './models/api.models';
+import { AppNotification, ModerationOverview } from './models/api.models';
 
 const item = (id: number, read: boolean): AppNotification => ({
   id,
@@ -121,6 +122,124 @@ describe('NotificationStore', () => {
     expect(store.moderationPending()).toBe(3);
     expect(store.moderationQueues()).toEqual({ reports: 0, appeals: 0, quarantined: 0 });
     expect(store.moderationQueuesLoaded()).toBe(false);
+  });
+
+  it('does not let an older moderation counter overwrite a newer refresh', () => {
+    staff = true;
+    const older = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    const newer = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    let calls = 0;
+    const http = { get: jest.fn((url: string) => url === '/api/moderation/pending-count'
+      ? (++calls === 1 ? older : newer) : of({ count: 0 })) };
+    const store = buildStore(http);
+    store.refresh();
+    store.refresh();
+    newer.next({ count: 2, reports: 2, appeals: 0, quarantined: 0 });
+    older.next({ count: 9, reports: 9, appeals: 0, quarantined: 0 });
+    expect(store.moderationPending()).toBe(2);
+    expect(store.moderationQueues().reports).toBe(2);
+  });
+
+  it('ignores a moderation counter that arrives after audit permission was revoked', () => {
+    staff = true;
+    const pending = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    const http = { get: jest.fn((url: string) => url === '/api/moderation/pending-count' ? pending : of({ count: 0 })) };
+    const store = buildStore(http);
+    store.refresh();
+    staff = false;
+    pending.next({ count: 9, reports: 9, appeals: 0, quarantined: 0 });
+    expect(store.moderationPending()).toBe(0);
+    expect(store.moderationQueuesLoaded()).toBe(false);
+  });
+
+  it('orders polls and console snapshots as one stream and rejects a previous session', () => {
+    staff = true;
+    const olderPoll = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    const newerPoll = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    let calls = 0;
+    const http = { get: jest.fn((url: string) => url === '/api/moderation/pending-count'
+      ? (++calls === 1 ? olderPoll : newerPoll) : of({ count: 0 })) };
+    const store = buildStore(http);
+    const snapshot = { pending: 3, openReports: 3, quarantined: 0, openAppeals: 0 } as ModerationOverview;
+    store.refresh();
+    const first = store.beginModerationRead();
+    expect(olderPoll.observed).toBe(false);
+    store.applyModerationOverview(snapshot, first);
+    olderPoll.next({ count: 9, reports: 9, appeals: 0, quarantined: 0 });
+    expect(store.moderationPending()).toBe(3);
+
+    const staleOverview = store.beginModerationRead();
+    store.refresh();
+    store.applyModerationOverview({ ...snapshot, pending: 99 }, staleOverview);
+    newerPoll.next({ count: 2, reports: 2, appeals: 0, quarantined: 0 });
+    expect(store.moderationPending()).toBe(2);
+    expect(store.moderationQueues().reports).toBe(2);
+
+    const oldSession = store.beginModerationRead();
+    sessionEpoch++;
+    store.applyModerationOverview({ ...snapshot, pending: 99 }, oldSession);
+    expect(store.moderationPending()).toBe(2);
+    expect(store.moderationBadge()).toBe('');
+  });
+
+  it('reactively clears and cancels counters on revocation, then fetches fresh data on a new grant', () => {
+    const audit = signal(true);
+    const loggedIn = signal(true);
+    const session = signal(0);
+    const pending = new Subject<{ count: number; reports: number; appeals: number; quarantined: number }>();
+    let requests = 0;
+    const http = { get: jest.fn((url: string) => url === '/api/moderation/pending-count'
+      ? (++requests === 1 ? pending : of({ count: 2, reports: 2, appeals: 0, quarantined: 0 })) : of({ count: 0 })) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      { provide: HttpClient, useValue: http },
+      { provide: AuthStore, useValue: {
+        isAuthenticated: loggedIn, sessionEpoch: session, can: (key: string) => key === 'moderation.audit' && audit(),
+      } },
+      { provide: FeedbackService, useValue: feedback },
+    ] });
+    const store = TestBed.runInInjectionContext(() => new NotificationStore());
+    TestBed.tick();
+    store.moderationPending.set(7);
+    store.moderationQueues.set({ reports: 7, appeals: 0, quarantined: 0 });
+    store.moderationQueuesLoaded.set(true);
+    store.refresh();
+    expect(pending.observed).toBe(true);
+    audit.set(false);
+    expect(store.moderationBadge()).toBe('');
+    TestBed.tick();
+    expect(pending.observed).toBe(false);
+    expect(store.moderationPending()).toBe(0);
+    expect(store.moderationQueuesLoaded()).toBe(false);
+    pending.next({ count: 99, reports: 99, appeals: 0, quarantined: 0 });
+    audit.set(true);
+    TestBed.tick();
+    expect(requests).toBe(2);
+    expect(store.moderationPending()).toBe(2);
+    expect(store.moderationQueues().reports).toBe(2);
+  });
+
+  it('shows the new session counter after first hiding the previous session badge', () => {
+    const audit = signal(true);
+    const session = signal(0);
+    let requests = 0;
+    const http = { get: jest.fn((url: string) => url === '/api/moderation/pending-count'
+      ? of({ count: ++requests === 1 ? 7 : 3, reports: 3, appeals: 0, quarantined: 0 }) : of({ count: 0 })) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      { provide: HttpClient, useValue: http },
+      { provide: AuthStore, useValue: { isAuthenticated: () => true, sessionEpoch: session, can: () => audit() } },
+      { provide: FeedbackService, useValue: feedback },
+    ] });
+    const store = TestBed.runInInjectionContext(() => new NotificationStore());
+    TestBed.tick();
+    store.refresh();
+    expect(store.moderationBadge()).toBe('7');
+    session.set(1);
+    expect(store.moderationBadge()).toBe('');
+    TestBed.tick();
+    expect(store.moderationPending()).toBe(3);
+    expect(store.moderationBadge()).toBe('3');
   });
 
   it('caps the badge label at 99+', () => {

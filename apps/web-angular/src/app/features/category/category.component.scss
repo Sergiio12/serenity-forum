@@ -12,8 +12,8 @@
   /* Móvil: título, contadores y último mensaje comparten la columna ancha,
      cada uno en su fila; nada cae en la banda estrecha del avatar. */
   > app-avatar { grid-column: 1; grid-row: 1; align-self: start; }
-  .thread-main { grid-column: 2; grid-row: 1; }
-  .thread-stats { grid-column: 2; grid-row: 2; }
+  .thread-main { grid-column: 2; grid-row: 1; min-width: 0; }
+  .thread-stats { grid-column: 2; grid-row: 2; min-width: 0; }
   .thread-last { grid-column: 2; grid-row: 3; }
 
   @media (min-width: 47.5em) {
@@ -43,8 +43,8 @@
 }
 
 .mod-pick {
-  width: 15px;
-  height: 15px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--accent);
@@ -54,10 +54,14 @@
 .thread-title {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.4rem;
   min-width: 0;
 
   a {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--text-strong);
     font-weight: 650;
     text-decoration: none;
@@ -91,6 +95,7 @@
   margin-top: 0.2rem;
   flex-wrap: wrap;
 
+  a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .dot { opacity: 0.6; }
 }
 
@@ -124,7 +129,8 @@
   /* Móvil: una línea de texto («2 respuestas · 0 vistas») en vez de dos
      cajas; la misma regla que los tablones de la portada. */
   @media (max-width: 47.49375em) {
-    grid-auto-columns: max-content;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
     align-items: baseline;
 
@@ -192,10 +198,15 @@
 .sort-box {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 6px;
   font-size: 0.76rem;
 
   select {
+    min-width: 0;
+    max-width: 100%;
     padding: 3px 1.7rem 3px 8px;
     border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
@@ -235,6 +246,10 @@
 
     .spacer { display: none; }
 
-    .sort-box { margin-left: 0; }
+    .sort-box { flex: 1 1 14rem; margin-left: 0; }
   }
+}
+
+@media (max-width: 25em) {
+  .thread-row { padding-inline: 0.65rem; column-gap: 0.5rem; }
 }

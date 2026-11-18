@@ -9,12 +9,12 @@ import java.util.List;
  * are isolated from.
  */
 public record SanctionViewDto(boolean banned, String reason, String issuedByUsername, Instant createdAt,
-        Instant expiresAt, long remainingSeconds, AppealDto appeal, List<String> isolatedFrom) {
+        Instant expiresAt, long remainingSeconds, AppealDto appeal, List<String> isolatedFrom, Long banId) {
 
     /**
      * Convenience factory for members without an active sanction.
      */
     public static SanctionViewDto clean() {
-        return new SanctionViewDto(false, null, null, null, null, 0, null, List.of());
+        return new SanctionViewDto(false, null, null, null, null, 0, null, List.of(), null);
     }
 }

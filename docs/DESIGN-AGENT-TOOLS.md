@@ -10,6 +10,7 @@ Serenity design system authoritative.
 
 | Source | Installed | Notes |
 | --- | --- | --- |
+| [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | `modern-web-guidance` via `skills@1.7.4` | Web-platform search and browser fallbacks; use before HTML, CSS and client-side JavaScript. The skill and its guides are local; the CLI is fetched on demand. |
 | [anthropics/skills](https://github.com/anthropics/skills) | `frontend-design` | Local instructions and license. |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | `ui-ux-pro-max` via `ui-ux-pro-max-cli@2.15.0` | Python 3 search and its catalog run locally. Its suggestions may conflict with the existing brand. |
 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | `design-taste-frontend` | The real-browser inspector additionally requires Chrome, Edge, or Chromium; none was found on `PATH` during setup. |
@@ -28,6 +29,14 @@ up any integration through a secure local mechanism.
 ## Useful commands
 
 ```sh
+# Modern Web Guidance: search first, then retrieve each relevant guide by ID.
+# First use requires npm registry access; searches and guide retrieval run locally.
+# Disable telemetry so queries and retrieved IDs are not sent to Google.
+DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search \
+  'responsive data table' --skill-version 2026_11_10-47b4c80e
+DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest retrieve 'responsive-table'
+# If npm is unavailable but already cached: add --offline after npx.
+
 # Search locally; don't blindly replace the project's established visual style.
 python3 .agents/skills/ui-ux-pro-max/scripts/search.py \
   'community forum accessibility' --design-system --project-name Serenity
@@ -76,6 +85,7 @@ official CLI. The GitHub sources used for the initial copies were:
 
 | Source | GitHub revision |
 | --- | --- |
+| GoogleChrome/modern-web-guidance | `64a6d708f5a43f2cd3fde5d4d7db3905ba1bdf65` |
 | anthropics/skills | `dbd4588f9e1033efb41dad4bef2f7947c8993d44` |
 | Leonxlnx/taste-skill | `12af471f627f866411b4bd785b19646d3672784c` |
 | pbakaus/impeccable | `d34c87e1a00989ae8dbdd7f6b30b70f23319e860` |
@@ -86,8 +96,13 @@ official CLI. The GitHub sources used for the initial copies were:
 | Seokwoooo/lucian-uxui | `0067ad85bfcf62a572071fdbe82a4e02f0d2098f` |
 
 Review upstream changes, license notices, skill routing, engine-version
-compatibility, and external-service permissions before updating. The bundled
-third-party licenses are in `.agents/third-party-licenses/`; Anthropic's
-frontend-design license is alongside that skill. `data/` under UI/UX Pro Max
-and Impeccable is reference data intentionally included in version control,
-not the forum's ignored runtime data.
+compatibility, and external-service permissions before updating. For Modern
+Web Guidance, update the local skill and `skills-lock.json` together, check its
+current `--skill-version` command, and keep the CLI compatible with that copy.
+The official CLI collects search queries and guide IDs unless
+`DISABLE_TELEMETRY=1` is set; never put private project content in its queries.
+The bundled third-party licenses and attribution are in
+`.agents/third-party-licenses/`; Anthropic's frontend-design license is
+alongside that skill. `data/` under UI/UX Pro Max and Impeccable is reference
+data intentionally included in version control, not the forum's ignored
+runtime data.

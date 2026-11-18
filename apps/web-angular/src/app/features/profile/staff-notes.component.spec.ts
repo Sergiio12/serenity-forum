@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { StaffNotesComponent } from './staff-notes.component';
 import { MemberNote, SelfUser } from '../../core/models/api.models';
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
+import { NotificationStreamService } from '../../core/notification-stream.service';
 import { FeedbackService } from '../../core/feedback.service';
 
 const note = (id: number, text: string): MemberNote => ({
@@ -14,20 +16,24 @@ const note = (id: number, text: string): MemberNote => ({
 describe('StaffNotesComponent — notas privadas del equipo', () => {
   let fixture: ComponentFixture<StaffNotesComponent>;
   let http: HttpTestingController;
+  const setUser = (user: SelfUser): void => {
+    TestBed.inject(AuthStore).applyResponse({ token: 'notes-test-session', user: { ...user, id: 1 } });
+  };
 
   beforeEach(() => {
+    sessionStorage.removeItem('serenity.session');
     TestBed.configureTestingModule({
       imports: [StaffNotesComponent, HttpClientTestingModule],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: NotificationStreamService, useValue: { sync: () => undefined, close: () => undefined } }],
     });
     http = TestBed.inject(HttpTestingController);
-    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    setUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     fixture = TestBed.createComponent(StaffNotesComponent);
     fixture.componentRef.setInput('username', 'nube_tinta');
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => { http.verify(); sessionStorage.removeItem('serenity.session'); });
 
   it('carga las notas del miembro que recibe y vuelve a cargarlas si cambia', () => {
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([note(1, 'Acordamos pausa de una semana.')]);
@@ -61,7 +67,7 @@ describe('StaffNotesComponent — notas privadas del equipo', () => {
     fixture.componentRef.setInput('username', 'piano_y_lluvia');
     fixture.detectChanges();
     expect(fixture.componentInstance.draft()).toBe('');
-    old.flush([note(1, 'Nota del otro miembro')]);
+    expect(old.cancelled).toBe(true);
     expect(fixture.componentInstance.notes()).toEqual([]);
     http.expectOne('/api/moderation/users/piano_y_lluvia/notes').flush([note(2, 'Nota correcta')]);
     fixture.detectChanges();
@@ -82,7 +88,7 @@ describe('StaffNotesComponent — notas privadas del equipo', () => {
     expect(fixture.componentInstance.busy()).toBe(false);
   });
 
-  it('solo ofrece borrar al autor o a administración y comunica fallos de escritura', () => {
+  it('solo ofrece borrar al autor o a administración y comunica fallos de escritura', async () => {
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([
       note(1, 'Propia'), { ...note(2, 'Ajena'), authorUsername: 'otra_moderadora' },
     ]);
@@ -92,11 +98,17 @@ describe('StaffNotesComponent — notas privadas del equipo', () => {
     fixture.componentInstance.remove(2);
     http.expectNone('/api/moderation/notes/2');
     const error = jest.spyOn(TestBed.inject(FeedbackService), 'error');
-    fixture.componentInstance.remove(1);
+    const action = fixture.componentInstance.remove(1);
+    TestBed.inject(ConfirmService).settle(true);
+    await action;
     http.expectOne('/api/moderation/notes/1').flush('fallo', { status: 500, statusText: 'Server Error' });
     expect(error).toHaveBeenCalled();
     expect(fixture.componentInstance.notes()).toHaveLength(2);
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    fixture.detectChanges();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([
+      note(1, 'Propia'), { ...note(2, 'Ajena'), authorUsername: 'otra_moderadora' },
+    ]);
     fixture.detectChanges();
     expect(root.querySelectorAll('.note-remove')).toHaveLength(2);
   });
@@ -120,13 +132,18 @@ describe('StaffNotesComponent — notas privadas del equipo', () => {
     expect(component.busy()).toBe(false);
   });
 
-  it('al borrar con teclado deja el foco en la nota siguiente, incluso si el botón se desactiva', () => {
+  it('al borrar con teclado deja el foco en la nota siguiente sin desactivar el botón', async () => {
     jest.useFakeTimers();
     try {
       http.expectOne('/api/moderation/users/nube_tinta/notes').flush([note(1, 'Primera'), note(2, 'Segunda')]);
       fixture.detectChanges();
       const button = fixture.nativeElement.querySelector('#staff-note-1 button') as HTMLButtonElement;
       button.focus(); button.click(); fixture.detectChanges();
+      TestBed.inject(ConfirmService).settle(true);
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      expect(button.disabled).toBe(false);
       http.expectOne('/api/moderation/notes/1').flush(null);
       fixture.detectChanges();
       jest.advanceTimersByTime(70);
@@ -136,9 +153,11 @@ describe('StaffNotesComponent — notas privadas del equipo', () => {
     }
   });
 
-  it('quita la nota de la lista cuando el servidor la borra', () => {
+  it('quita la nota de la lista cuando el servidor la borra', async () => {
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([note(1, 'Primera'), note(2, 'Segunda')]);
-    fixture.componentInstance.remove(1);
+    const action = fixture.componentInstance.remove(1);
+    TestBed.inject(ConfirmService).settle(true);
+    await action;
     http.expectOne((r) => r.method === 'DELETE').flush(null);
     expect(fixture.componentInstance.notes().map((n) => n.id)).toEqual([2]);
   });

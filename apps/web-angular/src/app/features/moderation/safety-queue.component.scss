@@ -4,6 +4,9 @@
 
 /* La cola de señales hereda las tarjetas de la consola; aquí solo lo propio. */
 
+/* At enlarged text sizes the page indicator wraps before squeezing the title. */
+.safety-panel .section-head h2 { flex: 1 1 12rem; min-width: min(100%, 12rem); }
+
 .safety-counters {
   display: flex;
   flex-wrap: wrap;
@@ -177,4 +180,23 @@
   cursor: pointer;
   &:hover { color: var(--text-strong); background: var(--accent-soft); }
   &:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+}
+
+.review-pending {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.history-error {
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+
+  span { min-width: 0; }
+  button { max-width: 100%; white-space: normal; }
 }

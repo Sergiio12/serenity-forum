@@ -28,6 +28,13 @@ interface FeedbackOptions {
   duration?: number;
 }
 
+type FeedbackHold = 'focus' | 'pointer';
+interface FeedbackTimer {
+  remaining: number;
+  startedAt: number;
+  handle: ReturnType<typeof setTimeout> | null;
+}
+
 const DEFAULT_DURATION: Record<FeedbackKind, number> = {
   success: 3200,
   info: 4000,
@@ -54,10 +61,14 @@ export class FeedbackService {
   private readonly queue = signal<FeedbackMessage[]>([]);
   private nextId = 1;
   private readonly lastShown = new Map<string, number>();
-  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly timers = new Map<number, FeedbackTimer>();
+  private readonly holds = new Set<FeedbackHold>();
+  private readonly pausedState = signal(false);
 
   /** Cards currently on screen, oldest first. */
   readonly messages = computed(() => this.queue());
+  /** The progress bars pause together with the actual dismiss timers. */
+  readonly paused = this.pausedState.asReadonly();
 
   success(message: string, options: FeedbackOptions = {}): void {
     this.push('success', message, options);
@@ -81,12 +92,13 @@ export class FeedbackService {
   }
 
   dismiss(id: number): void {
-    const timer = this.timers.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+    this.forgetTimer(id);
     this.queue.update((cards) => cards.filter((card) => card.id !== id));
+    // An empty, zero-height tray may not receive mouseleave after it vanishes.
+    if (this.queue().length === 0) {
+      this.holds.clear();
+      this.pausedState.set(false);
+    }
   }
 
   /** Runs the action of a card and closes it. */
@@ -95,12 +107,34 @@ export class FeedbackService {
     action.run();
   }
 
+  /** Keep all notices still while someone reads or operates the tray. */
+  pause(reason: FeedbackHold): void {
+    if (this.holds.has(reason)) { return; }
+    this.holds.add(reason);
+    if (this.holds.size > 1) { return; }
+    const now = Date.now();
+    for (const timer of this.timers.values()) {
+      if (timer.handle === null) { continue; }
+      clearTimeout(timer.handle);
+      timer.handle = null;
+      timer.remaining = Math.max(0, timer.remaining - (now - timer.startedAt));
+    }
+    this.pausedState.set(true);
+  }
+
+  /** Resume only after both focus and pointer have left; preserve the time already spent. */
+  resume(reason: FeedbackHold): void {
+    if (!this.holds.delete(reason) || this.holds.size > 0) { return; }
+    this.pausedState.set(false);
+    this.trim();
+    for (const [id, timer] of this.timers) { this.startTimer(id, timer); }
+  }
+
   /** Drops every card of a context switch (e.g. session change). */
   clear(): void {
-    for (const timer of this.timers.values()) {
-      clearTimeout(timer);
-    }
-    this.timers.clear();
+    for (const id of this.timers.keys()) { this.forgetTimer(id); }
+    this.holds.clear();
+    this.pausedState.set(false);
     this.queue.set([]);
     this.lastShown.clear();
   }
@@ -114,26 +148,42 @@ export class FeedbackService {
     }
     this.lastShown.set(key, now);
 
+    const actions = options.actions ?? [];
     const card: FeedbackMessage = {
-      id: this.nextId++,
-      kind,
-      message,
-      actions: options.actions ?? [],
-      duration: options.duration ?? DEFAULT_DURATION[kind],
+      id: this.nextId++, kind, message, actions,
+      // A keyboard user needs enough time to find and activate the action.
+      duration: options.duration ?? (actions.length ? 0 : DEFAULT_DURATION[kind]),
     };
-    this.queue.update((cards) => {
-      const visible = [...cards, card];
-      while (visible.length > MAX_VISIBLE) {
-        const oldestDroppable = visible.findIndex((candidate) => candidate.kind !== 'critical');
-        if (oldestDroppable === -1) {
-          break;
-        }
-        visible.splice(oldestDroppable, 1);
-      }
-      return visible;
-    });
+    this.queue.update((cards) => [...cards, card]);
     if (card.duration > 0) {
-      this.timers.set(card.id, setTimeout(() => this.dismiss(card.id), card.duration));
+      const timer: FeedbackTimer = { remaining: card.duration, startedAt: now, handle: null };
+      this.timers.set(card.id, timer);
+      this.startTimer(card.id, timer);
     }
+    // Never remove the card under someone's focus or pointer during a burst.
+    if (this.holds.size === 0) { this.trim(); }
+  }
+
+  private startTimer(id: number, timer: FeedbackTimer): void {
+    if (this.holds.size > 0 || timer.handle !== null) { return; }
+    timer.startedAt = Date.now();
+    timer.handle = setTimeout(() => this.dismiss(id), timer.remaining);
+  }
+
+  private forgetTimer(id: number): void {
+    const timer = this.timers.get(id);
+    if (timer?.handle !== null && timer?.handle !== undefined) { clearTimeout(timer.handle); }
+    this.timers.delete(id);
+  }
+
+  private trim(): void {
+    const visible = [...this.queue()];
+    while (visible.length > MAX_VISIBLE) {
+      const oldestDroppable = visible.findIndex((candidate) => candidate.kind !== 'critical');
+      if (oldestDroppable === -1) { break; }
+      const [removed] = visible.splice(oldestDroppable, 1);
+      this.forgetTimer(removed.id);
+    }
+    if (visible.length !== this.queue().length) { this.queue.set(visible); }
   }
 }

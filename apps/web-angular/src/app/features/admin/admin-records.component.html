@@ -4,10 +4,10 @@
     {{ 'Qué se borró, quién lo borró y cuándo, y qué se ha modificado en una ventana de tiempo. Es una sección de lectura: desde aquí no se restaura ni se purga nada —la restauración de un hilo sigue en Moderación— y solo la ven los administradores.' | t }}
   </p>
 
-  <div class="records-toolbar">
+  <form class="records-toolbar" appStableImeSubmit [attr.aria-label]="'Auditoría de registros' | t" (ngSubmit)="filterRecords()">
     <label class="records-filter">
       <span>{{ 'Registro||ficha' | t }}</span>
-      <select [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
+      <select name="entity" [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
         @for (option of recordEntities(); track option.entity) {
           <option [value]="option.entity">{{ option.title }}</option>
         }
@@ -21,23 +21,22 @@
               (click)="selectRecordMode('changes')"><app-icon name="clock" [size]="14" /> {{ 'Cambios' | t }}</button>
     </div>
 
+    <label class="records-filter">
+      <span>{{ 'Desde' | t }}</span>
+      <input type="date" name="since" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
+    </label>
     @if (recordMode() === 'deleted') {
       <label class="records-filter">
         <span>{{ 'Quién borró' | t }}</span>
-        <input type="text" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
-               (keyup.enter)="filterRecords()" [attr.placeholder]="'nombre de miembro' | t" />
+        <input type="text" name="actor" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
+               [attr.placeholder]="'nombre de miembro' | t" />
       </label>
     }
-    <label class="records-filter">
-      <span>{{ 'Desde' | t }}</span>
-      <input type="date" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
-    </label>
-    <button type="button" class="btn btn-ghost records-refresh" (click)="loadRecords(0)"
-            [appBusy]="recordLoading()">
+    <button type="submit" class="btn btn-ghost records-refresh" [appBusy]="recordLoading()">
       <app-icon name="rss" [size]="13" />
       {{ 'Actualizar' | t }}
     </button>
-  </div>
+  </form>
 
   @if (failed()) {
     <div class="console-failed" role="alert">

@@ -49,6 +49,54 @@ describe('BanDetailDialogComponent', () => {
     expect(Array.from(root.querySelectorAll('button')).some((b) => b.textContent!.includes('Levantar'))).toBe(false);
   });
 
+  it('si vence mientras se consulta, actualiza la ficha y conserva el foco sin ofrecer un levantamiento válido', () => {
+    const expires = new Date(ban.expiresAt!).getTime();
+    const dialog = open(ban, expires - 2_000);
+    const lifted: Ban[] = [];
+    dialog.lift.subscribe((value) => lifted.push(value));
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    const button = Array.from(root.querySelectorAll('button')).find((b) => b.textContent!.includes('Levantar'))!;
+    button.focus();
+    expect(root.querySelector('.dialog-head')?.textContent).toContain('En curso');
+    expect(root.querySelector('.ban-timer')).not.toBeNull();
+
+    fixture.componentRef.setInput('now', expires);
+    fixture.detectChanges();
+    expect(root.querySelector('.dialog-head')?.textContent).toContain('Expirada');
+    expect(root.querySelector('.ban-state-line')?.textContent).toContain('Expirada el');
+    expect(root.querySelector('.ban-timer')).toBeNull();
+    expect(root.contains(button)).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('aria-busy')).toBe(false);
+    expect(button.textContent).toContain('Sanción expirada');
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(lifted).toEqual([]);
+    root.remove();
+  });
+
+  it('distingue una expiración automática de un levantamiento manual en el historial', () => {
+    open({ ...ban, remainingSeconds: 0, liftedAt: '2026-09-15T18:01:00Z',
+      liftedByUsername: null, liftNote: 'Sanción expirada' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.dialog-head')?.textContent).toContain('Expirada');
+    expect(root.querySelector('.ban-state-line')?.textContent).toContain('Expirada el');
+    expect(root.querySelector('.ban-state-line')?.textContent).not.toContain('Levantada');
+    expect(root.querySelector('.ban-state-line')?.textContent).not.toContain('Nota:');
+    expect(root.querySelector('.ban-timer')).toBeNull();
+    expect(Array.from(root.querySelectorAll('button')).some((b) => b.textContent!.includes('Levantar'))).toBe(false);
+  });
+
+  it('una permanente levantada no vuelve a describirse como sanción activa', () => {
+    const dialog = open({ ...ban, expiresAt: null, remainingSeconds: -1, liftedAt: '2026-09-15T08:00:00Z' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(dialog.liveSeconds()).toBe(0);
+    expect(root.querySelector('.dialog-head')?.textContent).toContain('Levantada');
+    expect(root.querySelector('.ban-state-line.permanent')).toBeNull();
+    expect(Array.from(root.querySelectorAll('button')).some((b) => b.textContent!.includes('Levantar'))).toBe(false);
+  });
+
   it('levantar y cerrar hablan con la consola; la sombra cierra, la tarjeta no', () => {
     const dialog = open(ban);
     const lifted: Ban[] = [];

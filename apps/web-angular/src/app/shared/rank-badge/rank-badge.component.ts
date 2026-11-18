@@ -65,6 +65,12 @@ import { AppIconComponent } from '../icon/icon.component';
       white-space: nowrap;
     }
 
+    /* With a narrow column or larger default text, show the complete label
+       rather than relying on a pointer-only tooltip to reveal the rank. */
+    @media (max-width: 21.25em) {
+      .rank-text { overflow: visible; white-space: normal; overflow-wrap: break-word; }
+    }
+
     /* Solid surfaces keep the label readable in both themes and stay quiet
        while people read. Team and administration remain distinct by name. */
     .rank--team {

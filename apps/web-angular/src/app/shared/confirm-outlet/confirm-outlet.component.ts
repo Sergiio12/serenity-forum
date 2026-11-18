@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../icon/icon.component';
 
 /**
  * Renders the pending confirmation dialog of {@link ConfirmService}:
- * a centered card with a tone icon, soft blurred backdrop and a spring pop-in.
+ * a centered card with a tone icon and a gentle entrance over the backdrop.
  */
 @Component({
   selector: 'app-confirm-outlet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FocusOnShowDirective, AppIconComponent],
+  imports: [FocusOnShowDirective, AppIconComponent, TPipe],
   template: `
     <!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- el teclado cierra con Escape (HostListener document:keydown.escape más abajo); el click del backdrop es sólo el gesto de puntero/táctil. -->
     @if (confirm.current(); as request) {
@@ -26,11 +27,11 @@ import { AppIconComponent } from '../icon/icon.component';
           <p>{{ request.message }}</p>
           <div class="confirm-actions">
             <button class="btn btn-ghost" type="button" (click)="confirm.settle(false)">
-              <app-icon name="close" [size]="14" /> {{ request.cancelLabel ?? 'Cancelar' }}
+              <app-icon name="close" [size]="14" /> {{ request.cancelLabel ?? ('Cancelar' | t) }}
             </button>
             <button class="btn" [class.btn-danger]="request.danger" [class.btn-primary]="!request.danger"
                     type="button" (click)="confirm.settle(true)">
-              <app-icon [name]="request.danger ? 'warn' : 'check'" [size]="14" /> {{ request.confirmLabel ?? 'Confirmar' }}
+              <app-icon [name]="request.danger ? 'warn' : 'check'" [size]="14" /> {{ request.confirmLabel ?? ('Confirmar' | t) }}
             </button>
           </div>
         </div>
@@ -44,6 +45,7 @@ import { AppIconComponent } from '../icon/icon.component';
       inset: 0;
       z-index: 300;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       background: rgb(12 16 20 / 0.45);
       padding: 1rem;
@@ -52,13 +54,16 @@ import { AppIconComponent } from '../icon/icon.component';
 
     .confirm-dialog {
       width: min(26rem, 100%);
+      min-width: 0;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 1.1rem 1.2rem;
       box-shadow: var(--shadow-pop);
       text-align: center;
-      animation: confirm-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+      animation: confirm-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .confirm-glyph {
@@ -97,8 +102,11 @@ import { AppIconComponent } from '../icon/icon.component';
 
     .confirm-actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
       gap: 0.6rem;
+
+      button { min-width: 0; max-width: 100%; white-space: normal; }
     }
 
     @keyframes confirm-fade {

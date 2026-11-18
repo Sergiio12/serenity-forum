@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AuthStore, pauseActive } from './auth-store';
 import { FeedbackService } from './feedback.service';
@@ -123,6 +123,63 @@ describe('AuthStore', () => {
     expect(sessionStorage.getItem('serenity.session')).toBeNull();
     expect(localStorage.getItem('serenity.remember')).toBeNull();
     expect(store.sessionEpoch()).toBe(2); // login + logout
+  });
+
+  it('preserves the session boundary only for a verified step-up of the current account', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123').subscribe();
+    const epoch = store.sessionEpoch();
+    const boundary = store.sessionBoundary();
+    const expected = { epoch, token: 'jwt-token', userId: fakeUser.id };
+    expect(store.renewStepUp({ token: 'renewed', user: fakeUser }, expected)).toBe(true);
+    expect(store.token()).toBe('renewed');
+    expect(store.sessionEpoch()).toBe(epoch + 1);
+    expect(store.sessionBoundary()).toBe(boundary);
+    expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').token).toBe('renewed');
+
+    // The old proof cannot be adopted twice or across a new login, even for the same account.
+    expect(store.renewStepUp({ token: 'late', user: fakeUser }, expected)).toBe(false);
+    store.logout();
+    expect(store.sessionBoundary()).toBe(boundary + 1);
+    store.login('nube_tinta', 'Password123').subscribe();
+    expect(store.sessionBoundary()).toBe(boundary + 2);
+    expect(store.renewStepUp({ token: 'late', user: fakeUser }, expected)).toBe(false);
+    expect(store.token()).toBe('jwt-token');
+
+    const beforeReplacement = store.sessionBoundary();
+    store.applyResponse({ token: 'password-changed', user: fakeUser });
+    expect(store.sessionBoundary()).toBe(beforeReplacement + 1);
+  });
+
+  it('no mezcla una respuesta de usuario antigua con la cuenta actual ni resucita datos tras salir', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123').subscribe();
+    const previous = { ...fakeUser, bio: 'perfil anterior' };
+    const current = { ...fakeUser, id: 2, username: 'otra', bio: 'perfil actual' };
+    store.applyResponse({ token: 'otra-sesion', user: current });
+    store.updateUser(previous);
+    expect(store.user()).toEqual(current);
+    expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').user).toEqual(current);
+    store.logout();
+    store.updateUser(previous);
+    expect(store.user()).toBeNull();
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('rejects step-up responses with the wrong account, token or epoch without altering the session', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123').subscribe();
+    const epoch = store.sessionEpoch();
+    const boundary = store.sessionBoundary();
+    const expected = { epoch, token: 'jwt-token', userId: fakeUser.id };
+    expect(store.renewStepUp({ token: 'bad', user: { ...fakeUser, id: 2 } }, expected)).toBe(false);
+    expect(store.renewStepUp({ token: 'bad', user: fakeUser }, { ...expected, userId: 2 })).toBe(false);
+    expect(store.renewStepUp({ token: 'bad', user: fakeUser }, { ...expected, token: 'old' })).toBe(false);
+    expect(store.renewStepUp({ token: 'bad', user: fakeUser }, { ...expected, epoch: epoch - 1 })).toBe(false);
+    expect(store.renewStepUp({ token: null, user: fakeUser }, expected)).toBe(false);
+    expect(store.token()).toBe('jwt-token');
+    expect(store.sessionEpoch()).toBe(epoch);
+    expect(store.sessionBoundary()).toBe(boundary);
   });
 
   it('notifies, redirects and bumps the epoch when the session expires', () => {
@@ -298,6 +355,63 @@ describe('AuthStore', () => {
     store.verifySession();
     expect(store.isAuthenticated()).toBe(false);
     expect(router.navigate).toHaveBeenCalled();
+  });
+
+  it('ignora una verificación de una sesión anterior después de entrar con otra cuenta', () => {
+    const old = new Subject<SelfUser>();
+    const other = { ...fakeUser, id: 2, username: 'otra', role: 'MEMBER' as const, permissions: [] };
+    const post = jest.fn().mockReturnValueOnce(of({ token: 'primero', user: fakeUser }))
+      .mockReturnValueOnce(of({ token: 'segundo', user: other }));
+    const { store } = buildStore({ post, get: jest.fn().mockReturnValue(old) });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    store.verifySession();
+    store.logout();
+    store.login('otra', 'Password123', false).subscribe();
+    old.next({ ...fakeUser, role: 'ADMIN', permissions: [] });
+    expect(store.token()).toBe('segundo');
+    expect(store.user()?.username).toBe('otra');
+    expect(store.isAdmin()).toBe(false);
+    expect(JSON.parse(sessionStorage.getItem('serenity.session')!).user.username).toBe('otra');
+  });
+
+  it('no cierra una sesión nueva por el 401 tardío de una verificación antigua', () => {
+    const old = new Subject<SelfUser>();
+    const other = { ...fakeUser, id: 2, username: 'otra' };
+    const post = jest.fn().mockReturnValueOnce(of({ token: 'primero', user: fakeUser }))
+      .mockReturnValueOnce(of({ token: 'segundo', user: other }));
+    const { store } = buildStore({ post, get: jest.fn().mockReturnValue(old) });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    store.verifySession();
+    store.logout();
+    store.login('otra', 'Password123', false).subscribe();
+    old.error({ status: 401 });
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.user()?.username).toBe('otra');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('conserva la verificación más reciente si las respuestas llegan desordenadas', () => {
+    const old = new Subject<SelfUser>();
+    const latest = new Subject<SelfUser>();
+    const get = jest.fn().mockReturnValueOnce(old).mockReturnValueOnce(latest);
+    const { store } = buildStore({ get });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    store.verifySession();
+    store.verifySession();
+    latest.next({ ...fakeUser, permissions: [] });
+    old.next({ ...fakeUser, role: 'ADMIN', permissions: ['moderation.audit'] });
+    expect(store.isAdmin()).toBe(false);
+    expect(store.can('moderation.audit')).toBe(false);
+  });
+
+  it('no sustituye una actualización local reciente por una verificación anterior', () => {
+    const old = new Subject<SelfUser>();
+    const { store } = buildStore({ get: jest.fn().mockReturnValue(old) });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    store.verifySession();
+    store.updateUser({ ...fakeUser, bio: 'Perfil actualizado' });
+    old.next({ ...fakeUser, bio: 'Perfil anterior' });
+    expect(store.user()?.bio).toBe('Perfil actualizado');
   });
 
   it('la pausa de bienestar se lee de la cuenta y se puede actualizar sin volver a pedir el perfil', () => {

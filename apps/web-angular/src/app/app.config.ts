@@ -1,5 +1,5 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
-import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { HttpInterceptorFn, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling, withPreloading, withViewTransitions,
 } from '@angular/router';
@@ -13,6 +13,11 @@ import { I18nService } from './core/i18n/i18n.service';
 import { PageTitleStrategy } from './core/i18n/page-title.strategy';
 import { IdlePreloadStrategy } from './core/idle-preload.strategy';
 import { skipMessageViewTransition } from './core/route-transition';
+
+/** Error handling stays inside step-up so a retry is checked against its renewed session. */
+export const FORUM_HTTP_INTERCEPTORS: HttpInterceptorFn[] = [
+  authInterceptor, languageInterceptor, stepUpInterceptor, apiErrorInterceptor,
+];
 
 /** Root application configuration: routing + HTTP with the auth interceptor. */
 export const appConfig: ApplicationConfig = {
@@ -46,6 +51,6 @@ export const appConfig: ApplicationConfig = {
     // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
     // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una
     // decisión aparte, con su ronda de pruebas, no un efecto lateral de la subida.
-    provideHttpClient(withXhr(), withInterceptors([authInterceptor, languageInterceptor, apiErrorInterceptor, stepUpInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors(FORUM_HTTP_INTERCEPTORS)),
   ],
 };

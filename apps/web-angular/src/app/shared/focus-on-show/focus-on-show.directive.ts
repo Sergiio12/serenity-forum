@@ -42,9 +42,15 @@ export class FocusOnShowDirective implements AfterViewInit {
   private readonly opener: Element | null = typeof document === 'undefined' ? null : document.activeElement;
   private readonly openerGroup = this.opener?.closest('[data-responsive-actions]') ?? null;
   private readonly openerAction = this.opener?.getAttribute('data-action') ?? null;
+  private initialFocusTimer: ReturnType<typeof setTimeout> | null = null;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.release());
+    inject(DestroyRef).onDestroy(() => {
+      if (this.initialFocusTimer !== null) { clearTimeout(this.initialFocusTimer); }
+      if (this.focusTimer !== null) { clearTimeout(this.focusTimer); }
+      this.release();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -52,8 +58,20 @@ export class FocusOnShowDirective implements AfterViewInit {
       lockScroll();
     }
     // The dialog enters with a short animation; the timeout lets it mount.
-    setTimeout(() => {
+    this.initialFocusTimer = setTimeout(() => {
+      this.initialFocusTimer = null;
       const element: HTMLElement = this.host.nativeElement;
+      if (!element.isConnected) { return; }
+      const active = document.activeElement;
+      // Do not undo a deliberate choice made inside the layer before this timer ran.
+      if (active && element.contains(active)) { return; }
+      if (!this.isModal()) {
+        // A newly opened modal or a deliberate focus change wins over a queued popover.
+        const blocked = Array.from(document.querySelectorAll('[aria-modal="true"]'))
+          .some((modal) => !modal.contains(element));
+        const moved = active !== null && active !== document.body && active !== this.opener;
+        if (blocked || moved) { return; }
+      }
       if (this.focusSelf()) {
         element.focus();
         return;
@@ -61,6 +79,27 @@ export class FocusOnShowDirective implements AfterViewInit {
       const field = element.querySelector<HTMLElement>(FIRST_FIELD)
         ?? element.querySelector<HTMLElement>(FIRST_BUTTON);
       (field ?? element).focus();
+    });
+  }
+
+  /** Reveal the whole focused control inside a short scrollable dialog, not the page behind it. */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent): void {
+    const target = event.target;
+    const host = this.host.nativeElement;
+    if (!this.isModal() || !(target instanceof HTMLElement) || target === host) { return; }
+    if (this.focusTimer !== null) { clearTimeout(this.focusTimer); }
+    // Wait for the browser's own caret scrolling, then correct only the card.
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      if (document.activeElement !== target || !host.contains(target) || host.scrollHeight <= host.clientHeight) { return; }
+      const bounds = host.getBoundingClientRect();
+      const top = bounds.top + host.clientTop;
+      const bottom = top + host.clientHeight;
+      const control = target.getBoundingClientRect();
+      const shift = control.height > host.clientHeight || control.top < top ? control.top - top
+        : control.bottom > bottom ? control.bottom - bottom : 0;
+      if (shift !== 0) { host.scrollTop += shift; }
     });
   }
 

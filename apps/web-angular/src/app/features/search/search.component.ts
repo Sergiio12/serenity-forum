@@ -24,6 +24,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { excerptAround, highlightTerms } from '../../shared/rich-text';
 import { tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /** Time windows offered by the filter row, in the order they are shown. */
 const WINDOWS: ReadonlyArray<{ value: SearchWindow | ''; label: string }> = [
@@ -54,7 +55,7 @@ type SearchRequest =
   selector: 'app-search',
   standalone: true,
   imports: [TPipe, RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent,
-    TagChipComponent, BreadcrumbsComponent, LoadErrorComponent],
+    TagChipComponent, BreadcrumbsComponent, LoadErrorComponent, StableImeSubmitDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',

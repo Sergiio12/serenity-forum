@@ -41,10 +41,15 @@ describe('Tablas de las consolas del equipo', () => {
     'features/admin/admin-records.component.scss',
     'features/admin/managed-tags.component.scss',
     'features/admin/safety-terms.component.scss',
-    'features/moderation/moderation.component.scss',
+    'features/moderation/moderation-console.scss',
     'features/moderation/moderation-log.component.scss',
   ])('%s trae el parcial de la consola (estilos encapsulados)', (relative) => {
     expect(readFileSync(join(__dirname, relative), 'utf8')).toMatch(/@use '[./]*styles\/console'/);
+  });
+
+  it('el componente de moderación incluye la base antes de sus ajustes específicos', () => {
+    const component = readFileSync(join(__dirname, 'features/moderation/moderation.component.ts'), 'utf8');
+    expect(component).toMatch(/styleUrls:\s*\[\s*'\.\/moderation-console\.scss'\s*,\s*'\.\/moderation\.component\.scss'\s*\]/);
   });
 
   it('el parcial compartido define la clase que las tablas usan', () => {

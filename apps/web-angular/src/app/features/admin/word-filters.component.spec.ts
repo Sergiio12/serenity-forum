@@ -99,6 +99,23 @@ describe('WordFiltersComponent — filtros de palabras', () => {
     expect(component.saving()).toBe(false);
   });
 
+  it('la regla se envía desde el formulario, no al soltar el Enter del IME', () => {
+    const component = setup();
+    component.pattern.set('ejemplo'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('input[name="pattern"]') as HTMLInputElement;
+    const form = field.closest('form')!;
+    const action = form.querySelector('select[name="action"]')!;
+    const submitButton = form.querySelector('button[type="submit"]')!;
+    expect(action.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(field.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(createCalls).toEqual([]);
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(createCalls).toEqual([{ pattern: 'ejemplo', action: 'QUARANTINE' }]);
+  });
+
   it('no dispara altas sin patrón o con una en vuelo', () => {
     const component = setup();
 

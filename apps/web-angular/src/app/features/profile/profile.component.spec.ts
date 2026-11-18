@@ -6,6 +6,7 @@ import { ActivatedRoute, ParamMap, Router, convertToParamMap, provideRouter } fr
 import { BehaviorSubject } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
+import { NotificationStreamService } from '../../core/notification-stream.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -90,6 +91,7 @@ describe('ProfileComponent', () => {
   const expanded = signal(false);
 
   beforeEach(async () => {
+    sessionStorage.removeItem('serenity.session');
     expanded.set(false);
     confirmPrompts = [];
     queryParams = new BehaviorSubject(convertToParamMap({}));
@@ -98,6 +100,7 @@ describe('ProfileComponent', () => {
       imports: [ProfileComponent, HttpClientTestingModule],
       providers: [
         provideRouter([]),
+        { provide: NotificationStreamService, useValue: { sync: () => undefined, close: () => undefined } },
         { provide: ActionLayoutService, useValue: { expanded, onBeforeChange: () => () => undefined } },
         { provide: ActivatedRoute, useValue: {
           paramMap: memberParams.asObservable(),
@@ -120,7 +123,12 @@ describe('ProfileComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => { http.verify(); sessionStorage.removeItem('serenity.session'); });
+
+  // A test identity must be a real signed-in session, not an unauthenticated user update.
+  const setUser = (user: SelfUser): void => {
+    TestBed.inject(AuthStore).applyResponse({ token: 'profile-test-session', user: { ...user, id: 1 } });
+  };
 
   const pageOf = (cards: MemberCard[], totalElements = cards.length) =>
     ({ items: cards, page: 0, size: cards.length || 9, totalElements, totalPages: totalElements ? 1 : 0 });
@@ -205,9 +213,13 @@ describe('ProfileComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('29 de febrero · 32 años');
 
     // Sin edad (oculta por el miembro) queda solo el día; sin día-mes, nada.
-    component.profile.set({ ...profile(), birthday: '--10-17', age: null });
+    component.retry();
+    http.expectOne('/api/members/nube_tinta').flush(profile({ birthday: '--10-17', age: null }));
+    followersRequest().flush(pageOf([]));
     expect(component.birthdayLabel()).toBe('17 de octubre');
-    component.profile.set({ ...profile(), birthday: null, age: null });
+    component.retry();
+    http.expectOne('/api/members/nube_tinta').flush(profile({ birthday: null, age: null }));
+    followersRequest().flush(pageOf([]));
     expect(component.hasBirthday()).toBe(false);
     expect(component.birthdayLabel()).toBe('');
   });
@@ -278,6 +290,7 @@ describe('ProfileComponent', () => {
 
   it('al eliminar un mensaje del muro se anuncia y el foco va al siguiente o al propio muro (U-66)', async () => {
     jest.useFakeTimers();
+    setUser({ username: 'apuntes_y_cafe', role: 'MEMBER' } as SelfUser);
     create();
     wall().load(false);
     http.expectOne('/api/members/nube_tinta/wall?page=1&size=10').flush({
@@ -493,7 +506,7 @@ describe('ProfileComponent', () => {
 
   it('el dueño del muro puede eliminar lo que otros le escriben pero no editarlo; «Me gusta» va a la derecha junto a «Comentar» (S-95, U-82)', async () => {
     // nube_tinta looks at their own wall; the post was written by apuntes_y_cafe.
-    TestBed.inject(AuthStore).updateUser({ username: 'nube_tinta', role: 'MEMBER' } as SelfUser);
+    setUser({ username: 'nube_tinta', role: 'MEMBER' } as SelfUser);
     create();
     const root = fixture.nativeElement as HTMLElement;
     const post = wallPost(1, '¡Qué bonito escribes!');
@@ -514,13 +527,13 @@ describe('ProfileComponent', () => {
     http.expectOne('/api/profile-posts/1').flush(null, { status: 204, statusText: 'No Content' });
 
     // Somebody else's wall: only your own words can be removed.
-    TestBed.inject(AuthStore).updateUser({ username: 'paso_a_paso', role: 'MEMBER' } as SelfUser);
+    setUser({ username: 'paso_a_paso', role: 'MEMBER' } as SelfUser);
     expect(wall().canDelete(post)).toBe(false);
     expect(wall().canDelete({ ...wallPost(2, 'mío'), author: card('paso_a_paso') })).toBe(true);
   });
 
   it('el menú de moderación devuelve el foco a su botón al cerrarse y el diálogo de aviso lo hereda como origen', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    setUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     fixture.detectChanges();
@@ -558,7 +571,7 @@ describe('ProfileComponent', () => {
   });
 
   it('muestra solo las herramientas que corresponden a un delegado, sin consultas prohibidas', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.bans'] } as SelfUser);
+    setUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.bans'] } as SelfUser);
     const component = create();
     expect(component.canManage()).toBe(true);
     (fixture.nativeElement.querySelector('.mod-strip-btn') as HTMLButtonElement).click();
@@ -577,7 +590,7 @@ describe('ProfileComponent', () => {
 
   it('en ancho enseña solo herramientas autorizadas y no carga historiales sin pedirlos', () => {
     expanded.set(true);
-    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.warnings'] } as SelfUser);
+    setUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.warnings'] } as SelfUser);
     create();
     // Las notas ya tenían su propio panel autorizado y se cargan por separado.
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
@@ -596,7 +609,7 @@ describe('ProfileComponent', () => {
   });
 
   it('evita ofrecer sanciones sobre miembros del equipo a quien no es administrador', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.bans'] } as SelfUser);
+    setUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.bans'] } as SelfUser);
     const component = create(profile({ member: card('nube_tinta', { role: 'STAFF', staff: true }) }));
     expect(component.canSanctionTarget()).toBe(false);
     expect(component.canManage()).toBe(false);
@@ -604,7 +617,7 @@ describe('ProfileComponent', () => {
   });
 
   it('el historial se pide al abrir el panel, informa del fallo y se puede reintentar', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.audit'] } as SelfUser);
+    setUser({ username: 'delegado', role: 'MEMBER', permissions: ['moderation.audit'] } as SelfUser);
     const component = create();
     component.toggleModMenu(); fixture.detectChanges();
     http.expectNone('/api/moderation/users/nube_tinta/history');
@@ -623,7 +636,7 @@ describe('ProfileComponent', () => {
   });
 
   it('cuentas relacionadas muestra errores y describe correctamente los accesos compartidos', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     component.toggleStaffPanel();
@@ -645,7 +658,7 @@ describe('ProfileComponent', () => {
   });
 
   it('al cambiar de perfil oculta el anterior e ignora respuestas tardías de cuentas relacionadas', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     component.loadRelated();
@@ -654,7 +667,7 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     expect(component.profile()).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cargando perfil');
-    old.flush([{ member: card('cuenta_anterior'), sharesLastAddress: true, sharedAccesses: 1 }]);
+    expect(old.cancelled).toBe(true);
     expect(component.related()).toBeNull();
     http.expectOne('/api/members/piano_y_lluvia').flush(profile({ member: card('piano_y_lluvia') }));
     http.expectOne((r) => r.url === '/api/members/piano_y_lluvia/followers').flush(pageOf([]));
@@ -673,8 +686,8 @@ describe('ProfileComponent', () => {
     const oldFollowers = followersRequest();
     memberParams.next(convertToParamMap({ username: 'piano_y_lluvia' }));
     fixture.detectChanges();
-    old.flush(profile());
-    oldFollowers.flush(pageOf([card('seguidor_anterior')]));
+    expect(old.cancelled).toBe(true);
+    expect(oldFollowers.cancelled).toBe(true);
     expect(fixture.componentInstance.profile()).toBeNull();
     expect(fixture.componentInstance.followersPreview()).toEqual([]);
     http.expectOne('/api/members/piano_y_lluvia').flush(profile({ member: card('piano_y_lluvia') }));
@@ -694,7 +707,7 @@ describe('ProfileComponent', () => {
     ['suspender', (component: ProfileComponent) => component.ban()],
     ['cambiar rol', (component: ProfileComponent) => component.changeRole()],
   ])('cancela «%s» si el perfil cambia mientras se confirma', async (_label, action) => {
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     let finish!: (value: boolean) => void;
@@ -722,7 +735,7 @@ describe('ProfileComponent', () => {
   });
 
   it('al salir de un perfil invalida una confirmación que todavía no ha respondido', async () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     let finish!: (value: boolean) => void;
@@ -736,7 +749,7 @@ describe('ProfileComponent', () => {
   });
 
   it('una acción que termina tarde no recarga ni altera el perfil nuevo', async () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
+    setUser({ username: 'admin', role: 'ADMIN' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     await component.mute();
@@ -756,7 +769,7 @@ describe('ProfileComponent', () => {
   });
 
   it('los desplegables de avisos y aislamientos no inventan ceros y permiten reintentar', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'delegado', role: 'MEMBER',
+    setUser({ username: 'delegado', role: 'MEMBER',
       permissions: ['moderation.warnings', 'moderation.isolation'] } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
@@ -780,7 +793,7 @@ describe('ProfileComponent', () => {
   });
 
   it('no repite levantar sanciones en el panel de historial y el menú', () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    setUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     const component = create(profile({ member: card('nube_tinta', { banned: true, mutedUntil: '2035-01-01T00:00:00Z' }) }));
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     component.toggleStaffPanel();
@@ -795,7 +808,7 @@ describe('ProfileComponent', () => {
 
   it('suspender desde el perfil pide duración y confirma repitiéndola; nunca permanente por defecto', async () => {
     // El staff mira el perfil de otra persona.
-    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    setUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     fixture.detectChanges();
@@ -823,7 +836,7 @@ describe('ProfileComponent', () => {
   });
 
   it('silenciar y levantar el silencio desde el perfil se anuncian (U-67)', async () => {
-    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    setUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
     const component = create();
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     fixture.detectChanges();
@@ -848,6 +861,7 @@ describe('ProfileComponent', () => {
   });
 
   it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {
+    setUser({ username: 'apuntes_y_cafe', role: 'MEMBER' } as SelfUser);
     create();
     const errors: string[] = [];
     jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
@@ -866,8 +880,9 @@ describe('ProfileComponent', () => {
     create();
     expect(wall().posts().length).toBe(1);
 
-    const current = fixture.componentInstance.profile()!;
-    fixture.componentInstance.profile.set({ ...current, member: { ...current.member, username: 'apuntes_y_cafe' } });
+    memberParams.next(convertToParamMap({ username: 'apuntes_y_cafe' }));
+    http.expectOne('/api/members/apuntes_y_cafe').flush(profile({ member: card('apuntes_y_cafe') }));
+    http.expectOne((r) => r.url === '/api/members/apuntes_y_cafe/followers').flush(pageOf([]));
     fixture.detectChanges();
 
     expect(wall().posts()).toEqual([]);

@@ -15,21 +15,40 @@ import { revealAndFocus, rowNeighbours } from './reveal-focus';
  */
 export class RowFocus {
   private pending: string[] | null = null;
+  private origin: Element | null = null;
+  private generation = 0;
 
   constructor(
-    private readonly fallbackSelector: string,
+    private readonly fallbackSelector: string | (() => string),
     private readonly doc: Document = document,
+    private readonly scroll = false,
   ) {}
 
   /** Antes de quitar o repintar la fila `removed`: guarda sus vecinas en orden de preferencia. */
   remember(ids: readonly string[], removed: string): void {
+    this.generation++;
     this.pending = rowNeighbours(ids, removed);
+    this.origin = this.doc.activeElement;
+  }
+
+  /** No preparar un salto si, durante la petición, la persona ya se fue de la fila. */
+  rememberIfWithin(ids: readonly string[], removed: string): boolean {
+    const active = this.doc.activeElement;
+    const row = this.doc.getElementById(removed);
+    if (active && active !== this.doc.body && !row?.contains(active)) { return false; }
+    this.remember(ids, removed);
+    return true;
   }
 
   /** Sin fila concreta (cierre en lote, lista vaciada): solo el respaldo. */
   rememberFallback(): void {
+    this.generation++;
     this.pending = [];
+    this.origin = this.doc.activeElement;
   }
+
+  /** Cancela también cualquier devolución ya programada para el siguiente repintado. */
+  cancel(): void { this.generation++; this.pending = null; this.origin = null; }
 
   /** Cuando la lista está pintada: enfoca la primera vecina presente o el respaldo. Sin efecto si nada se recordó. */
   settle(): void {
@@ -38,18 +57,31 @@ export class RowFocus {
       return;
     }
     this.pending = null;
+    const generation = this.generation;
+    const origin = this.origin;
+    this.origin = null;
+    const previousFocus = this.doc.activeElement;
+    // A reload may take longer than the repaint. Respect a control chosen
+    // while the request was in flight, not only one chosen after settle().
+    if (previousFocus && previousFocus !== this.doc.body && previousFocus !== origin) { return; }
     setTimeout(() => {
-      if (ids.some((id) => revealAndFocus(id, { scroll: false, doc: this.doc }) !== null)) {
+      if (generation !== this.generation) { return; }
+      // Do not pull someone back to the queue if they chose another control
+      // while Angular was repainting it.
+      const active = this.doc.activeElement;
+      if (active && active !== this.doc.body && active !== previousFocus) { return; }
+      if (ids.some((id) => revealAndFocus(id, { scroll: this.scroll, block: 'nearest', doc: this.doc }) !== null)) {
         return;
       }
-      const fallback = this.doc.querySelector<HTMLElement>(this.fallbackSelector);
+      const selector = typeof this.fallbackSelector === 'function' ? this.fallbackSelector() : this.fallbackSelector;
+      const fallback = this.doc.querySelector<HTMLElement>(selector);
       if (!fallback) {
         return;
       }
       if (fallback.tabIndex < 0 && !fallback.hasAttribute('tabindex')) {
         fallback.setAttribute('tabindex', '-1');
       }
-      fallback.focus({ preventScroll: true });
+      fallback.focus({ preventScroll: !this.scroll });
     }, 60);
   }
 }

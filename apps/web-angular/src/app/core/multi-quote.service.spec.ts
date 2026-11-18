@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { MultiQuoteService } from './multi-quote.service';
+import { AuthStore } from './auth-store';
 import { MemberCard, Post } from './models/api.models';
 
 /** Builds a minimal message for the selection tests. */
@@ -13,8 +14,11 @@ describe('MultiQuoteService', () => {
   let service: MultiQuoteService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [MultiQuoteService, {
+      provide: AuthStore, useValue: { isAuthenticated: () => true, user: () => ({ id: 1, username: 'lectora' }) },
+    }] });
     service = TestBed.inject(MultiQuoteService);
+    service.selectThread(7);
   });
 
   it('toggles messages and keeps the count in sync', () => {

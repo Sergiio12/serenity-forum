@@ -1,9 +1,16 @@
 import { Router } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { Post, ThreadDetail } from '../../core/models/api.models';
+import { Post, ReactionKind, ThreadDetail } from '../../core/models/api.models';
 import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { postRefFromFragment } from './thread-page';
+
+/** Restore a displaced moderation control only if focus did not move elsewhere. */
+export function focusAfterModerationReload(id: string, origin: Element | null): void {
+  const active = document.activeElement;
+  if (active !== origin && !(active === document.body && (!origin || !origin.isConnected))) { return; }
+  if (!revealAndFocus(id, { scroll: false })) { revealAndFocus('thread-manage', { scroll: false }); }
+}
 
 /** A numeric permalink and a public key can both name the same post. */
 export function findPostByRef(posts: readonly Post[], ref: string): Post | undefined {
@@ -32,6 +39,39 @@ export function rememberThreadPage(router: Router, page: number): void {
     queryParamsHandling: 'merge',
     replaceUrl: true,
   });
+}
+
+/** Do not interrupt someone who moved focus or started a new draft while a reply was sending. */
+export function focusPublishedPost(anchor: string, origin: Element | null, hasDraft: () => boolean): void {
+  setTimeout(() => {
+    const active = document.activeElement;
+    const lostDisabledButton = active === document.body && origin instanceof HTMLElement
+      && (!origin.isConnected || origin.matches(':disabled'));
+    if ((active === origin || lostDisabledButton) && !hasDraft()) { revealAndFocus(anchor); }
+  }, 60);
+}
+
+/** If a pending reply clears its focused send button, put focus on the new-replies notice. */
+export function focusPendingReply(): void {
+  const origin = document.activeElement;
+  if (!(origin instanceof HTMLElement) || !origin.matches('.reply-actions .btn-brand')) { return; }
+  setTimeout(() => {
+    const active = document.activeElement;
+    if (active === origin || (active === document.body && (!origin.isConnected || origin.matches(':disabled')))) {
+      document.querySelector<HTMLElement>('.new-replies-banner')?.focus();
+    }
+  }, 60);
+}
+
+/** A chip that vanishes on its last vote must not drop keyboard focus to the document. */
+export function focusAfterReaction(post: Post, type: ReactionKind): void {
+  const focused = document.activeElement;
+  const owner = focused?.closest('.post');
+  const count = post.reactions.find((reaction) => reaction.type === type)?.count ?? 0;
+  if (post.myReaction === type && count <= 1 && focused?.classList.contains('reaction-chip')
+      && owner?.id === 'post-' + (post.publicKey || post.id)) {
+    owner.querySelector<HTMLElement>('.like-btn')?.focus();
+  }
 }
 
 /** Preserve the thread, page and anchor after a visitor signs in. */

@@ -207,8 +207,8 @@ por qué.
 | POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` y misma criba de filtros que el muro |
 | POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
 | POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
-| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF); el texto nuevo pasa por los filtros y por el léxico de apoyo como uno nuevo (`supportOffered` para el autor; S-111) |
-| DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo: autor o permiso `moderation.posts` (no basta el rol STAFF); el texto nuevo pasa por los filtros y por el léxico de apoyo como uno nuevo (`supportOffered` para el autor; S-111). La edición de contenido ajeno se registra en moderación |
+| DELETE | `/profile-posts/{ref}`              | Borrar: autor, dueño del muro o permiso `moderation.posts`; el dueño puede retirar contenido ajeno, pero no editarlo. El borrado por moderación se registra |
 
 ## Mensajería privada — `/conversations`
 
@@ -329,7 +329,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/safety`                            | Cola de señales de apoyo (permiso propio `moderation.safety`, S-34; igual que resumen, historial y revisión): `?status=open|reviewed&page&size`; abiertas primero, luego las urgentes, luego las más recientes. Cada señal trae `member`, `source` (`LEXICON`/`MEMBER_REPORT`), `severity` (`HIGH`/`MEDIUM`), `contentType` (`POST`/`PROFILE_POST`/`PROFILE_COMMENT`), claves para enlazar, `excerpt` leído en vivo (`contentDeleted` cuando ya no existe), `matchedTerms`, denunciante y nota, `assessedBy` (`lexicon`, `local-rules` o nulo) con `assessmentNote` cuando el clasificador local atenuó la señal, y la revisión |
 | GET    | `/moderation/safety/overview`                   | `{open, openHigh, reviewed}` para el distintivo de la pestaña |
 | GET    | `/moderation/safety/members/{u}`                | Las 20 señales más recientes sobre un miembro |
-| POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
+| POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. La fila se bloquea hasta completar la transacción: dos revisiones simultáneas no pueden cerrar la misma señal. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
 | GET    | `/admin/safety-terms`                           | Léxico de apoyo (permiso de automoderación): `{id, pattern, severity, enabled, createdAt, signals, falsePositives}` — las dos últimas cuentan las señales conservadas (ventana de retención) que nombraron la expresión y cuántas cerró una persona como `FALSE_POSITIVE` |
 | POST   | `/admin/safety-terms` `{pattern, severity}`     | Añadir expresión; se guarda normalizada (minúsculas, sin acentos); 409 si existe; una retirada antes revive con la gravedad nueva |
 | PUT    | `/admin/safety-terms/{id}/enabled` `{enabled}`  | Pausar o reactivar una expresión |
@@ -340,17 +340,19 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/users/{u}/notes`                   | Notas privadas del equipo sobre un miembro (permiso de avisos); el miembro nunca las ve ni salen en su exportación |
 | POST   | `/moderation/users/{u}/notes` `{body}`          | Añadir una nota; se audita |
 | DELETE | `/moderation/notes/{id}`                        | Retirar una nota: solo quien la escribió o ADMIN |
-| POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |
-| GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Gestión de baneos            |
+| POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente; las transiciones de la cuenta se coordinan mediante un bloqueo del miembro, también frente al barrido de expiración. |
+| GET    | `/moderation/bans?filter&page&size`              | Sanciones paginadas (por defecto `filter=active`, `page=0`, `size=15`); `active` incluye solo las no levantadas cuya caducidad aún no ha llegado, también antes de la tarea de expiración. `history` conserva todas; la lectura no modifica sanciones. |
+| POST   | `/moderation/bans/{id}/lift`                    | Levantar una sanción aún activa; 400 si ya fue levantada o expiró. Si otra sigue activa, la cuenta permanece suspendida y el aviso lo explica. |
 | POST   | `/moderation/users/{u}/mute`, `/unmute`         | Silenciar                          |
 | POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
 | GET    | `/moderation/isolations`                        | Los 200 pares de aislamiento más recientes, para la pestaña de la consola (S-109) |
 | GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN); **reautenticación** si el token tiene más de 10 min (ADR 0044) |
-| GET    | `/me/sanction`                                  | Sanción activa del espectador. `issuedByUsername` y `appeal.assignedToUsername` llegan **nulos**: la sanción y su revisión las firma el equipo, no una persona (S-36, S-91) |
-| POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre (su copia sale sin `assignedToUsername`, S-91), el equipo lista con el nombre de quien la lleva |
-| POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa) |
-| POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta el baneo de fondo |
+| GET    | `/me/sanction`                                  | Sanción activa del espectador con `banId` (nulo si no hay sanción). Si la más reciente ha caducado, registra su expiración y devuelve otra activa si existe. `issuedByUsername` y `appeal.assignedToUsername` llegan **nulos**: la sanción y su revisión las firma el equipo, no una persona (S-36, S-91) |
+| POST   | `/appeals` `{message, banId?}`                  | El miembro recurre la sanción que ha visto: si aporta `banId` y ya no es la activa, devuelve 409 sin crear la apelación. El identificador es opcional para clientes anteriores. Su copia sale sin `assignedToUsername` (S-91). |
+| GET    | `/moderation/appeals`                           | El equipo lista las apelaciones con el nombre de quien las lleva. |
+| POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa); asignación y resolución bloquean la apelación antes de comprobar su estado. |
+| POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta solo la sanción recurrida si sigue activa. Si ya terminó, se registra igualmente la resolución sin alterar otra sanción; la notificación distingue ambos casos. |
 | GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; `related_accounts_checked` en el rastro con la administradora como actor y la cuenta consultada en el detalle, S-92) |
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
@@ -359,6 +361,12 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`; el `PUT` exige **reautenticación**, ADR 0044; «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |
+
+En una sanción, `remainingSeconds` es `-1` para una duración permanente (también en el
+historial), `0` para una temporal terminada y, mientras quede tiempo, se redondea hacia arriba
+el último segundo parcial. El barrido registra una expiración automática con `liftedAt`,
+`liftedByUsername: null` y `liftNote: "Sanción expirada"`; esto permite distinguirla de un
+levantamiento manual sin perder la fecha original de `expiresAt`.
 
 ## Configuración del foro y administración de cuentas
 

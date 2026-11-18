@@ -8,6 +8,7 @@ import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
@@ -59,12 +60,14 @@ public class ProfilePostService {
     private final AuditService audit;
     private final SafetySignalService safety;
     private final WordFilterService wordFilters;
+    private final ContentAuthority authority;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
             com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety,
-            WordFilterService wordFilters) {
+            WordFilterService wordFilters, ContentAuthority authority) {
+        this.authority = authority;
         this.safety = safety;
         this.wordFilters = wordFilters;
         this.stores = stores;
@@ -205,24 +208,23 @@ public class ProfilePostService {
     }
 
     /**
-     * Edits a profile post: its author or a staff member. Staff edits are
-     * audited in the moderation log.
+     * Edits a profile post: its author or a holder of the content moderation
+     * permission. Edits of another author's words are audited.
      */
     @Transactional
     public ProfilePostDto edit(long postId, String requesterUsername, UpdateProfilePostRequest request) {
         ProfilePost post = requirePost(postId);
         ForumUser requester = userService.requireUser(requesterUsername);
         boolean isAuthor = post.getAuthor().getId().equals(requester.getId());
-        if (!isAuthor && !requester.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo pueden editar esta publicación.");
-        }
+        authority.requireAuthorOrModerator(post.getAuthor(), requester,
+                "Solo el autor o el equipo pueden editar esta publicación.");
         wordFilters.refuseIfMatched(request.body(), requester);
         post.setBody(request.body().trim());
         stores.posts().save(post);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.EDIT_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(),
-                    "Publicación de " + post.getAuthor().getUsername() + " editada por el equipo");
+                    "Publicación de " + post.getAuthor().getUsername() + " editada por moderación");
         }
         // The lexicon reads the edit as it read the publication (S-111): the
         // card goes to the author, never to a staff editor.
@@ -233,9 +235,8 @@ public class ProfilePostService {
 
     /**
      * Removes a profile post: its author, the member whose wall it sits on
-     * (S-95: your profile is your space, and taking something down from it
-     * must not depend on reporting it first) or a staff member. Only staff
-     * deletions are logged as moderation.
+     * (S-95: your profile is your space), or a content moderator. Only the
+     * moderator's deletion of someone else's content is logged as moderation.
      */
     @Transactional
     public void delete(long postId, String requesterUsername) {
@@ -243,8 +244,8 @@ public class ProfilePostService {
         ForumUser requester = userService.requireUser(requesterUsername);
         boolean isAuthor = post.getAuthor().getId().equals(requester.getId());
         boolean isOwner = post.getOwner().getId().equals(requester.getId());
-        if (!isAuthor && !isOwner && !requester.isStaff()) {
-            throw new ForbiddenException(
+        if (!isAuthor && !isOwner) {
+            authority.requireAuthorOrModerator(post.getAuthor(), requester,
                     "Solo el autor, el dueño del perfil o el equipo pueden eliminar esta publicación.");
         }
         // Content is flagged, not removed: the post and its comments hide at one

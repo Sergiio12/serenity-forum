@@ -59,7 +59,7 @@ public class ProfilePostController {
     }
 
     /**
-     * Edits a profile wall post (its author or the staff).
+     * Edits a profile wall post (its author or a content moderator).
      */
     @PutMapping("/profile-posts/{id}")
     public ProfilePostDto edit(@PathVariable("id") String ref,
@@ -102,7 +102,7 @@ public class ProfilePostController {
     }
 
     /**
-     * Removes a profile post: author or staff only.
+     * Removes a profile post: its author, wall owner or a content moderator.
      */
     @DeleteMapping("/profile-posts/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -11,26 +11,63 @@
 
 :host { display: block; }
 
-/* Filtros del registro de auditoría, en línea estilo consola. */
+/* A section heading and permanent labels keep the controls intelligible after typing. */
+.log-heading {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+
+  h2 { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 1rem; }
+  p { margin: 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.45; }
+}
+
+.log-heading-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+
 .log-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: center;
-  margin-bottom: 0.75rem;
+  align-items: end;
+  margin-bottom: 0.7rem;
+
+  .log-filter {
+    display: grid;
+    gap: 0.25rem;
+    flex: 1 1 12rem;
+    min-width: min(12rem, 100%);
+    max-width: 20rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
 
   select,
   input {
+    width: 100%;
+    min-width: 0;
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--field-border); /* --border (la línea decorativa) daba 1.2:1 (U-57) */
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--panel-raised);
     color: var(--text);
+    font: inherit;
     font-size: 0.84rem;
-    max-width: 100%;
+    font-weight: 400;
   }
+}
 
-  input { min-width: 200px; }
+.log-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button { max-width: 100%; white-space: normal; }
+}
+
+.log-filter-hint {
+  margin: -0.3rem 0 0.7rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .console-table .detail {
@@ -46,7 +83,10 @@
   padding: 0.16rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   /* El color dice de un vistazo qué clase de acción fue (ver ACTION_TONES). */
   &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }

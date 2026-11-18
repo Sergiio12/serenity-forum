@@ -1,0 +1,8 @@
+/* Shared console and queue foundations precede the moderation-specific
+   rules, so their overrides keep the same cascade at every viewport. */
+@use '../../../styles/console';
+@use './queue-shared' as queue;
+@use './mobile-table-cards' as mobile;
+
+@include queue.surface;
+@include mobile.cards;

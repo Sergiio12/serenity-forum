@@ -1,48 +1,64 @@
-<section class="card staff-notes" [attr.aria-label]="'Notas del equipo' | t">
-  <div class="card-header">
-    <h2><app-icon name="eye" [size]="14" /> {{ 'Notas del equipo' | t }}</h2>
-    <span class="spacer"></span>
-    <span class="muted">{{ 'Privadas del staff, invisibles para el miembro' | t }}</span>
-  </div>
-  <div class="card-body">
-    <div class="note-composer">
-      <input type="text" [attr.maxlength]="maxLength"
-             [attr.placeholder]="'Contexto para el equipo: advertencias, patrones, acuerdos…' | t"
-             [value]="draft()" [disabled]="busy() || loading() || failed()" (input)="draft.set($any($event.target).value)"
-             (keyup.enter)="add()" [attr.aria-label]="'Nueva nota del equipo' | t" />
-      <button class="btn btn-primary btn-sm" type="button" (click)="add()"
-              [appBusy]="busy()" [disabled]="loading() || failed() || draft().trim().length === 0">
-        <app-icon name="plus" [size]="13" /> {{ 'Guardar nota' | t }}
-      </button>
+@if (canShow()) {
+  <section class="card staff-notes" [attr.aria-label]="'Notas del equipo' | t">
+    <div class="card-header">
+      <h2><app-icon name="eye" [size]="14" /> {{ 'Notas del equipo' | t }}</h2>
+      <span class="spacer"></span>
+      <span class="muted">{{ 'Privadas del staff, invisibles para el miembro' | t }}</span>
     </div>
-    @if (loading()) {
-      <p class="muted note-empty" role="status">{{ 'Cargando…' | t }}</p>
-    } @else if (failed()) {
-      <div class="note-error" role="alert">
-        <span>{{ 'No se pudieron cargar las notas del equipo.' | t }}</span>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
+    <div class="card-body">
+      <div class="note-composer">
+        <label for="staff-note-draft">{{ 'Nueva nota del equipo' | t }}</label>
+        <div class="note-entry">
+          <textarea id="staff-note-draft" rows="3" [attr.maxlength]="maxLength"
+                    [attr.placeholder]="'Contexto para el equipo: advertencias, patrones, acuerdos…' | t"
+                    [value]="draft()" [readOnly]="draftLocked()" (input)="writeDraft($any($event.target).value)"
+                    (keydown.control.enter)="submitShortcut($event)" (keydown.meta.enter)="submitShortcut($event)"
+                    [attr.aria-describedby]="saveFailed() ? 'staff-note-hint staff-note-save-error' : 'staff-note-hint'"></textarea>
+          <button class="btn btn-primary btn-sm" type="button" (click)="add()"
+                  [appBusy]="busy() || loading()" [disabled]="failed() || draft().trim().length === 0">
+            <app-icon name="plus" [size]="13" /> {{ 'Guardar nota' | t }}
+          </button>
+        </div>
+        <div class="note-composer-meta">
+          <span id="staff-note-hint">{{ 'Hasta 1000 caracteres. Ctrl+Enter también guarda.' | t }}</span>
+          <span aria-hidden="true">{{ draft().length }} / {{ maxLength }}</span>
+        </div>
       </div>
-    } @else if (notes().length === 0) {
-      <p class="muted note-empty">{{ 'Sin notas sobre este miembro todavía.' | t }}</p>
-    } @else {
-      <ul class="note-list">
-        @for (note of notes(); track note.id) {
-          <li [id]="'staff-note-' + note.id">
-            <div class="note-head">
-              <a routerLink="/miembros/{{ note.authorUsername }}"
-                 [appMemberCard]="note.authorUsername">{{ note.authorUsername }}</a>
-              <span class="muted">{{ note.createdAt | timeAgo }}</span>
-              @if (canRemove(note)) {
-                <button class="note-remove" type="button" (click)="remove(note.id)" [disabled]="deleting().has(note.id)"
-                        [attr.aria-label]="'Eliminar nota' | t" [attr.title]="'Eliminar nota' | t">
-                  <app-icon name="trash" [size]="12" />
-                </button>
-              }
-            </div>
-            <p>{{ note.note }}</p>
-          </li>
+      @if (saveFailed()) {
+        <p id="staff-note-save-error" class="note-save-error" role="alert">{{ 'No se pudo guardar la nota del equipo.' | t }}</p>
+      }
+      @if (failed()) {
+        <div class="note-error" role="alert">
+          <span>{{ 'No se pudieron cargar las notas del equipo.' | t }}</span>
+          <button id="staff-notes-retry" class="btn btn-ghost btn-sm" type="button" (click)="load()" [appBusy]="loading()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
+        </div>
+      } @else if (loading() && !loaded()) {
+        <p class="muted note-empty" role="status">{{ 'Cargando…' | t }}</p>
+      } @else {
+        @if (loading()) { <p class="muted note-empty" role="status">{{ 'Actualizando…' | t }}</p> }
+        @if (notes().length === 0) {
+          <p class="muted note-empty">{{ 'Sin notas sobre este miembro todavía.' | t }}</p>
+        } @else {
+          <ul class="note-list">
+            @for (note of notes(); track note.id) {
+              <li [id]="'staff-note-' + note.id">
+                <div class="note-head">
+                  <a routerLink="/miembros/{{ note.authorUsername }}"
+                     [appMemberCard]="note.authorUsername">{{ note.authorUsername }}</a>
+                  <span class="muted">{{ note.createdAt | timeAgo }}</span>
+                  @if (canRemove(note)) {
+                    <button class="btn btn-ghost btn-sm note-remove" type="button" (click)="remove(note.id)"
+                            [appBusy]="isDeleting(note.id) || loading()" [attr.aria-label]="'Eliminar nota' | t">
+                      <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
+                    </button>
+                  }
+                </div>
+                <p>{{ note.note }}</p>
+              </li>
+            }
+          </ul>
         }
-      </ul>
-    }
-  </div>
-</section>
+      }
+    </div>
+  </section>
+}

@@ -64,8 +64,12 @@ export class AuthStore {
   private readonly currentUser = signal<SelfUser | null>(this.restore()?.user ?? null);
   private readonly currentToken = signal<string | null>(this.restore()?.token ?? null);
 
-  /** Increments on every login/logout/expiry: stores reset on change. */
+  /** Increments on every login/logout/expiry or token replacement. */
   private readonly epoch = signal(0);
+  /** A proven step-up replaces the token, but not the lifetime of the signed-in session. */
+  private readonly boundary = signal(0);
+  /** Invalidate older /me reads when a newer verification or user update wins. */
+  private verification = 0;
 
   /**
    * The gentle campaign of ADR 0031: the sign-in said the password would be
@@ -79,6 +83,8 @@ export class AuthStore {
   readonly token = computed(() => this.currentToken());
   readonly isAuthenticated = computed(() => this.currentToken() !== null);
   readonly sessionEpoch = computed(() => this.epoch());
+  /** Changes on a new or ended session, not on a verified step-up of that same session. */
+  readonly sessionBoundary = computed(() => this.boundary());
   readonly isStaff = computed(() => {
     const role = this.currentUser()?.role;
     return role === 'STAFF' || role === 'ADMIN';
@@ -248,6 +254,20 @@ export class AuthStore {
   }
 
   /**
+   * Step-up changes only the token of the session that requested proof. Keep
+   * the session boundary, but still advance the token epoch so old 401s,
+   * verifications and concurrent proofs cannot act on the renewed token.
+   */
+  renewStepUp(response: AuthResponse, expected: { epoch: number; token: string; userId: number }): boolean {
+    if (!response.token || response.user?.id !== expected.userId || this.currentUser()?.id !== expected.userId
+        || this.currentToken() !== expected.token || this.epoch() !== expected.epoch) {
+      return false;
+    }
+    this.store(response, true);
+    return true;
+  }
+
+  /**
    * Second step of the login with TOTP: exchanges the challenge plus the
    * six-digit code for the session.
    */
@@ -292,6 +312,7 @@ export class AuthStore {
     this.currentToken.set(null);
     this.stream.close();
     if (hadSession) {
+      this.boundary.update((value) => value + 1);
       this.epoch.update((value) => value + 1);
     }
   }
@@ -334,17 +355,19 @@ export class AuthStore {
    * Checks the local session against the backend. Used on boot and when the
    * tab regains focus: a revoked or deleted session disappears silently.
    */
-  verifySession() {
-    if (!this.currentToken()) {
-      return;
-    }
+  verifySession(): void {
+    const token = this.currentToken();
+    if (!token) { return; }
+    const scope = this.epoch();
+    const verification = ++this.verification;
+    const current = () => token === this.currentToken() && scope === this.epoch()
+      && verification === this.verification;
     this.http.get<SelfUser>('/api/auth/me').subscribe({
-      next: (user) => this.updateUser(user),
+      next: (user) => { if (current()) { this.updateUser(user); } },
       error: (error: { status?: number }) => {
-        // A revoked session disappears quietly; network hiccups are ignored.
-        if (error.status === 401) {
-          this.sessionExpired();
-        }
+        // The interceptor leaves this endpoint to its versioned owner: a 401
+        // from an earlier account or verification must not close today's session.
+        if (current() && error.status === 401) { this.sessionExpired(); }
       },
     });
   }
@@ -357,8 +380,11 @@ export class AuthStore {
     }
   }
 
-  /** Replaces the cached user representation (e.g. after a profile edit). */
+  /** Replaces the current account's representation, never one for another account or after logout. */
   updateUser(user: SelfUser): void {
+    const current = this.currentUser();
+    if (!this.currentToken() || !current || typeof user.id !== 'number' || current.id !== user.id) { return; }
+    this.verification++;
     const session = this.restore();
     if (session) {
       this.writeSession({ ...session, user });
@@ -394,6 +420,7 @@ export class AuthStore {
     this.currentToken.set(null);
     this.stream.close();
     if (hadSession) {
+      this.boundary.update((value) => value + 1);
       this.epoch.update((value) => value + 1);
     }
     if (notice && hadSession) {
@@ -409,7 +436,7 @@ export class AuthStore {
   }
 
   /** Every session lives in sessionStorage: closing the tab signs out. */
-  private store(response: AuthResponse): void {
+  private store(response: AuthResponse, sameSession = false): void {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
       token: response.token,
@@ -423,6 +450,7 @@ export class AuthStore {
     } else {
       this.dismissPasswordAdvice();
     }
+    if (!sameSession) { this.boundary.update((value) => value + 1); }
     this.epoch.update((value) => value + 1);
     this.stream.sync(response.token);
     if (response.user) {

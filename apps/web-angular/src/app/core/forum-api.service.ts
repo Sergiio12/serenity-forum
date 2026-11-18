@@ -419,7 +419,7 @@ export class ForumApi {
     return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
   }
 
-  /** Edits a profile wall post (its author or the staff). */
+  /** Edits a profile wall post (its author or a content moderator). */
   editProfilePost(id: number | string, body: string): Observable<ProfilePost> {
     return this.http.put<ProfilePost>(`/api/profile-posts/${id}`, { body });
   }
@@ -834,8 +834,8 @@ export class ForumApi {
     return this.http.get<SanctionView>('/api/me/sanction');
   }
 
-  createAppeal(message: string): Observable<Appeal> {
-    return this.http.post<Appeal>('/api/appeals', { message });
+  createAppeal(message: string, banId?: number | null): Observable<Appeal> {
+    return this.http.post<Appeal>('/api/appeals', { message, ...(banId != null ? { banId } : {}) });
   }
 
   // ---- Board administration ----

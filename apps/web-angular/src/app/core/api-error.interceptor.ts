@@ -1,9 +1,11 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { EMPTY, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthStore } from './auth-store';
+import { sameOriginApiPath } from './api-url';
 
 /**
  * Anonymous API endpoints, mirrored from PublicRoutes.PUBLIC_ANY. These have
@@ -18,16 +20,6 @@ const PUBLIC_ENDPOINTS = new Set([
   '/api/digest/confirm', '/api/digest/unsubscribe', '/api/csp-report',
 ]);
 
-/** Only same-origin API calls are subject to this client-side convenience gate. */
-function apiPath(request: HttpRequest<unknown>): string | null {
-  try {
-    const url = new URL(request.url, window.location.origin);
-    return url.origin === window.location.origin && url.pathname.startsWith('/api/') ? url.pathname : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Prevent guest writes before they reach the network. Completion is silent so
  * component error handlers do not show a failure for an action never sent.
@@ -36,10 +28,13 @@ function apiPath(request: HttpRequest<unknown>): string | null {
  */
 export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthStore);
-  const path = apiPath(request);
+  const path = sameOriginApiPath(request.url, inject(DOCUMENT).location?.origin);
   const isPublic = path !== null && PUBLIC_ENDPOINTS.has(path);
   const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
-  if (path && isWrite && !isPublic && !auth.isAuthenticated()) {
+  const authenticated = auth.isAuthenticated();
+  const session = auth.sessionEpoch();
+  const token = auth.token();
+  if (path && isWrite && !isPublic && !authenticated) {
     auth.redirectGuestToLogin();
     return EMPTY;
   }
@@ -47,8 +42,9 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && path && !isPublic
-          && path !== '/api/auth/reauth' && !path.startsWith('/api/auth/reauth/')
-          && auth.isAuthenticated()) {
+          // /me has overlapping, versioned reads; AuthStore owns their 401s.
+          && path !== '/api/auth/me' && path !== '/api/auth/reauth' && !path.startsWith('/api/auth/reauth/')
+          && authenticated && auth.isAuthenticated() && session === auth.sessionEpoch() && token === auth.token()) {
         auth.sessionExpired();
       }
       return throwError(() => error);

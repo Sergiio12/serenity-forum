@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
+import { RouterLink, ActivatedRoute } from '@angular/router';
+import { Subscription, forkJoin, map, of } from 'rxjs';
 
 import { SeoService } from '../../core/seo.service';
-import { RouterLink, ActivatedRoute } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { problemStatus } from '../../core/problem-detail';
@@ -19,7 +21,8 @@ import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.com
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { InlineSelection } from '../../shared/inline-mod/inline-selection';
-import { CategoryInlineModComponent } from './category-inline-mod.component';
+import { CategoryInlineModComponent, CategoryBatchFocus } from './category-inline-mod.component';
+import { CategoryModerationView } from './category-moderation-state';
 import { boardIcon } from '../../core/board-icons';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
@@ -34,6 +37,7 @@ const PAGE_SIZE = 15;
   standalone: true,
   imports: [TPipe, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent, BreadcrumbsComponent, CategoryInlineModComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [CategoryModerationView],
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
 })
@@ -44,6 +48,11 @@ export class CategoryComponent implements OnInit {
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroy = inject(DestroyRef);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly moderation = inject(CategoryModerationView);
+  private read: Subscription | null = null;
+  private loadVersion = 0;
   readonly auth = inject(AuthStore);
 
   readonly board = signal<Category | null>(null);
@@ -68,9 +77,22 @@ export class CategoryComponent implements OnInit {
     { value: 'views', label: tk('Más vistos') },
   ];
 
+  constructor() {
+    this.moderation.connect({
+      slug: () => this.lastSlug, page: () => this.currentPage(), items: () => this.threads().items,
+      ready: () => !this.loading() && !this.failed() && !this.notFound()
+        && this.board()?.slug === this.lastSlug && this.threads().page === this.currentPage(),
+      refresh: () => this.retry(), refreshViewer: () => { this.board.set(null); this.retry(); },
+      clearSelection: () => this.picked.clear(),
+    });
+    this.destroy.onDestroy(() => this.read?.unsubscribe());
+  }
+
   ngOnInit(): void {
-    this.api.prefixes().subscribe((prefixes) => this.prefixOptions.set(prefixes));
-    this.route.paramMap.subscribe((params) => {
+    this.api.prefixes().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: (prefixes) => this.prefixOptions.set(prefixes), error: () => this.prefixOptions.set([]),
+    });
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
         this.loadBoard(slug, 0);
@@ -110,48 +132,68 @@ export class CategoryComponent implements OnInit {
 
   /** Reintenta la última carga fallida sin volver a leer la ruta. */
   retry(): void {
-    if (this.lastSlug) {
-      this.loadBoard(this.lastSlug, this.currentPage());
-    }
+    if (this.lastSlug) { this.loadBoard(this.lastSlug, this.currentPage()); }
+  }
+
+  afterModeration(focus: CategoryBatchFocus | null): void {
+    if (this.lastSlug) { this.loadBoard(this.lastSlug, this.currentPage(), focus); }
   }
 
   private lastSlug = '';
 
-  private loadBoard(slug: string, page: number): void {
+  private loadBoard(slug: string, page: number, focus: CategoryBatchFocus | null = null): void {
+    this.moderation.resetContext();
+    this.read?.unsubscribe();
+    const version = ++this.loadVersion;
+    if (this.lastSlug !== slug) { this.picked.clear(); this.board.set(null); }
     this.lastSlug = slug;
     this.failed.set(false);
     this.notFound.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
-    // The card only needs fetching once per board; paging and sorting reuse it.
-    if (this.board()?.slug !== slug) {
-      this.board.set(null);
-      this.api.category(slug).subscribe({
-        next: (group) => {
-          const single = group.forums[0] ?? null;
-          this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
-          if (single) {
-            this.title.setTitle(`${single.name} — Serenity`);
-            this.seo.setDescription(single.description ?? `Hilos del foro ${single.name}.`);
+    // Board metadata can be reused on the same board; the list and metadata
+    // are otherwise adopted together, never from two different navigations.
+    const existing = this.board();
+    const board = existing?.slug === slug ? of(existing) : this.api.category(slug).pipe(map((group) => {
+      const single = group.forums[0] ?? null;
+      return single ? { ...single, slug: group.slug, name: group.name } : null;
+    }));
+    const read = forkJoin({ board, threads: this.api.threadsOf(slug, page, PAGE_SIZE, this.sort(), this.prefixFilter() || undefined) })
+      .subscribe({
+        next: ({ board: currentBoard, threads }) => {
+          if (version !== this.loadVersion || this.destroy.destroyed) { return; }
+          // A removed last item can make the requested page disappear.
+          if (threads.items.length === 0 && page > 0 && threads.totalPages > 0) {
+            this.loadBoard(slug, threads.totalPages - 1, focus);
+            return;
           }
+          this.board.set(currentBoard);
+          if (currentBoard) {
+            this.title.setTitle(`${currentBoard.name} — Serenity`);
+            this.seo.setDescription(currentBoard.description ?? `Hilos del foro ${currentBoard.name}.`);
+          }
+          this.threads.set(threads);
+          this.picked.retain(threads.items.map((thread) => thread.id));
+          this.loading.set(false);
+          this.moderation.loaded();
+          if (focus) { this.restoreBatchFocus(focus, version); }
         },
-        error: (error) => this.fail(error),
+        error: (error) => { if (version === this.loadVersion && !this.destroy.destroyed) { this.fail(error); } },
       });
-    }
-    this.api.threadsOf(slug, page, PAGE_SIZE, this.sort(), this.prefixFilter() || undefined).subscribe({
-      next: (threads) => {
-        // Past the last page (a stale link, a thread removed) the API answers an
-        // empty page: showing «no threads yet» there would be a lie, so the
-        // listing steps back to the real last page.
-        if (threads.items.length === 0 && page > 0 && threads.totalPages > 0) {
-          this.loadBoard(slug, threads.totalPages - 1);
-          return;
-        }
-        this.threads.set(threads);
-        this.picked.retain(threads.items.map((thread) => thread.id));
-        this.loading.set(false);
-      },
-      error: (error) => this.fail(error),
+    if (version === this.loadVersion) { this.read = read.closed ? null : read; }
+  }
+
+  private restoreBatchFocus(focus: CategoryBatchFocus, version: number): void {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (this.destroy.destroyed || version !== this.loadVersion
+          || (active && active !== document.body && active.isConnected)) { return; }
+      const root = this.host.nativeElement;
+      const target = root.querySelector<HTMLElement>(`#category-batch-${focus.action}`)
+        ?? root.querySelector<HTMLElement>(`#category-pick-${focus.firstId}`)
+        ?? root.querySelector<HTMLElement>('.mod-pick')
+        ?? root.querySelector<HTMLElement>('.page-head h1');
+      target?.focus();
     });
   }
 

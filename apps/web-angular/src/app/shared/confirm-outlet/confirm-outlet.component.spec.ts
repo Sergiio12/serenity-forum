@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ConfirmOutletComponent } from './confirm-outlet.component';
 import { ConfirmService } from '../../core/confirm.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 describe('ConfirmOutletComponent — diálogo de confirmación', () => {
   let fixture: ComponentFixture<ConfirmOutletComponent>;
@@ -60,6 +61,15 @@ describe('ConfirmOutletComponent — diálogo de confirmación', () => {
     fixture.detectChanges();
     fixture.nativeElement.querySelector<HTMLElement>('.confirm-backdrop')!.click();
     await expect(promise2).resolves.toBe(false);
+  });
+
+  it('traduce las etiquetas por defecto sin alterar las personalizadas', async () => {
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    service.confirm({ title: 'Question', message: 'Please confirm.' }); fixture.detectChanges();
+    const labels = Array.from(fixture.nativeElement.querySelectorAll<HTMLButtonElement>('.confirm-actions button'));
+    expect(labels.map((button) => button.textContent!.trim())).toEqual(['Cancel', 'Confirm']);
+    service.settle(false); await i18n.set('es'); localStorage.removeItem('serenity.lang');
   });
 
   it('el diálogo no se cierra al pulsar DENTRO de la tarjeta', () => {

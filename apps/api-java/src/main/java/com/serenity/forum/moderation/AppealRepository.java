@@ -31,6 +31,11 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
 
     Optional<Appeal> findByBanId(Long banId);
 
+    /** Serialize assignment and resolution before checking the current decision. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Appeal a where a.id = :id")
+    Optional<Appeal> findByIdForUpdate(@Param("id") long id);
+
     /** Appeals one member wrote, newest first (data export). */
     List<Appeal> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
 

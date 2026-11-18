@@ -9,8 +9,10 @@ import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.di
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { isImeKey } from '../../shared/keyboard/ime';
 import { problemMessage } from '../../core/problem-detail';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /** Same floor as `RenameTagRequest` in the API (2–60 characters). */
 export const TAG_TITLE_MIN = 2;
@@ -25,7 +27,7 @@ export const TAG_TITLE_MAX = 60;
 @Component({
   selector: 'app-managed-tags',
   standalone: true,
-  imports: [BusyDirective, AppIconComponent, FocusOnShowDirective, ReturnFocusDirective, TPipe],
+  imports: [BusyDirective, StableImeSubmitDirective, AppIconComponent, FocusOnShowDirective, ReturnFocusDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './managed-tags.component.html',
   styleUrl: './managed-tags.component.scss',
@@ -125,6 +127,20 @@ export class ManagedTagsComponent implements OnInit {
   cancelRename(): void {
     this.renameTarget.set('');
     this.renameDraft.set('');
+  }
+
+  cancelAlias(): void {
+    this.aliasTarget.set('');
+    this.newAlias.set('');
+  }
+
+  /** Escape cancels an editor only after the IME has finished using the key. */
+  onEditEscape(event: Event, editor: 'title' | 'alias'): void {
+    if (isImeKey(event as KeyboardEvent)) {
+      event.stopPropagation();
+      return;
+    }
+    if (editor === 'title') { this.cancelRename(); } else { this.cancelAlias(); }
   }
 
   /** Saves the new title; the slug —and every link that carries it— stays. */

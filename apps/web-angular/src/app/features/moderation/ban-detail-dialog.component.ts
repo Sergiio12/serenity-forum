@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { RouterLink } from '@angular/router';
 
 import { Ban } from '../../core/models/api.models';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
-import { banProgress, durationText, liveSeconds, longDateTime, originalDuration } from './sanction-duration';
+import { banProgress, durationText, isExpired, liveSeconds, longDateTime, originalDuration } from './sanction-duration';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
@@ -18,7 +19,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-ban-detail-dialog',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, FocusOnShowDirective, MemberHoverDirective, TPipe],
+  imports: [RouterLink, AppIconComponent, BusyDirective, FocusOnShowDirective, MemberHoverDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ban-detail-dialog.component.html',
   styleUrl: './ban-detail-dialog.component.scss',
@@ -41,6 +42,10 @@ export class BanDetailDialogComponent {
 
   liveSeconds(): number {
     return liveSeconds(this.ban(), this.now());
+  }
+
+  expired(): boolean {
+    return isExpired(this.ban(), this.now());
   }
 
   progress(): number {

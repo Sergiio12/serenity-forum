@@ -125,18 +125,17 @@
 <div class="config-block">
   <h3>{{ 'Registro de seguridad' | t }}</h3>
   <p class="panel-hint">{{ 'Accesos rechazados, invitaciones usadas y cambios de configuración, lo más reciente primero.' | t }}</p>
-  <div class="toolbar audit-toolbar">
-    <select class="role-select" [value]="auditAction()" (change)="auditAction.set($any($event.target).value); applyAuditFilters()"
+  <form class="toolbar audit-toolbar" appStableImeSubmit [attr.aria-label]="'Registro de seguridad' | t" (submit)="applyAuditFilters(); $event.preventDefault()">
+    <select class="role-select" name="action" [value]="auditAction()" (change)="auditAction.set($any($event.target).value); applyAuditFilters()"
             [attr.aria-label]="'Filtrar por tipo de evento' | t">
       @for (option of auditActions(); track option.value) {
         <option [value]="option.value">{{ option.label | t }}{{ option.count > 0 ? ' (' + option.count + ')' : '' }}</option>
       }
     </select>
-    <input type="text" [attr.placeholder]="'Filtrar por actor (usuario exacto)…' | t" maxlength="60"
+    <input type="text" name="actor" [attr.placeholder]="'Filtrar por actor (usuario exacto)…' | t" maxlength="60"
            [attr.aria-label]="'Filtrar el registro de seguridad por actor' | t"
-           [value]="auditActor()" (input)="auditActor.set($any($event.target).value)"
-           (keyup.enter)="applyAuditFilters()" />
-    <button class="btn btn-ghost btn-sm" type="button" (click)="applyAuditFilters()">
+           [value]="auditActor()" (input)="auditActor.set($any($event.target).value)" />
+    <button class="btn btn-ghost btn-sm" type="submit">
       <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
     </button>
     @if (auditAction() || auditActor().trim()) {
@@ -153,7 +152,7 @@
             [attr.title]="'Descarga hasta 1000 eventos con los filtros actuales, uno por línea (NDJSON)' | t">
       <app-icon name="download" [size]="13" /> {{ auditExporting() ? ('Exportando…' | t) : ('Exportar' | t) }}
     </button>
-  </div>
+  </form>
   @if (failed().audit) {
     <app-load-error [title]="'No pudimos cargar el registro de seguridad' | t"
                     [hint]="'El rastro sigue escribiéndose en el servidor; solo falló leerlo.' | t"

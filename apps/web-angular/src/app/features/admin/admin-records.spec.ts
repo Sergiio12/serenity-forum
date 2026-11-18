@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
-import { RecordAudit } from '../../core/models/api.models';
+import { Page, RecordAudit, RecordRevision } from '../../core/models/api.models';
 import { AdminRecordsComponent } from './admin-records.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
@@ -95,6 +95,39 @@ describe('AdminRecordsComponent — pestaña de registros (auditoría)', () => {
     expect(component.recordTotal()).toBe(2);
   });
 
+  it('el filtro de actor se aplica al enviar, no al soltar Enter tras componer', () => {
+    const component = boot();
+    component.recordActor.set('equipo'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('input[name="actor"]') as HTMLInputElement;
+    const form = field.closest('form')!;
+    const date = form.querySelector('input[name="since"]')!;
+    const submitButton = form.querySelector('button[type="submit"]')!;
+    expect(date.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(field.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(deletedCalls).toHaveLength(1);
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(deletedCalls).toHaveLength(2);
+    expect(deletedCalls[1].actor).toBe('equipo');
+  });
+
+  it('Actualizar aplica el actor desde la primera página y cierra una ficha ya desactualizada', () => {
+    const component = boot();
+    component.openRecord(row(11));
+    component.recordPage.set(1);
+    component.recordActor.set('  equipo  ');
+    fixture.detectChanges();
+    // jsdom does not implement the browser's default submit-button action.
+    const form = fixture.nativeElement.querySelector('.records-toolbar') as HTMLFormElement;
+    expect(form.querySelector('.records-refresh[type="submit"]')).not.toBeNull();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(deletedCalls.at(-1)).toEqual({ entity: 'THREAD', page: 0, actor: 'equipo', since: undefined });
+    expect(component.recordDetail()).toBeNull();
+    expect(component.recordPage()).toBe(0);
+  });
+
   it('los filtros de borrados viajan recortados: actor sólo si escrito, fecha a medianoche UTC', () => {
     const component = boot();
 
@@ -152,6 +185,66 @@ describe('AdminRecordsComponent — pestaña de registros (auditoría)', () => {
     const n = changeCalls.length;
     component.selectRecordMode('changes');
     expect(changeCalls.length).toBe(n);
+  });
+
+  it('ignora la página antigua cuando una búsqueda posterior responde primero', () => {
+    const component = boot();
+    const previous = new Subject<Page<RecordAudit>>();
+    const current = new Subject<Page<RecordAudit>>();
+    jest.spyOn(TestBed.inject(ForumApi), 'deletedRecords').mockReturnValueOnce(previous).mockReturnValueOnce(current);
+
+    component.recordActor.set('antes');
+    component.filterRecords();
+    component.recordActor.set('ahora');
+    component.filterRecords();
+    current.next({ items: [row(22)], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+    previous.next({ items: [row(11)], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+
+    expect(component.recordRows().map((entry) => entry.id)).toEqual([22]);
+    expect(component.recordLoading()).toBe(false);
+    expect(previous.observed).toBe(false);
+  });
+
+  it('descarta ficha e historial pendientes al cambiar el filtro', () => {
+    const component = boot();
+    const card = new Subject<RecordAudit>();
+    const history = new Subject<RecordRevision[]>();
+    jest.spyOn(TestBed.inject(ForumApi), 'recordCard').mockReturnValueOnce(card);
+    jest.spyOn(TestBed.inject(ForumApi), 'recordHistory').mockReturnValueOnce(history);
+
+    component.openRecord(row(11));
+    expect(component.recordDetailLoading()).toBe(true);
+    component.filterRecords();
+    card.next(row(11));
+    history.next([{ rev: 1, type: 'BORRADO', at: '2026-01-01T00:00:00Z', memberId: 1, username: 'staff' }]);
+
+    expect(component.recordDetailLoading()).toBe(false);
+    expect(component.recordDetail()).toBeNull();
+    expect(component.recordHistory()).toEqual([]);
+    expect(card.observed).toBe(false);
+    expect(history.observed).toBe(false);
+  });
+
+  it('no mezcla la ficha y el historial de dos registros abiertos seguidos', () => {
+    const component = boot();
+    const oldCard = new Subject<RecordAudit>();
+    const oldHistory = new Subject<RecordRevision[]>();
+    const newCard = new Subject<RecordAudit>();
+    const newHistory = new Subject<RecordRevision[]>();
+    jest.spyOn(TestBed.inject(ForumApi), 'recordCard').mockReturnValueOnce(oldCard).mockReturnValueOnce(newCard);
+    jest.spyOn(TestBed.inject(ForumApi), 'recordHistory').mockReturnValueOnce(oldHistory).mockReturnValueOnce(newHistory);
+
+    component.openRecord(row(11));
+    component.openRecord(row(22));
+    newCard.next(row(22));
+    newHistory.next([{ rev: 2, type: 'CAMBIO', at: '2026-01-01T00:00:00Z', memberId: 1, username: 'staff' }]);
+    oldCard.next(row(11));
+    oldHistory.error(new Error('respuesta antigua'));
+
+    expect(component.recordDetail()?.id).toBe(22);
+    expect(component.recordHistory().map((revision) => revision.rev)).toEqual([2]);
+    expect(component.recordDetailLoading()).toBe(false);
+    expect(toasts).toEqual([]);
   });
 
   it('abrir una ficha pide historial y caja; un fallo de historial no tumba la ficha', () => {

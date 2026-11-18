@@ -14,6 +14,8 @@ apps/web-angular/out-tsc/
 # ─────────────────────────────────────────────────────────────────────────────
 apps/api-java/data/
 data/
+# Caché de trabajo del agente y capturas de revisión: nunca se versionan.
+.cache/
 
 # Datos de referencia de las habilidades de diseño (no son datos de ejecución).
 !.agents/skills/ui-ux-pro-max/data/

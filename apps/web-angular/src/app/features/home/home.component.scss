@@ -11,10 +11,13 @@
 
 .forum-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   @media (min-width: 61.25em) { grid-template-columns: minmax(0, 1fr) 296px; }
   @media (min-width: 87.5em) { grid-template-columns: minmax(0, 1fr) 310px; }
 }
+
+.forum-main, .right-rail { min-width: 0; }
 
 .group-card { margin-bottom: 1rem; box-shadow: none; }
 .group-header {
@@ -27,12 +30,14 @@
   cursor: pointer;
   user-select: none;
   h2 {
+    min-inline-size: 0;
     margin: 0;
     color: var(--text-strong);
     font-size: 1.2rem;
     font-weight: 600;
   }
   .chevron {
+    flex-shrink: 0;
     color: var(--text-faint);
     transition: transform 0.2s ease;
     &.folded { transform: rotate(180deg); }
@@ -161,7 +166,7 @@
   align-items: center;
   gap: 0.55rem;
   min-width: 0;
-  .latest-text { display: grid; min-width: 0; }
+  .latest-text { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   .latest-title {
     color: var(--text-soft);
     font-size: 0.82rem;
@@ -174,8 +179,14 @@
   .username-link {
     color: var(--text-faint);
     text-decoration: none;
+    overflow-wrap: anywhere;
     &:hover { color: var(--accent); }
     @media (max-width: 47.4375em) { display: inline-block; padding-block: 0.25rem; }
+  }
+  /* A narrow column or enlarged text should reveal the whole linked title,
+     not leave only a few characters visible behind an ellipsis. */
+  @media (max-width: 25em) {
+    .latest-title { overflow: visible; white-space: normal; }
   }
 }
 
@@ -187,9 +198,12 @@
   align-content: start;
   min-width: 0;
 
+  .card-header { flex-wrap: wrap; }
+  .card-header h2 { min-inline-size: 0; }
+
   @media (max-width: 61.24375em) {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 }
 
@@ -248,11 +262,14 @@
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
+
+  @media (max-width: 14em) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .stat {
     display: grid;
+    min-width: 0;
     text-align: center;
     padding: 0.3rem 0;
     border-radius: var(--radius-sm);
@@ -261,7 +278,7 @@
     &:hover { background: var(--panel-raised); }
 
     strong { font-size: 1.15rem; color: var(--text); }
-    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: anywhere; }
   }
 }
 
@@ -356,7 +373,10 @@
   font-size: 0.74rem;
   color: var(--text-faint);
 
+  > * { min-inline-size: 0; max-inline-size: 100%; }
+
   a {
+    overflow-wrap: anywhere;
     color: var(--text-muted);
     font-weight: 600;
     text-decoration: none;
@@ -409,11 +429,14 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     font-size: 0.8125rem;
   }
+
+  a { min-width: 0; overflow-wrap: anywhere; }
 }
 
 .birthday-flag {
@@ -421,17 +444,15 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 0.65625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  white-space: nowrap;
 }
 
 /* The welcome is a split editorial surface, with a quiet, decorative image. */
 .notice-banner {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  overflow: hidden;
   background: var(--panel-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -445,7 +466,9 @@
     min-width: 0;
   }
   .notice-title {
+    width: 100%;
     max-width: 23ch;
+    min-width: 0;
     margin: 0;
     color: var(--text-strong);
     font-size: clamp(2.05rem, 3.2vw, 3.2rem);
@@ -471,19 +494,24 @@
   }
   .notice-art {
     min-height: 100%;
+    border-radius: 0 var(--radius) var(--radius) 0;
     background: url('/assets/brand/serenity-editorial.webp') center 54% / cover no-repeat;
   }
   @media (max-width: 45em) {
     grid-template-columns: 1fr;
     .notice-copy { padding: 1.6rem 1.4rem; }
     .notice-title { font-size: clamp(1.9rem, 8vw, 2.5rem); }
-    .notice-art { min-height: 135px; background-position: center 56%; }
+    .notice-art { min-height: 135px; border-radius: 0 0 var(--radius) var(--radius); background-position: center 56%; }
   }
   @media (max-width: 25em) {
     .notice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
     .notice-actions .btn { min-width: 0; min-height: 44px; padding-inline: 0.5rem; font-size: 0.85rem; }
     /* Three equal buttons squeeze their labels: keep the primary action legible. */
     .notice-actions.has-mark-read .btn:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 15em) {
+    /* At very large text sizes even two columns squeeze the action labels. */
+    .notice-actions { grid-template-columns: minmax(0, 1fr); }
   }
 }
 

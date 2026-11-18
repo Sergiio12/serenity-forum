@@ -27,10 +27,8 @@
 .posts { display: grid; gap: 0.9rem; }
 
 .post {
-  /* `backwards`, no `both`: con `both` el transform final (aunque sea identidad)
-     se queda aplicado y crea un contexto de apilamiento, de modo que el menú
-     «…» (z-index 40) quedaba debajo del mensaje siguiente y no se podía pulsar. */
-  animation: fade-up 0.25s var(--ease-out, ease) backwards;
+  /* Avoid transform/opacity animations here: they trap the menu in a temporary
+     stacking context and can anchor a fixed mobile menu to the post. */
   transition: border-color 0.16s ease, box-shadow 0.2s var(--ease-out, ease);
 
   &:hover {
@@ -181,7 +179,8 @@
 
 .post.picked {
   border-color: var(--accent);
-  box-shadow: inset 3px 0 0 var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .post-head {
@@ -227,9 +226,12 @@
 .post-primary {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
   margin-inline-start: auto;
-  flex-shrink: 0;
 }
 
 .reaction-zone {
@@ -381,7 +383,14 @@
   &:hover { color: var(--accent); background: var(--accent-soft); }
 }
 
-.picker-anchor { position: relative; display: inline-flex; }
+.picker-anchor {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
 
 .picker-btn {
   display: inline-flex;
@@ -408,22 +417,29 @@
   left: 50%;
   /* Centrado en su botón; si asoma por un borde, appKeepOnScreen lo corrige (U-50). */
   transform: translateX(calc(-50% + var(--keep-on-screen-shift, 0px)));
-  z-index: 40;
+  z-index: calc(var(--z-pop, 100) + 1);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: max-content;
+  max-width: calc(100vw - 16px);
   gap: 2px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
   padding: 4px;
-  animation: fade-up 0.15s ease-out;
+  /* Transforming during the entrance would invalidate the viewport measurement. */
+  animation: fade-in 0.15s ease-out;
 }
 
 .picker-option {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
   gap: 3px;
   border: none;
   background: transparent;
@@ -765,7 +781,7 @@
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  z-index: 40;
+  z-index: calc(var(--z-pop, 100) + 1);
   display: grid;
   min-width: 230px;
   padding: 0.35rem;
@@ -820,13 +836,16 @@
   .post-menu {
     position: fixed;
     top: auto;
-    bottom: 0;
+    bottom: var(--dock-h, 0px);
     left: 0;
     right: 0;
     min-width: 0;
     width: 100%;
+    max-height: calc(100dvh - var(--dock-h, 0px) - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: 14px 14px 0 0;
-    padding: 0.6rem 0.5rem calc(0.6rem + env(safe-area-inset-bottom));
+    padding: 0.6rem 0.5rem;
   }
 
   .hide-mobile { display: none; }

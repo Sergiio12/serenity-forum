@@ -6,8 +6,8 @@
       @for (option of categories; track option.value) {
         <button class="report-category" type="button"
                 [class.selected]="category() === option.value"
-                role="radio" [attr.aria-checked]="category() === option.value"
-                (click)="category.set(option.value)">
+                role="radio" [attr.aria-checked]="category() === option.value" [disabled]="busy()"
+                (click)="selectCategory(option.value)">
           <span class="report-category-label"><app-icon name="flag" [size]="13" /> {{ option.label | t }}</span>
           <span class="report-category-hint">{{ option.hint | t }}</span>
         </button>
@@ -15,12 +15,18 @@
     </div>
     <textarea rows="4" [attr.maxlength]="maxLength" [attr.placeholder]="'¿Qué ocurre? (mínimo 5 caracteres)' | t"
               [attr.aria-label]="'Motivo de la denuncia' | t" [attr.aria-invalid]="error() !== null"
+              [attr.aria-describedby]="error() || serverError() ? errorId : null" [readonly]="busy()"
               [value]="reason()" (input)="onReasonInput($any($event.target).value)"></textarea>
     @if (error(); as message) {
-      <p class="report-error" role="alert">{{ message }}</p>
+      <p class="report-error" [id]="errorId" role="alert">{{ message | t: { n: minLength } }}</p>
+    } @else if (serverError(); as message) {
+      <p class="report-error" [id]="errorId" role="alert">{{ message }}</p>
+    }
+    @if (busy()) {
+      <p class="report-pending" role="status">{{ 'La denuncia seguirá enviándose si cierras esta ventana.' | t }}</p>
     }
     <div class="report-actions">
-      <button class="btn btn-ghost" type="button" (click)="cancel()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="cancel()"><app-icon name="close" [size]="14" /> {{ busy() ? ('Cerrar' | t) : ('Cancelar' | t) }}</button>
       <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="submit()"><app-icon name="send" [size]="14" /> {{ 'Enviar denuncia' | t }}</button>
     </div>
   </div>

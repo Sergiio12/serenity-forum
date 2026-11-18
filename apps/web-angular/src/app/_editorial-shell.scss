@@ -73,6 +73,18 @@
     .header-inner { gap: 0.35rem; }
   }
 
+  /* A 320 px con texto ampliado no caben marca y acciones en una fila: la
+     marca conserva su nombre accesible y deja visibles Buscar, Menú y acceso. */
+  @media (max-width: 18em) {
+    .brand .brand-name { display: none; }
+  }
+
+  @media (max-width: 14em) {
+    .header-inner { gap: 0.15rem; padding-inline: 0.25rem; }
+    .auth-buttons { gap: 0.1rem; }
+    .auth-buttons .btn { gap: 0.1rem; padding-inline: 0.25rem; }
+  }
+
   @media (min-width: 74em) {
     .header-inner { height: 64px; gap: 1rem; }
     .brand { width: 192px; margin-right: 0; }

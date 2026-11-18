@@ -21,6 +21,7 @@ import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
 import { MultiQuoteService } from '../../core/multi-quote.service';
+import { sessionIdentity } from '../../core/session-identity';
 import { NotificationStreamService } from '../../core/notification-stream.service';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -60,13 +61,17 @@ import { ThreadInlineModComponent } from './thread-inline-mod.component';
 import { InlineSelection } from '../../shared/inline-mod/inline-selection';
 import {
   lastPageOf, medalsOf, pageFromQuery, postRefFromFragment, reactionCountOf, withoutPost, withPostReplaced, withQuote,
-  withReaction, withReplyAppended,
+  withReplyAppended,
 } from './thread-page';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
-import { findPostByRef, focusPostFragment, jumpToThreadPost, rememberThreadPage, threadReturnUrl } from './thread-post-navigation';
+import { findPostByRef, focusAfterModerationReload, focusAfterReaction, focusPendingReply, focusPostFragment, focusPublishedPost, jumpToThreadPost, rememberThreadPage, threadReturnUrl } from './thread-post-navigation';
+import { ThreadReportState } from './thread-report-state';
+import { ThreadPostState } from './thread-post-state';
+import { ThreadReplyState } from './thread-reply-state';
+import { ThreadModerationView } from './thread-moderation-state';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -90,6 +95,7 @@ const REPLY_MAX_LENGTH = 20000;
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
+  providers: [ThreadReportState, ThreadPostState, ThreadReplyState, ThreadModerationView, MultiQuoteService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
@@ -106,6 +112,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly toast = inject(FeedbackService);
   private readonly supportNudge = inject(SupportNudgeService);
   private readonly confirm = inject(ConfirmService);
+  readonly reportState = inject(ThreadReportState);
+  readonly postState = inject(ThreadPostState);
+  private readonly replyState = inject(ThreadReplyState);
+  private readonly moderationView = inject(ThreadModerationView);
 
   readonly auth = inject(AuthStore);
   readonly actionLayout = inject(ActionLayoutService);
@@ -143,6 +153,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   /** The last load failed for a reason other than «no such thread»: offer a retry. */
   readonly failed = signal(false);
   private lastRef: number | string | null = null;
+  private composerThread: number | null = null;
+  private replyFocusOrigin: Element | null = null;
   readonly replyBox = signal('');
 
   /** New reply marked as sensitive (collapsed behind a warning). */
@@ -156,10 +168,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly editingPostId = signal<number | null>(null);
   readonly editBox = signal('');
   readonly editReasonBox = signal('');
-  readonly sending = signal(false);
-  readonly reportingPostId = signal<number | null>(null);
-  /** A report is on its way: the dialog button waits and a second Enter does nothing. */
-  readonly reportSending = signal(false);
+  readonly sending = computed(() => {
+    const thread = this.thread();
+    return thread !== null && this.replyState.busy(thread.id);
+  });
+  readonly reportingPostId = computed(() => {
+    const id = this.reportState.target();
+    return id !== null && this.reportable(id) ? id : null;
+  });
+  /** Only this dialog's message determines whether its submit button is busy. */
+  readonly reportSending = this.reportState.sending;
   protected readonly renderRichText = renderRichText;
   protected readonly medalsOf = medalsOf;
   protected readonly countOf = reactionCountOf;
@@ -181,6 +199,34 @@ export class ThreadComponent implements OnDestroy, OnInit {
   constructor() {
     // A compact menu must not reopen unexpectedly after a wider layout is used.
     effect(() => { if (this.actionLayout.expanded()) { this.menuFor.set(null); } });
+    this.postState.connect({
+      thread: () => this.thread(), page: () => this.currentPage(), loading: () => this.loading(),
+      replace: (post) => this.replacePost(post), sessionChanged: () => this.onSessionChanged(),
+      refreshFailed: () => this.reload(),
+    });
+    this.moderationView.connect({ thread: () => this.thread(), page: () => this.currentPage(),
+      loading: () => this.loading(), refresh: () => this.reload(), clearSelection: () => this.picked.clear() });
+    this.replyState.connect({
+      thread: () => this.thread(), loading: () => this.loading(), viewerCurrent: () => this.postState.viewerCurrent(),
+      text: () => this.replyBox(), clear: () => this.clearReply(), published: (post) => {
+        this.insertReply(post);
+        if (post.supportOffered) { this.supportNudge.offer(); }
+      },
+      previousPublished: (cleared) => { this.newReplies.set(true); if (cleared) { focusPendingReply(); } },
+    });
+  }
+
+  private clearReply(): void {
+    const thread = this.thread();
+    if (thread) { this.drafts.save('reply.' + thread.id, ''); }
+    this.replyBox.set(''); this.replySensitive.set(false);
+  }
+
+  private onSessionChanged(): void {
+    this.drafts.clearAll(); this.replyBox.set(''); this.replySensitive.set(false); this.composerThread = null;
+    this.editingPostId.set(null); this.warningPost.set(null); this.reactionPickerFor.set(null);
+    const ref = this.route.snapshot.paramMap.get('id');
+    if (ref) { this.openAt(ref, this.requestedPage(), this.requestedPostRef()); }
   }
 
   ngOnInit(): void {
@@ -216,6 +262,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
    * message may live on page 3 and an anchor is useless on page 0.
    */
   private openAt(ref: string, page: number | null, postRef: string | null): void {
+    this.moderationView.resetContext();
+    this.reportState.resetContext();
+    this.postState.resetContext();
+    this.replyState.resetContext();
     this.locationRequest?.unsubscribe();
     this.threadRequest?.unsubscribe();
     const intent = JSON.stringify([ref, page, postRef]);
@@ -325,26 +375,22 @@ export class ThreadComponent implements OnDestroy, OnInit {
     trigger?.focus();
   }
 
-  /**
-   * A click anywhere else closes the open menu and reaction picker. Clicks
-   * inside the menu anchor or the picker anchor are their own business (the
-   * items close them themselves once their action ran), so they are left
-   * alone. The picker anchor was missing until 2.141.3: the click that opened
-   * the picker bubbled to the document and closed it in the same tick, so no
-   * click (mouse or Enter on the button) ever showed it; only tests setting
-   * the signal did.
-   */
+  /** Each anchor keeps its own layer open, but closes the other one. */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
-    if (event.target instanceof Element && event.target.closest('.menu-anchor, .picker-anchor')) {
-      return;
-    }
-    this.closePostMenu();
-    this.closePicker();
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest('.menu-anchor')) { this.closePostMenu(); }
+    if (!target?.closest('.picker-anchor')) { this.closePicker(); }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event?: Event): void {
+    const fromConfirmation = event?.composedPath().some((node) => node instanceof Element && node.matches('.confirm-dialog'));
+    if (event?.defaultPrevented || fromConfirmation || this.confirm.current?.() || document.querySelector('.confirm-dialog')) { return; }
+    if (this.menuFor() !== null || this.reactionPickerFor() !== null || this.decorateOpen()
+        || this.reportingPostId() !== null || this.reactorsFor() !== null || this.warningPost() || this.historyPostId() !== null) {
+      event?.preventDefault();
+    }
     this.closePostMenu();
     this.closePicker();
     if (this.decorateOpen()) {
@@ -372,6 +418,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */
   focusComposer(): void {
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
     document.querySelector<HTMLTextAreaElement>('#reply-composer textarea')?.focus();
   }
 
@@ -447,7 +494,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     const existing = this.replyBox();
-    this.replyBox.set(existing.trim().length > 0 ? existing + '\n' + quotes : quotes);
+    this.onReplyInput(existing.trim().length > 0 ? existing + '\n' + quotes : quotes);
     this.multiQuote.clear();
     this.focusComposer();
   }
@@ -513,63 +560,19 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  /**
-   * Registers a reaction optimistically: the chip updates the instant it is
-   * pressed and the server confirmation (or the rollback) corrects it after.
-   */
+  /** Reactions and thanks have independent locks, optimistic updates and session scopes. */
   react(post: Post, type: ReactionKind): void {
-    if (!this.auth.isAuthenticated()) {
-      this.signInForThread();
-      return;
-    }
-    const previous: Post = { ...post, reactions: post.reactions.map((entry) => ({ ...entry })) };
-    this.replacePost(withReaction(post, type));
-    this.closePicker();
-
-    this.api.react(post.publicKey || post.id, type).subscribe({
-      next: (result) => {
-        this.replacePost({ ...post, reactionScore: result.reactionScore, myReaction: result.myReaction,
-          reactions: result.reactions });
-      },
-      error: () => {
-        this.replacePost(previous);
-        this.toast.error(this.i18n.t('No se pudo registrar la reacción.'));
-      },
-    });
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
+    if (this.postState.react(post, type)) { focusAfterReaction(post, type); this.closePicker(); }
   }
 
-  /**
-   * Gives or removes a thanks independently from the reaction. The count and
-   * pressed state update immediately, then the server response becomes the
-   * source of truth.
-   */
   toggleThanks(post: Post): void {
-    if (!this.auth.isAuthenticated()) {
-      this.signInForThread();
-      return;
-    }
-    const previous: Post = { ...post };
-    const thanked = post.thankedByMe === true;
-    this.replacePost({
-      ...post,
-      thankedByMe: !thanked,
-      thanksCount: Math.max(0, (post.thanksCount ?? 0) + (thanked ? -1 : 1)),
-    });
-    this.api.thank(post.publicKey || post.id).subscribe({
-      next: (result) => {
-        const current = this.thread()?.posts.items.find((item) => item.id === post.id) ?? post;
-        this.replacePost({ ...current, thanksCount: result.thanksCount, thankedByMe: result.thankedByMe });
-      },
-      error: () => {
-        const current = this.thread()?.posts.items.find((item) => item.id === post.id);
-        this.replacePost({ ...(current ?? post), thanksCount: previous.thanksCount,
-          thankedByMe: previous.thankedByMe });
-        this.toast.error(this.i18n.t('No se pudo registrar el agradecimiento.'));
-      },
-    });
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
+    this.postState.thank(post);
   }
 
   togglePicker(post: Post): void {
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
     this.reactionPickerFor.update((current) => current === post.id ? null : post.id);
   }
 
@@ -584,7 +587,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Fills the composer quoting the given message (a quote of a quote is dropped). */
   quotePost(post: Post): void {
-    this.replyBox.set(withQuote(this.replyBox(), post));
+    this.onReplyInput(withQuote(this.replyBox(), post));
     this.focusComposer();
   }
 
@@ -599,29 +602,12 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   sendReply(): void {
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
     const content = this.replyBox().trim();
     const current = this.thread();
-    if (!content || !current || this.replyTooLong() || this.sending()) {
-      return; // Ctrl+Enter while a send is in flight must not send twice
-    }
-    this.sending.set(true);
-    const sensitive = this.replySensitive();
-    this.api.reply(current.id, content, sensitive).subscribe({
-      next: (created) => {
-        this.drafts.save('reply.' + current.id, '');
-        this.replyBox.set('');
-        this.replySensitive.set(false);
-        this.sending.set(false);
-        this.insertReply(created);
-        if (created.supportOffered) {
-          this.supportNudge.offer();
-        }
-      },
-      error: (error) => {
-        this.sending.set(false);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo publicar la respuesta.')));
-      },
-    });
+    if (!content || !current || !this.canReply() || this.replyTooLong() || this.sending()) { return; }
+    this.replyFocusOrigin = document.activeElement;
+    this.replyState.send(current.id, content, this.replySensitive());
   }
 
   toggleWatch(): void {
@@ -661,38 +647,26 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   askReport(post: Post): void {
-    if (!this.auth.isAuthenticated()) {
-      this.signInForThread();
-      return;
-    }
-    this.reportingPostId.set(post.id);
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
+    if (this.reportable(post.id)) { this.reportState.open(post.id); }
   }
 
-  cancelReport(): void {
-    this.reportingPostId.set(null);
-  }
+  cancelReport(): void { this.reportState.close(); }
 
-  /** The dialog has validated the report; this page only knows which message it is about. */
+  reportBusy(post: Post): boolean { return this.auth.isAuthenticated() && this.reportState.busy(post.id); }
+
+  /** Recheck the account and the visible message immediately before sending. */
   sendReport(report: ReportSubmission): void {
-    const postId = this.reportingPostId();
-    if (postId === null) {
-      return;
-    }
-    if (this.reportSending()) {
-      return;
-    }
-    this.reportSending.set(true);
-    this.api.createReport(postId, report.reason, report.category).subscribe({
-      next: () => {
-        this.reportSending.set(false);
-        this.reportingPostId.set(null);
-        this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
-      },
-      error: (error) => {
-        this.reportSending.set(false);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.')));
-      },
-    });
+    if (!this.auth.isAuthenticated()) { this.signInForThread(); return; }
+    const id = this.reportingPostId();
+    if (id === null) { this.reportState.close(); return; }
+    this.reportState.send(report, () => this.reportable(id));
+  }
+
+  private reportable(id: number): boolean {
+    const post = this.thread()?.posts.items.find((item) => item.id === id);
+    const viewer = this.auth.user();
+    return !this.loading() && !!post && !!viewer && !post.author.staff && post.author.username !== viewer.username;
   }
 
   // ---- Mejor respuesta (hilo resuelto) ----
@@ -763,6 +737,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.replyBox.set(text);
     const current = this.thread();
     if (current) {
+      this.replyState.edited(current.id);
       this.drafts.save('reply.' + current.id, text);
     }
   }
@@ -856,7 +831,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   reload(focusId: string | null = null): void {
     const current = this.thread();
     if (current) {
-      this.pendingFocus = focusId ? { id: focusId, scroll: false } : null;
+      this.pendingFocus = focusId ? { id: focusId, scroll: false, origin: document.activeElement } : null;
       this.load(current.id, this.currentPage());
     }
   }
@@ -884,6 +859,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     const onLastPage = this.currentPage() >= lastPageOf(current);
     this.toast.success(this.i18n.t('Respuesta publicada.'));
     const anchor = 'post-' + (created.publicKey || created.id);
+    if (!onLastPage && this.replyBox().trim()) { this.newReplies.set(true); return; }
     if (!onLastPage) {
       rememberThreadPage(this.router, lastPageOf(current));
       this.pendingFocus = { id: anchor, scroll: true };
@@ -892,8 +868,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     this.thread.set(withReplyAppended(current, created));
     this.newReplies.set(false);
-    // The focus lands on the new message: the send button is disabled again and would drop it to <body>.
-    setTimeout(() => revealAndFocus(anchor), 60);
+    // Keep an active draft or a focus the reader moved while the request was in flight.
+    focusPublishedPost(anchor, this.replyFocusOrigin, () => !!this.replyBox().trim());
   }
 
   /**
@@ -901,7 +877,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
    * published from an earlier page (scrolled into view) or the strip button
    * that replaced the one pressed (deleted ↔ restored; already in view).
    */
-  private pendingFocus: { id: string; scroll: boolean } | null = null;
+  private pendingFocus: { id: string; scroll: boolean; origin?: Element | null } | null = null;
 
   /** Takes a deleted message out of the loaded page and of the counters that showed it. */
   private dropPost(removed: Post): void {
@@ -915,6 +891,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
       this.goToPage(this.currentPage() - 1);
     }
   }
+
+  patchThread(fields: Partial<ThreadDetail>): void { this.thread.update((current) => current ? { ...current, ...fields } : null); }
 
   private replacePost(updated: Post): void {
     const current = this.thread();
@@ -932,6 +910,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   private load(ref: number | string, page: number, intent: string | null = null): void {
+    this.moderationView.resetContext();
+    this.reportState.resetContext();
+    this.postState.resetContext();
+    this.replyState.resetContext();
     this.locationRequest?.unsubscribe();
     this.locationRequest = null;
     this.threadRequest?.unsubscribe();
@@ -940,11 +922,19 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.failed.set(false);
     this.lastRef = ref;
     this.currentPage.set(page);
+    const session = sessionIdentity(this.auth);
     this.threadRequest = this.api.thread(ref, page).subscribe({
       next: (thread) => {
+        if (session !== sessionIdentity(this.auth)) { return; }
+        if (this.composerThread !== thread.id) {
+          this.replyBox.set(''); this.replySensitive.set(false); this.editingPostId.set(null); this.newReplies.set(false);
+          this.composerThread = thread.id;
+        }
+        this.multiQuote.selectThread(thread.id);
         this.thread.set(thread);
         this.picked.retain(thread.posts.items.map((post) => post.id));
         this.loading.set(false);
+        this.postState.loaded();
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
         this.seo.setDescription(firstPost?.content ?? thread.title, 'article');
@@ -954,16 +944,21 @@ export class ThreadComponent implements OnDestroy, OnInit {
           this.replyBox.set(draft);
           this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
         }
+        this.replyState.loaded();
+        this.moderationView.loaded();
+        if (this.loading()) { return; }
         if (this.pendingFocus) {
           const pending = this.pendingFocus;
           this.pendingFocus = null;
-          setTimeout(() => revealAndFocus(pending.id, { scroll: pending.scroll }), 120);
+          setTimeout(() => pending.scroll ? revealAndFocus(pending.id) : focusAfterModerationReload(pending.id, pending.origin ?? null), 120);
           return;
         }
         this.scrollToHash();
       },
       error: (error) => {
+        if (session !== sessionIdentity(this.auth)) { return; }
         this.loading.set(false);
+        this.thread.set(null);
         const status = problemStatus(error);
         if (status === 404 || status === 410) {
           // The page itself says «Hilo no encontrado»; no toast on top.

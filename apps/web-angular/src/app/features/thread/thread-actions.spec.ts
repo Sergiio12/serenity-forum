@@ -103,7 +103,7 @@ describe('ThreadComponent — reacciones y respuesta', () => {
             canModerateContent: () => false,
             can: () => false,
             isAdmin: () => false,
-            user: () => (authed ? AUTHOR : null),
+            user: () => (authed ? { ...AUTHOR, id: 1, username: 'lectora' } : null),
           },
         },
         {
@@ -369,6 +369,25 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.menuFor()).toBeNull();
   });
 
+  it('abrir un menú o el selector cierra la otra capa sin duplicar acciones', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const menu = root.querySelector('.menu-anchor button') as HTMLButtonElement;
+    const picker = root.querySelector('.picker-btn') as HTMLButtonElement;
+
+    menu.click(); fixture.detectChanges();
+    expect(component.menuFor()).not.toBeNull();
+    picker.click(); fixture.detectChanges();
+    expect(component.menuFor()).toBeNull();
+    expect(component.reactionPickerFor()).not.toBeNull();
+    expect(root.querySelector('.post-menu')).toBeNull();
+
+    menu.click(); fixture.detectChanges();
+    expect(component.reactionPickerFor()).toBeNull();
+    expect(component.menuFor()).not.toBeNull();
+    expect(root.querySelector('.picker')).toBeNull();
+  });
+
   it('el selector de reacciones se abre con un clic real y sobrevive al burbujeo hasta el documento', () => {
     const component = create();
     const root = fixture.nativeElement as HTMLElement;
@@ -487,9 +506,11 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.reportSending()).toBe(false);
     expect(component.reportingPostId()).toBe(6);
     expect(fixture.nativeElement.querySelector('.report-dialog')).not.toBeNull();
-    expect(toasts).toEqual(['error: No se pudo enviar la denuncia.']);
+    expect(fixture.nativeElement.querySelector('.report-error')?.textContent).toContain('No se pudo enviar la denuncia.');
+    expect(toasts).toEqual([]); // el aviso no queda oculto detrás del modal
 
-    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' });
+    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' }); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.report-error')).toBeNull();
     http.expectOne('/api/reports').flush({ id: 1 });
     fixture.detectChanges();
     expect(component.reportingPostId()).toBeNull();

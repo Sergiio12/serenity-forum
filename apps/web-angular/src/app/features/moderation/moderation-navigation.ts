@@ -1,4 +1,5 @@
 import { tk } from '../../core/i18n/i18n.service';
+import { ModerationOverview } from '../../core/models/api.models';
 
 export type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'warnings' | 'appeals' | 'isolations' | 'log';
 
@@ -38,6 +39,22 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
   return MODERATION_TABS.filter((tab) => can(tab.permission) && (tab.id !== 'warnings' || !can('moderation.bans')));
 }
 
+/** Counter beside a console section; zero hides the badge. */
+export function tabCount(tab: BanTab, snapshot: ModerationOverview | null, safetyOpen: number): number {
+  switch (tab) {
+    case 'reports': return snapshot?.openReports ?? 0;
+    case 'quarantine': return snapshot?.quarantined ?? 0;
+    case 'appeals': return snapshot?.openAppeals ?? 0;
+    case 'bans': return snapshot?.activeBans ?? 0;
+    case 'safety': return safetyOpen;
+    default: return 0;
+  }
+}
+
+/** Queues wait for a verdict: counts there ask for attention; sanctions do not. */
+export function isQueue(tab: BanTab): boolean {
+  return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
+}
 
 /** Reveal the current console section without scrolling the page itself. */
 export function revealCurrentSection(navigation: HTMLElement | null): void {

@@ -63,4 +63,13 @@
       tbody tr:hover td { background: transparent; }
     }
   }
+
+  /* At large browser fonts the former fixed label column could leave only a
+     few pixels for the value. Stack labels and values before that happens. */
+  @media (max-width: 26.25em) {
+    .console-table.mobile-cards td:not(:first-child):not(.card-actions) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.15rem;
+    }
+  }
 }

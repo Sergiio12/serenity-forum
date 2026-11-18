@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MemberCard } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../icon/icon.component';
+import { isImeKey } from '../keyboard/ime';
 import { renderRichText } from '../rich-text';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { tk } from '../../core/i18n/i18n.service';
@@ -148,6 +149,11 @@ export class PostEditorComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (isImeKey(event)) {
+      // Let the IME handle its candidate keys; cancelling the default can interrupt composition.
+      if (event.key === 'Escape') { event.stopPropagation(); }
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();
       this.saveShortcut.emit();

@@ -6,19 +6,25 @@
     <h1>{{ 'Centro de moderación' | t }}</h1>
     <p class="subtitle">{{ 'Colas, decisiones y actividad del equipo, en un solo lugar.' | t }}</p>
   </div>
-  @if (activeTab() === 'overview' && overview()) {
+  @if (canAudit() && activeTab() === 'overview' && overviewForView()) {
     <div class="console-summary-actions">
       @if (overviewAt(); as updated) {
-        <span class="muted">{{ 'Actualizado {when}' | t: { when: updated | timeAgo } }}</span>
+        <span class="muted">{{ 'Cifras actualizadas {when}' | t: { when: updated | timeAgo } }}</span>
       }
-      <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="loadOverview()"
-              [appBusy]="overviewLoading()">
+      <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="refreshDashboard()"
+              [appBusy]="dashboardLoading()">
         <app-icon name="restore" [size]="13" aria-hidden="true" />
-        {{ overviewLoading() ? ('Actualizando…' | t) : ('Actualizar' | t) }}
+        {{ dashboardLoading() ? ('Actualizando…' | t) : ('Actualizar' | t) }}
       </button>
     </div>
   }
 </div>
+
+@if (canShowQueue('bans') && sanctionCreating() && !banDialogOpen()) {
+  <p class="sanction-pending" role="status"><app-icon name="clock" [size]="14" />
+    {{ 'Se está aplicando una sanción. Cerrar el diálogo no cancela la solicitud.' | t }}
+  </p>
+}
 
 @if (tabs().length === 0) {
   <section class="empty-state">
@@ -46,20 +52,20 @@
 </nav>
 
 <div class="console-main">
-@if (canOpen(activeTab())) {
+@if (canOpen(activeTab()) && canShowQueue(activeTab())) {
 @if (activeTab() === 'overview') {
   @if (overviewFailed()) {
     <div class="empty-state overview-failed" role="alert">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h2>{{ 'No pudimos cargar el resumen' | t }}</h2>
       <p>{{ 'Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [appBusy]="overviewLoading()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="retryOverview($event)" [appBusy]="overviewLoading()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
-  } @else if (!overview()) {
+  } @else if (!overviewForView()) {
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
   }
-  @if (overview(); as snapshot) {
+  @if (overviewForView(); as snapshot) {
     <div class="overview-grid">
       <ng-container *ngTemplateOutlet="statCard; context: { $implicit: snapshot.quarantined, label: ('En cuarentena' | t), tab: 'quarantine', attention: snapshot.quarantined > 0 }" />
       <ng-container *ngTemplateOutlet="statCard; context: { $implicit: snapshot.openReports, label: ('Denuncias abiertas' | t), tab: 'reports', attention: snapshot.openReports > 0 }" />
@@ -74,7 +80,7 @@
     </div>
   }
 
-  @if (overview()) {
+  @if (overviewForView()) {
     <app-team-activity (openLog)="openLogFor('')" />
   }
 
@@ -87,20 +93,28 @@
              [attr.aria-label]="'Inspeccionar el estado de un miembro' | t"
              [value]="inspectorQuery()" (input)="inspectorQuery.set($any($event.target).value)" />
       <button type="submit" class="btn btn-primary btn-sm"
-              [disabled]="inspectorLoading() || !inspectorQuery().trim()">
+              [appBusy]="inspectorLoading()" [disabled]="!inspectorQuery().trim()">
         <app-icon name="search" [size]="14" /> {{ inspectorLoading() ? ('Buscando…' | t) : ('Inspeccionar' | t) }}
       </button>
     </form>
+    @if (inspectorLoading()) {
+      <p class="inspector-status" role="status">{{ 'Buscando la ficha de {name}…' | t: { name: inspectorRequested() } }}</p>
+    }
     @if (inspectorFailed()) {
       <p class="inspector-error" role="alert">
-        {{ 'No se encontró a «{query}» o no se pudo cargar su ficha.' | t: { query: inspectorQuery().trim() } }}
+        {{ inspectorNotFound()
+          ? ('No se encontró a «{query}». Revisa el nombre e inténtalo de nuevo.' | t: { query: inspectorRequested() })
+          : ('No se pudo cargar la ficha de «{query}». Vuelve a intentarlo.' | t: { query: inspectorRequested() }) }}
       </p>
     }
     @if (inspector(); as inspected) {
-      <ng-container *ngTemplateOutlet="dossierTpl; context: {
-        $implicit: contexts()[inspected],
-        loading: inspectorLoading()
-      }"></ng-container>
+      <section class="inspector-result" [attr.aria-label]="'Ficha de {name}' | t: { name: contexts()[inspected].username }">
+        <h3>{{ 'Ficha de {name}' | t: { name: contexts()[inspected].username } }}</h3>
+        <ng-container *ngTemplateOutlet="dossierTpl; context: {
+          $implicit: contexts()[inspected], username: inspected,
+          loading: inspectorLoading()
+        }"></ng-container>
+      </section>
     }
   </section>
 }
@@ -115,12 +129,13 @@
       }
     </header>
     @if (failed()['quarantine']) {
-      <app-load-error [title]="'No pudimos cargar la cola de cuarentena' | t" (retry)="loadQuarantine()" />
+      <app-load-error [title]="'No pudimos cargar la cola de cuarentena' | t" [busy]="quarantineLoading()" (retry)="loadQuarantine(true)" />
     } @else if (quarantineLoading() && quarantine().length === 0) {
+      <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
       <div class="skeleton-block" aria-hidden="true"></div>
     } @else if (quarantine().length === 0) {
       <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay mensajes pendientes de revisión.' | t }}</p></div>
-    } @else if (quarantine().length < (overview()?.quarantined ?? 0)) {
+    } @else if (quarantine().length < (overviewForView()?.quarantined ?? 0)) {
       <p class="muted">{{ 'Se muestran los más antiguos; al atenderlos aparecerán los siguientes.' | t }}</p>
     }
     @if (!failed()['quarantine']) {
@@ -163,16 +178,20 @@
         @if (openContext() === 'quarantine-' + item.postId) {
           <ng-container *ngTemplateOutlet="dossierTpl; context: {
             $implicit: contexts()[item.author.username],
-            loading: contextLoading() === item.author.username
+            username: item.author.username, loading: contextLoading()[item.author.username], failed: contextFailed()[item.author.username]
           }"></ng-container>
         }
         }
         <footer class="report-actions row-actions">
-          <button type="button" class="row-action" (click)="approveQuarantine(item.postId)">
+          <button type="button" class="row-action" (click)="approveQuarantine(item.postId)"
+                  [appBusy]="queueActions.busy(quarantineKey(item.postId), 'approve')"
+                  [disabled]="queueActions.busy(quarantineKey(item.postId), 'reject')">
             <app-icon name="check" [size]="13" /> {{ 'Aprobar y publicar' | t }}
           </button>
           <span class="row-sep" aria-hidden="true"></span>
-          <button type="button" class="row-action danger" (click)="rejectQuarantine(item.postId)">
+          <button type="button" class="row-action danger" (click)="rejectQuarantine(item.postId)"
+                  [appBusy]="queueActions.busy(quarantineKey(item.postId), 'reject')"
+                  [disabled]="queueActions.busy(quarantineKey(item.postId), 'approve')">
             <app-icon name="close" [size]="13" /> {{ 'Rechazar' | t }}
           </button>
         </footer>
@@ -183,54 +202,72 @@
 }
 
 @if (activeTab() === 'safety') {
-  <app-safety-queue (overviewChanged)="safetyOpen.set($event.open)" />
+  <app-safety-queue (overviewChanged)="updateSafetyCount($event.open)" />
 }
 
 @if (activeTab() === 'reports') {
+  <header class="queue-heading">
+    <h2 id="moderation-reports-title" tabindex="-1"><app-icon name="flag" [size]="16" aria-hidden="true" /> {{ 'Denuncias' | t }}</h2>
+    <app-queue-page-status [page]="loading() || failed()['reports'] ? null : reports()" />
+  </header>
   <div class="filter-row">
     @for (option of filters; track option) {
       <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)"
               [attr.aria-pressed]="filter() === option">
-        <app-icon name="flag" [size]="12" /> {{ filterLabels[option] | t }}
+        <app-icon [name]="option === 'OPEN' ? 'flag' : option === 'RESOLVED' ? 'check' : option === 'DISMISSED' ? 'close' : 'list'" [size]="12" /> {{ filterLabels[option] | t }}
       </button>
     }
     @if (selectableReports().length > 0) {
       <span class="spacer"></span>
       <label class="select-all">
-        <input type="checkbox" [checked]="allSelected()"
+        <input type="checkbox" [checked]="allSelected()" [indeterminate]="partiallySelected()"
+               [disabled]="bulkBusy() !== null || anyReportDecision()"
                (change)="toggleSelectAll($any($event.target).checked)" />
-        {{ 'Seleccionar abiertas' | t }}
+        {{ 'Seleccionar abiertas de esta página' | t }}
       </label>
     }
   </div>
 
+  <span class="visually-hidden report-selection-status" role="status" aria-live="polite" aria-atomic="true">
+    {{ selected().size }} {{ selected().size === 1 ? ('denuncia seleccionada' | t) : ('denuncias seleccionadas' | t) }}
+  </span>
   @if (selected().size > 0) {
-    <div class="bulk-bar" role="group" [attr.aria-label]="'Acciones por lote' | t">
-      <span class="bulk-count">
+    <div class="bulk-bar" appReportBatchPosition role="group" [attr.aria-label]="'Acciones por lote' | t">
+      <span class="bulk-count" aria-hidden="true">
+        <app-icon name="flag" [size]="14" />
         <strong>{{ selected().size }}</strong>
         {{ selected().size === 1 ? ('denuncia seleccionada' | t) : ('denuncias seleccionadas' | t) }}
       </span>
-      <input type="text" class="bulk-note" maxlength="400"
-             [attr.aria-label]="'Nota común para el lote (opcional)' | t"
-             [attr.placeholder]="'Nota común para el lote (opcional)' | t"
-             [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
-      <button class="btn btn-primary btn-sm" type="button" [appBusy]="bulkBusy() === 'RESOLVE'" [disabled]="bulkBusy() === 'DISMISS'"
+      <div class="bulk-note-field">
+        <label for="report-bulk-note">{{ 'Nota común (opcional)' | t }}</label>
+        <input id="report-bulk-note" type="text" class="bulk-note" maxlength="400" [readOnly]="bulkBusy() !== null"
+               [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" [appBusy]="bulkBusy() === 'RESOLVE'" [disabled]="bulkBusy() === 'DISMISS' || bulkBlocked()"
               (click)="bulkClose('RESOLVE')">
         <app-icon name="check" [size]="13" /> {{ 'Resolver' | t }}
       </button>
-      <button class="btn btn-ghost btn-sm" type="button" [appBusy]="bulkBusy() === 'DISMISS'" [disabled]="bulkBusy() === 'RESOLVE'"
+      <button class="btn btn-ghost btn-sm" type="button" [appBusy]="bulkBusy() === 'DISMISS'" [disabled]="bulkBusy() === 'RESOLVE' || bulkBlocked()"
               (click)="bulkClose('DISMISS')">
         <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
       </button>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()"><app-icon name="close" [size]="14" /> {{ 'Quitar selección' | t }}</button>
+      <button class="btn btn-ghost btn-sm bulk-clear" type="button" [disabled]="bulkBusy() !== null" (click)="clearReportSelection()"><app-icon name="close" [size]="14" /> {{ 'Quitar selección' | t }}</button>
+      @if (loading()) {
+        <span class="bulk-wait" role="status">{{ 'Actualizando la cola de denuncias…' | t }}</span>
+      } @else if (failed()['reports']) {
+        <span class="bulk-wait" role="status">{{ 'Vuelve a cargar la cola antes de actuar.' | t }}</span>
+      } @else if (anyReportDecision() || (destroying() !== null && selected().has(destroying()!))) {
+        <span class="bulk-wait" role="status">{{ 'Espera a que termine la acción de moderación en curso.' | t }}</span>
+      }
     </div>
   }
 
-  @if (loading()) {
+  @if (failed()['reports']) {
+    <app-load-error [title]="'No pudimos cargar las denuncias' | t" [busy]="loading()" (retry)="loadReports(true)" />
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
-  } @else if (failed()['reports']) {
-    <app-load-error [title]="'No pudimos cargar las denuncias' | t" (retry)="loadReports()" />
   } @else {
     @if (reports(); as page) {
     @if (page.items.length === 0) {
@@ -244,9 +281,12 @@
                [class.selected]="isSelected(report.id)">
         <header>
           @if (report.status === 'OPEN') {
-            <input type="checkbox" class="pick" [checked]="isSelected(report.id)"
-                   [attr.aria-label]="'Seleccionar denuncia {id}' | t: { id: report.id }"
-                   (change)="toggleSelect(report.id, $any($event.target).checked)" />
+            <label class="report-pick" [class.checked]="isSelected(report.id)">
+              <input type="checkbox" class="pick" [checked]="isSelected(report.id)"
+                     [disabled]="bulkBusy() !== null || !!reportDecisions()[report.id]"
+                     [attr.aria-label]="'Seleccionar denuncia {id}' | t: { id: report.id }"
+                     (change)="toggleSelect(report.id, $any($event.target).checked)" />
+            </label>
           }
           <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
             {{ report.status === 'OPEN' ? ('Abierta' | t) : report.status === 'RESOLVED' ? ('Resuelta' | t) : ('Descartada' | t) }}
@@ -313,7 +353,7 @@
           @if (openContext() === 'report-' + report.id) {
             <ng-container *ngTemplateOutlet="dossierTpl; context: {
               $implicit: contexts()[report.content.authorUsername],
-              loading: contextLoading() === report.content.authorUsername,
+              username: report.content.authorUsername, loading: contextLoading()[report.content.authorUsername], failed: contextFailed()[report.content.authorUsername],
               showBan: report.status !== 'OPEN'
             }"></ng-container>
           }
@@ -323,17 +363,22 @@
           <div class="resolution">
             <input type="text" maxlength="400" [attr.placeholder]="'Nota de resolución (opcional)' | t"
                    [attr.aria-label]="'Nota de resolución para el reporte #{id}' | t: { id: report.id }"
+                   [readOnly]="!!reportDecisions()[report.id] || bulkBusy() !== null"
                    [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
-            <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
+            <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)"
+                    [appBusy]="reportDecisions()[report.id] === 'RESOLVE'"
+                    [disabled]="reportDecisions()[report.id] === 'DISMISS' || bulkBusy() !== null || destroying() === report.id">
               <app-icon name="check" [size]="13" /> {{ 'Resolver' | t }}
             </button>
-            <button class="row-action" type="button" (click)="dismiss(report)">
+            <button class="row-action" type="button" (click)="dismiss(report)"
+                    [appBusy]="reportDecisions()[report.id] === 'DISMISS'"
+                    [disabled]="reportDecisions()[report.id] === 'RESOLVE' || bulkBusy() !== null || destroying() === report.id">
               <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
             </button>
             @if (report.content; as content) {
               @if (canSanction()) {
               <span class="row-sep" aria-hidden="true"></span>
-              <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)">
+              <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)" [appBusy]="sanctionCreating()">
                 <app-icon name="lock" [size]="13" /> {{ 'Sancionar autor' | t }}
               </button>
               }
@@ -342,6 +387,7 @@
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action danger" type="button"
                       [appBusy]="destroying() === report.id"
+                      [disabled]="!!reportDecisions()[report.id] || bulkBusy() !== null"
                       (click)="deleteReported(report)">
                 <app-icon name="trash" [size]="13" />
                 {{ destroying() === report.id ? ('Eliminando…' | t) : ('Eliminar mensaje' | t) }}
@@ -372,6 +418,10 @@
 }
 
 @if (activeTab() === 'bans') {
+  <header class="queue-heading">
+    <h2 id="moderation-bans-title" tabindex="-1"><app-icon name="lock" [size]="16" aria-hidden="true" /> {{ 'Sanciones' | t }}</h2>
+    <app-queue-page-status [page]="loading() || failed()['bans'] ? null : bans()" />
+  </header>
   <div class="toolbar">
     <div class="filter-row">
       <button type="button" class="chip" [class.active]="banFilter() === 'active'"
@@ -382,15 +432,16 @@
               (click)="setBanFilter('history')"><app-icon name="clock" [size]="12" /> {{ 'Historial' | t }}</button>
     </div>
     <span class="spacer"></span>
-    <button class="btn btn-primary" type="button" (click)="openBanDialog()">
+    <button class="btn btn-primary" type="button" (click)="openBanDialog()" [appBusy]="sanctionCreating()">
       <app-icon name="lock" [size]="13" /> {{ 'Nueva sanción' | t }}
     </button>
   </div>
 
-  @if (loading()) {
+  @if (failed()['bans']) {
+    <app-load-error [title]="'No pudimos cargar las sanciones' | t" [busy]="loading()" (retry)="loadBans(true)" />
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
     <div class="skeleton-block" aria-hidden="true"></div>
-  } @else if (failed()['bans']) {
-    <app-load-error [title]="'No pudimos cargar las sanciones' | t" (retry)="loadBans()" />
   } @else {
     @if (bans(); as page) {
       @if (page.items.length === 0) {
@@ -402,7 +453,7 @@
         </thead>
         <tbody role="rowgroup">
           @for (ban of page.items; track ban.id) {
-            <tr role="row" [id]="'ban-' + ban.id" [class.inactive]="ban.liftedAt">
+            <tr role="row" [id]="'ban-' + ban.id">
               <td role="cell">
                 <span class="member-cell">
                   <app-avatar [username]="ban.username" [avatarUrl]="ban.avatarUrl" [size]="28" />
@@ -416,21 +467,27 @@
               <td role="cell" [attr.data-label]="'Emitida por' | t">{{ ban.issuedByUsername }}</td>
               <td role="cell" class="remaining" [attr.data-label]="'Restante' | t" [attr.title]="liveSeconds(ban) > 0 ? durationText(liveSeconds(ban)) : null">{{ remainingLabel(ban) | t }}</td>
               <td role="cell" [attr.data-label]="'Estado' | t">
-                @if (ban.liftedAt) {
-                  <span class="state-badge lifted">{{ 'Levantada' | t }}</span>
-                } @else if (ban.remainingSeconds === 0) {
-                  <span class="state-badge expired">{{ 'Expirada' | t }}</span>
-                } @else {
-                  <span class="state-badge active">{{ 'En curso' | t }}</span>
-                }
+                <span aria-live="polite" aria-atomic="true">
+                  @if (isExpired(ban)) {
+                    <span class="state-badge expired">{{ 'Expirada' | t }}</span>
+                  } @else if (ban.liftedAt) {
+                    <span class="state-badge lifted">{{ 'Levantada' | t }}</span>
+                  } @else {
+                    <span class="state-badge active">{{ 'En curso' | t }}</span>
+                  }
+                </span>
               </td>
               <td role="cell" class="card-actions"><span class="row-actions">
-                <button class="row-action" type="button" (click)="openBanDetail(ban)">
+                <button class="row-action" type="button" (click)="openBanDetail(ban)"
+                        [appBusy]="queueActions.busy(sanctionKey(ban.id))">
                   <app-icon name="eye" [size]="13" /> {{ 'Ficha' | t }}
                 </button>
                 @if (!ban.liftedAt && ban.remainingSeconds !== 0) {
-                  <button class="row-action" type="button" (click)="liftBan(ban)">
+                  <button class="row-action" type="button" (click)="liftBan(ban)"
+                          [appBusy]="queueActions.busy(sanctionKey(ban.id))" [appUnavailable]="liveSeconds(ban) === 0"
+                          [attr.title]="liveSeconds(ban) === 0 ? ('Sanción expirada' | t) : null">
                     <app-icon name="unlock" [size]="13" /> {{ 'Levantar' | t }}
+                    @if (liveSeconds(ban) === 0) { <span class="visually-hidden"> · {{ 'Sanción expirada' | t }}</span> }
                   </button>
                 }
               </span></td>
@@ -447,16 +504,16 @@
   }
 }
 
-@if ((activeTab() === 'bans' || activeTab() === 'warnings') && canWarnings()
+@if ((activeTab() === 'bans' || activeTab() === 'warnings') && canWarnings() && canShowQueue('warnings')
      && (activeTab() === 'warnings' || warningLoading() || warningFailed() || warnings().length > 0)) {
   <section class="warn-panel">
     <h2><app-icon name="warn" [size]="14" />
       {{ warningLoading() || warningFailed() ? ('Últimos avisos' | t) : ('Últimos avisos ({n})' | t: { n: warnings().length }) }}
     </h2>
-    @if (warningLoading()) {
+    @if (warningFailed()) {
+      <app-load-error [title]="'No pudimos cargar los avisos' | t" [busy]="warningLoading()" (retry)="loadRecentWarnings(true)" />
+    } @else if (warningLoading()) {
       <div class="skeleton-block" aria-hidden="true"></div>
-    } @else if (warningFailed()) {
-      <app-load-error [title]="'No pudimos cargar los avisos' | t" (retry)="loadRecentWarnings()" />
     } @else if (warnings().length === 0) {
       <div class="empty-state"><p>{{ 'No hay avisos registrados.' | t }}</p></div>
     } @else {
@@ -473,7 +530,7 @@
                 <a routerLink="/miembros/{{ warning.username }}" [appMemberCard]="warning.username">{{ warning.username }}</a>
               </span>
             </td>
-            <td role="cell" [attr.data-label]="'Motivo' | t">{{ warning.reason }}</td>
+            <td role="cell" class="detail" [attr.data-label]="'Motivo' | t">{{ warning.reason }}</td>
             <td role="cell" [attr.data-label]="'Puntos' | t"><span class="points-badge">+{{ warning.points }}</span></td>
             <td role="cell" [attr.data-label]="'Por' | t">{{ warning.issuedByUsername }}</td>
             <td role="cell" class="muted" [attr.data-label]="'Cuándo' | t">{{ warning.createdAt | timeAgo }}</td>
@@ -487,6 +544,10 @@
 
 
 @if (activeTab() === 'appeals') {
+  <header class="queue-heading">
+    <h2 id="moderation-appeals-title" tabindex="-1"><app-icon name="reply" [size]="16" aria-hidden="true" /> {{ 'Apelaciones' | t }}</h2>
+    <app-queue-page-status [page]="loading() || failed()['appeals'] ? null : appeals()" />
+  </header>
   <div class="filter-row">
     @for (option of appealFilters; track option) {
       <button type="button" class="chip" [class.active]="appealFilter() === option"
@@ -499,10 +560,11 @@
     }
   </div>
 
-  @if (loading()) {
+  @if (failed()['appeals']) {
+    <app-load-error [title]="'No pudimos cargar las apelaciones' | t" [busy]="loading()" (retry)="loadAppeals(true)" />
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
     <div class="skeleton-block" aria-hidden="true"></div>
-  } @else if (failed()['appeals']) {
-    <app-load-error [title]="'No pudimos cargar las apelaciones' | t" (retry)="loadAppeals()" />
   } @else {
     @if (appeals(); as page) {
       @if (page.items.length === 0) {
@@ -544,7 +606,7 @@
           @if (openContext() === 'appeal-' + appeal.id) {
             <ng-container *ngTemplateOutlet="dossierTpl; context: {
               $implicit: contexts()[appeal.username],
-              loading: contextLoading() === appeal.username
+              username: appeal.username, loading: contextLoading()[appeal.username], failed: contextFailed()[appeal.username]
             }"></ng-container>
           }
           }
@@ -552,12 +614,17 @@
             <div class="resolution">
               <input type="text" maxlength="30" [attr.placeholder]="'Nombre de otro moderador (opcional)' | t"
                      [attr.aria-label]="'Reasignar la apelación a otro moderador' | t"
-                     [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
-              <button class="row-action" type="button" (click)="assignToMe(appeal)">
+                     [value]="assignee(appeal.id)" [readOnly]="queueActions.busy(appealKey(appeal.id))"
+                     (input)="writeAssignee(appeal.id, $any($event.target).value)" />
+              <button class="row-action" type="button" (click)="assignToMe(appeal)"
+                      [appBusy]="queueActions.busy(appealKey(appeal.id), 'assign-me')"
+                      [disabled]="queueActions.blocked(appealKey(appeal.id), 'assign-me')">
                 <app-icon name="at" [size]="13" /> {{ 'Asignármela' | t }}
               </button>
               @if (assignee(appeal.id).trim()) {
-                <button class="row-action" type="button" (click)="assignToWritten(appeal)">
+                <button class="row-action" type="button" (click)="assignToWritten(appeal)"
+                        [appBusy]="queueActions.busy(appealKey(appeal.id), 'assign-written')"
+                        [disabled]="queueActions.blocked(appealKey(appeal.id), 'assign-written')">
                   <app-icon name="users" [size]="13" /> {{ 'Asignar' | t }}
                 </button>
               }
@@ -565,12 +632,16 @@
             <div class="resolution">
               <input type="text" maxlength="400" [attr.placeholder]="'Nota de resolución (opcional)' | t"
                      [attr.aria-label]="'Nota de resolución para la apelación #{id}' | t: { id: appeal.id }"
-                     [value]="appealNote(appeal.id)"
+                     [value]="appealNote(appeal.id)" [readOnly]="queueActions.busy(appealKey(appeal.id))"
                      (input)="writeAppealNote(appeal.id, $any($event.target).value)" />
-              <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)">
+              <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)"
+                      [appBusy]="queueActions.busy(appealKey(appeal.id), 'accept')"
+                      [disabled]="queueActions.blocked(appealKey(appeal.id), 'accept')">
                 <app-icon name="check" [size]="13" /> {{ 'Aceptar' | t }}
               </button>
-              <button class="btn btn-danger btn-sm" type="button" (click)="resolveAppeal(appeal, false)">
+              <button class="btn btn-danger btn-sm" type="button" (click)="resolveAppeal(appeal, false)"
+                      [appBusy]="queueActions.busy(appealKey(appeal.id), 'reject')"
+                      [disabled]="queueActions.blocked(appealKey(appeal.id), 'reject')">
                 <app-icon name="close" [size]="13" /> {{ 'Rechazar' | t }}
               </button>
             </div>
@@ -595,26 +666,32 @@
       <p class="muted">{{ 'El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir en su muro ni escribirle por mensaje privado, hasta que se retire.' | t }}</p>
       <div class="isolation-fields">
         <input type="text" maxlength="30" [attr.placeholder]="'Miembro aislado' | t" [attr.aria-label]="'Miembro aislado' | t"
-               [ngModel]="isolationUser()" (ngModelChange)="isolationUser.set($event)" />
+               [ngModel]="isolationUser()" [readOnly]="queueActions.busy(isolationFormKey())"
+               (ngModelChange)="isolationUser.set($event)" />
         <span class="muted">{{ 'no puede interactuar con' | t }}</span>
         <input type="text" maxlength="30" [attr.placeholder]="'Perfil objetivo' | t" [attr.aria-label]="'Perfil objetivo de la restricción' | t"
-               [ngModel]="isolationTarget()" (ngModelChange)="isolationTarget.set($event)" />
+               [ngModel]="isolationTarget()" [readOnly]="queueActions.busy(isolationFormKey())"
+               (ngModelChange)="isolationTarget.set($event)" />
       </div>
       <div class="resolution">
         <input type="text" maxlength="400" [attr.placeholder]="'Motivo (opcional, queda en el registro)' | t"
                [attr.aria-label]="'Motivo de la restricción (opcional; queda en el registro)' | t"
-               [ngModel]="isolationReason()" (ngModelChange)="isolationReason.set($event)" />
-        <button class="btn btn-primary" type="button" (click)="createIsolation()">
+               [ngModel]="isolationReason()" [readOnly]="queueActions.busy(isolationFormKey())"
+               (ngModelChange)="isolationReason.set($event)" />
+        <button class="btn btn-primary" type="button" (click)="createIsolation()"
+                [appBusy]="queueActions.busy(isolationFormKey(), 'create')"
+                [disabled]="queueActions.blocked(isolationFormKey(), 'create')">
           <app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}
         </button>
       </div>
     </div>
   </section>
 
-  @if (loading()) {
+  @if (failed()['isolations']) {
+    <app-load-error [title]="'No pudimos cargar los aislamientos' | t" [busy]="loading()" (retry)="loadIsolations(true)" />
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
     <div class="skeleton-block" aria-hidden="true"></div>
-  } @else if (failed()['isolations']) {
-    <app-load-error [title]="'No pudimos cargar los aislamientos' | t" (retry)="loadIsolations()" />
   } @else {
     @if (isolations(); as list) {
       @if (list.length === 0) {
@@ -640,7 +717,9 @@
               <td role="cell" class="detail" [attr.data-label]="'Motivo' | t">{{ iso.reason || '—' }}</td>
               <td role="cell" [attr.data-label]="'Emitido por' | t">{{ iso.issuedByUsername }}</td>
               <td role="cell" class="card-actions">
-                <button class="row-action" type="button" (click)="removeIsolation(iso)">
+                <button class="row-action" type="button" (click)="removeIsolation(iso)"
+                        [appBusy]="queueActions.busy(isolationKey(iso.username, iso.targetUsername), 'remove')"
+                        [disabled]="queueActions.blocked(isolationKey(iso.username, iso.targetUsername), 'remove')">
                   <app-icon name="restore" [size]="13" /> {{ 'Retirar' | t }}
                 </button>
               </td>
@@ -662,18 +741,25 @@
 </div>
 }
 
-@if (banDialogOpen()) {
-  <app-new-ban-dialog [initialTarget]="banTarget()" (created)="onBanCreated()" (cancelled)="closeBanDialog()" />
+@if (canShowQueue('bans') && banDialogOpen()) {
+  <app-new-ban-dialog [initialTarget]="banTarget()" [initialDraft]="banDraft()" [banning]="sanctionCreating()"
+                      (submitted)="createBan($event)" (cancelled)="closeBanDialog()" />
 }
 
-@if (banDetail(); as detail) {
+@if (canShowQueue('bans') && banDetail(); as detail) {
   <app-ban-detail-dialog [ban]="detail" [now]="now()" (lift)="liftBan($event); closeBanDetail()" (closed)="closeBanDetail()" />
 }
 
-<ng-template #dossierTpl let-dossier let-loading="loading" let-showBan="showBan">
+<ng-template #dossierTpl let-dossier let-username="username" let-loading="loading" let-failed="failed" let-showBan="showBan">
   <div class="member-context">
     @if (loading) {
-      <p class="muted">{{ 'Cargando la ficha…' | t }}</p>
+      <p class="muted" role="status">{{ 'Cargando la ficha…' | t }}</p>
+    }
+    @if (failed && !dossier) {
+      <p class="inspector-error" role="alert">{{ 'No se pudo cargar la ficha de {name}.' | t: { name: username } }}</p>
+      <button type="button" class="row-action context-retry" [appBusy]="loading" (click)="retryContext(username, $event)">
+        <app-icon name="restore" [size]="12" /> {{ loading ? ('Cargando…' | t) : ('Reintentar' | t) }}
+      </button>
     }
     @if (dossier) {
       <dl>
@@ -701,20 +787,22 @@
         @if (!dossier.banned && !dossier.muted) {
           <span class="flag calm"><app-icon name="check" [size]="11" /> {{ 'Sin sanciones activas' | t }}</span>
         }
-        <a class="flag link" [routerLink]="['/miembros', dossier.username]">{{ 'Abrir perfil' | t }}</a>
+        <a class="row-action" [routerLink]="['/miembros', dossier.username]">
+          <app-icon name="user" [size]="12" /> {{ 'Abrir perfil' | t }}
+        </a>
         @if (showBan !== false && !dossier.banned && canSanction()) {
-          <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)">
+          <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)" [appBusy]="sanctionCreating()">
             <app-icon name="lock" [size]="12" /> {{ 'Sancionar a {name}' | t: { name: dossier.username } }}
           </button>
         }
       </p>
       @if (isAdmin()) {
-        <div class="related-block">
+        <div class="related-block" role="group" tabindex="-1" [attr.aria-label]="'Cuentas relacionadas' | t">
           @if (related()[dossier.username]; as found) {
           @if (found.length === 0) {
-            <p class="muted">{{ 'Sin cuentas relacionadas conocidas.' | t }}</p>
+            <p class="muted" role="status">{{ 'Sin cuentas relacionadas conocidas.' | t }}</p>
           } @else {
-            <p class="related-title"><app-icon name="users" [size]="12" /> {{ 'Cuentas relacionadas' | t }}</p>
+            <p class="related-title" role="status"><app-icon name="users" [size]="12" /> {{ 'Cuentas relacionadas' | t }}</p>
             <ul class="related-list">
               @for (candidate of found; track candidate.member.username) {
                 <li>
@@ -730,10 +818,10 @@
             <p class="muted" role="alert">{{ 'No se pudieron comprobar las cuentas relacionadas.' | t }}</p>
           }
           <button type="button" class="row-action"
-                  [appBusy]="relatedLoading() === dossier.username"
-                  (click)="loadRelated(dossier.username)">
+                  [appBusy]="!!relatedLoading()[dossier.username]"
+                  (click)="loadRelated(dossier.username, $event)">
             <app-icon name="users" [size]="12" />
-            {{ relatedLoading() === dossier.username ? ('Comprobando…' | t)
+            {{ relatedLoading()[dossier.username] ? ('Comprobando…' | t)
               : relatedFailed()[dossier.username] ? ('Reintentar' | t) : ('Comprobar cuentas relacionadas' | t) }}
           </button>
         }

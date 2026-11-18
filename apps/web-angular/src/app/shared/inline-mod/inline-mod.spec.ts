@@ -67,6 +67,15 @@ describe('InlineModBarComponent', () => {
     expect(bar()?.querySelector('button.danger')?.textContent).toContain('Eliminar');
   });
 
+  it('does not clear a selection when Escape was already handled by a closing layer', () => {
+    host.count.set(1);
+    fixture.detectChanges();
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    event.preventDefault();
+    document.dispatchEvent(event);
+    expect(host.cleared).toBe(0);
+  });
+
   it('the clear button and Escape empty the selection, unless a batch is running', () => {
     host.count.set(1);
     fixture.detectChanges();

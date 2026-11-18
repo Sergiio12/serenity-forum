@@ -240,6 +240,7 @@ describe('HomeComponent — portada del foro', () => {
     expect(el.querySelector<HTMLAnchorElement>('.latest-title')!.getAttribute('href')).toBe(
       '/t/44444444-4444-4444-4444-444444444444#post-99999999-1111-0000-0000-000000000910',
     );
+    expect(el.querySelector<HTMLAnchorElement>('.latest-title')!.title).toBe('No puedo dormir');
     expect(el.querySelector('.board-latest .username-link')!.textContent!.trim()).toBe(
       'nube_tinta',
     );

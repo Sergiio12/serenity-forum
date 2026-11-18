@@ -299,7 +299,7 @@ public class SafetySignalService {
      */
     @Transactional
     public SafetySignalDto review(String key, String reviewerUsername, SafetyReviewRequest request) {
-        SafetySignal signal = signals.findByPublicKey(key)
+        SafetySignal signal = signals.findByPublicKeyForReview(key)
                 .orElseThrow(() -> new NotFoundException("Señal de apoyo", key));
         if (signal.getStatus() != SafetySignalStatus.OPEN) {
             throw new BadRequestException("Esa señal ya fue revisada.");

@@ -11,6 +11,20 @@ fonts, CSP, keyboard behavior, responsive layout, and reduced-motion support.
 Use the project's existing components and tests; do not introduce a framework
 or dependency merely because a skill recommends one.
 
+## Modern web platform guidance
+
+Before implementing or updating HTML, CSS, or client-side JavaScript, consult
+[modern-web-guidance](.agents/skills/modern-web-guidance/SKILL.md): search for
+focused, 2–5 word English descriptions of each web platform capability, then
+retrieve the relevant specific and discipline guides. Follow their browser
+fallbacks and verify the result against the project’s accessibility, security,
+translations, and established design. Do not add a dependency or replace an
+existing interaction just to adopt a newer API. Use `DISABLE_TELEMETRY=1` for
+its CLI; the first `npx` invocation needs npm registry access. Do not run its
+`legacy-scan` unless the user requests a broad modernization or legacy scan.
+When delivering a change guided by the skill, include its required
+`### Modern Web Guidance` disclosure with the applied rules.
+
 ## Design routing
 
 1. **Before UI work**, consult

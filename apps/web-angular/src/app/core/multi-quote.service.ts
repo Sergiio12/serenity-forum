@@ -1,49 +1,54 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
+import { AuthStore } from './auth-store';
 import { Post } from './models/api.models';
+import { sessionIdentity } from './session-identity';
 
-/**
- * Multi-quote selection state, the XenForo way: pick several messages while
- * reading and pour them all into the composer at once. Selection is per
- * thread and cleared when it is inserted or dismissed.
- */
-@Injectable({ providedIn: 'root' })
+interface QuoteContext { threadId: number; session: string }
+const EMPTY: ReadonlyMap<number, Post> = new Map();
+
+/** A thread view owns its selection; it never follows another thread or session. */
+@Injectable()
 export class MultiQuoteService {
-  private readonly selected = signal<ReadonlyMap<number, Post>>(new Map());
+  private readonly auth = inject(AuthStore);
+  private readonly context = signal<QuoteContext | null>(null);
+  private readonly selected = signal<ReadonlyMap<number, Post>>(EMPTY);
+  private readonly visible = computed(() => {
+    const context = this.context();
+    return context && context.session === sessionIdentity(this.auth) ? this.selected() : EMPTY;
+  });
 
-  /** Number of selected messages. */
-  readonly count = signal(0);
+  /** Number of selected messages, hidden immediately on a session change. */
+  readonly count = computed(() => this.visible().size);
 
-  /** Whether a message is part of the current selection. */
-  has(postId: number): boolean {
-    return this.selected().has(postId);
-  }
-
-  /** Adds or removes a message from the selection. */
-  toggle(post: Post): void {
-    const next = new Map(this.selected());
-    if (next.has(post.id)) {
-      next.delete(post.id);
-    } else {
-      next.set(post.id, post);
+  /** The numeric id stays stable across public-key URLs and pages of one thread. */
+  selectThread(threadId: number): void {
+    const session = sessionIdentity(this.auth);
+    const previous = this.context();
+    if (previous?.threadId !== threadId || previous.session !== session) {
+      this.selected.set(EMPTY);
+      this.context.set({ threadId, session });
     }
+  }
+
+  has(postId: number): boolean { return this.visible().has(postId); }
+
+  /** Adds or removes a message from the current selection. */
+  toggle(post: Post): void {
+    const context = this.context();
+    if (!context || !this.auth.isAuthenticated()) { return; }
+    this.selectThread(context.threadId);
+    const next = new Map(this.selected());
+    if (next.has(post.id)) { next.delete(post.id); } else { next.set(post.id, post); }
     this.selected.set(next);
-    this.count.set(next.size);
   }
 
-  /** Empties the selection. */
-  clear(): void {
-    this.selected.set(new Map());
-    this.count.set(0);
-  }
+  clear(): void { this.selected.set(EMPTY); }
 
-  /**
-   * Renders every selected message as a blockquote with attribution, in
-   * selection order, ready for the composer.
-   */
+  /** Renders selected messages as attributed blockquotes in selection order. */
   renderQuotes(): string {
     const parts: string[] = [];
-    for (const post of this.selected().values()) {
+    for (const post of this.visible().values()) {
       const quoted = post.content.split('\n').map((line) => '> ' + line).join('\n');
       parts.push('> @' + post.author.username + ' escribió:\n' + quoted);
     }

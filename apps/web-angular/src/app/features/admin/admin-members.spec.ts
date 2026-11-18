@@ -135,6 +135,20 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
     }).compileComponents();
   });
 
+  it('la búsqueda de miembros no se ejecuta en el keyup del IME y conserva su botón de envío', () => {
+    const component = boot();
+    const search = jest.spyOn(component, 'searchMembers');
+    const field = fixture.nativeElement.querySelector('.search-row input') as HTMLInputElement;
+    const form = field.closest('form')!;
+    expect(form.querySelector('button[type="submit"]')).not.toBeNull();
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(search).not.toHaveBeenCalled();
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
   describe('permisos personalizados', () => {
     it('abrir carga catálogo y efectivos, y pinta el borrador con lo que está activo', () => {
       const component = boot();

@@ -95,6 +95,59 @@ describe('ManagedTagsComponent — vocabulario de etiquetas', () => {
     expect(loads).toEqual(['', 'ansiedad']);
   });
 
+  it('busca etiquetas con un formulario, sin ejecutar el keyup de confirmación del IME', () => {
+    const component = setup();
+    component.query.set('calma'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('.tag-search input') as HTMLInputElement;
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(loads).toEqual(['']);
+    const form = field.closest('form')!;
+    expect(form.querySelector('button[type="submit"]')).not.toBeNull();
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(loads).toEqual(['', 'calma']);
+  });
+
+  it('no renombra al confirmar una composición, y Escape del IME conserva el borrador', () => {
+    const component = setup();
+    component.startRename(component.tags()[0]); component.renameDraft.set('Nuevo nombre'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('.managed-tag-rename-form input') as HTMLInputElement;
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true }));
+    expect(renameCalls).toEqual([]);
+    expect(component.renameTarget()).toBe('salud-mental');
+    expect(component.renameDraft()).toBe('Nuevo nombre');
+    field.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(renameCalls).toEqual([{ slug: 'salud-mental', title: 'Nuevo nombre' }]);
+  });
+
+  it('el sinónimo conserva Escape durante la composición y se añade solo al enviar el formulario', () => {
+    const component = setup();
+    component.aliasTarget.set('salud-mental'); component.newAlias.set('crisis'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('.managed-tag-alias-form input') as HTMLInputElement;
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }));
+    expect(aliasCalls).toEqual([]);
+    expect(component.aliasTarget()).toBe('salud-mental');
+    field.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(aliasCalls).toEqual([{ slug: 'salud-mental', alias: 'crisis' }]);
+  });
+
+  it('Escape normal todavía cancela los dos editores', () => {
+    const component = setup();
+    component.startRename(component.tags()[0]); fixture.detectChanges();
+    const title = fixture.nativeElement.querySelector('.managed-tag-rename-form input') as HTMLInputElement;
+    title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(component.renameTarget()).toBe('');
+    component.aliasTarget.set('salud-mental'); component.newAlias.set('crisis'); fixture.detectChanges();
+    const alias = fixture.nativeElement.querySelector('.managed-tag-alias-form input') as HTMLInputElement;
+    alias.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(component.aliasTarget()).toBe('');
+    expect(component.newAlias()).toBe('');
+  });
+
   it('el catálogo que no llega ofrece reintento y no muestra un vacío falso', () => {
     loadFails = true;
     const component = setup();

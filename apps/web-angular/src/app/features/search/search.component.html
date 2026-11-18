@@ -27,11 +27,11 @@
 </div>
 
 <section class="card search-box">
-  <div class="card-body">
-    <input type="search" maxlength="200" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
-           [(ngModel)]="query" (keyup.enter)="submit()" />
-    <button class="btn btn-primary" type="button" (click)="submit()"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
-  </div>
+  <form class="card-body" role="search" appStableImeSubmit [attr.aria-label]="'Búsqueda' | t" (ngSubmit)="submit()">
+    <input type="search" name="q" enterkeyhint="search" maxlength="200" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
+           [(ngModel)]="query" />
+    <button class="btn btn-primary" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
+  </form>
   @if (!author()) {
     <div class="filter-row" role="group" [attr.aria-label]="'Filtros de búsqueda' | t">
       <div class="segmented" role="group" [attr.aria-label]="'Dónde buscar' | t">

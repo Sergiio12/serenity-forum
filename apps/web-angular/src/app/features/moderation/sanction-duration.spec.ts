@@ -38,8 +38,13 @@ describe('sanction-duration', () => {
     it('cuenta el tiempo vivo contra el reloj que se le pasa', () => {
       expect(liveSeconds(temporal, now)).toBe(21_600);
       expect(liveSeconds(temporal, now + 3_600_000)).toBe(18_000);
+      const expiry = new Date(temporal.expiresAt).getTime();
+      expect(liveSeconds(temporal, expiry - 1)).toBe(1);
+      expect(liveSeconds(temporal, expiry)).toBe(0);
       expect(liveSeconds({ ...temporal, liftedAt: '2026-09-15T07:00:00Z' }, now)).toBe(0);
       expect(liveSeconds({ ...temporal, expiresAt: null, remainingSeconds: -1 }, now)).toBe(-1);
+      expect(liveSeconds({ ...temporal, expiresAt: null, remainingSeconds: -1, liftedAt: '2026-09-15T07:00:00Z' }, now))
+        .toBe(0);
     });
 
     it('la etiqueta de la tabla es compacta y habla del estado cuando toca', () => {
@@ -47,7 +52,14 @@ describe('sanction-duration', () => {
       expect(remainingLabel({ ...temporal, expiresAt: '2026-09-18T07:30:00Z' }, now)).toBe('2d 19h');
       expect(remainingLabel({ ...temporal, expiresAt: '2026-09-15T12:04:10Z' }, now)).toBe('4m 10s');
       expect(remainingLabel({ ...temporal, liftedAt: '2026-09-15T07:00:00Z' }, now)).toBe('Levantada');
+      expect(remainingLabel(temporal, new Date(temporal.expiresAt).getTime())).toBe('Expirada');
+      const swept = { ...temporal, remainingSeconds: 0, liftedAt: '2026-09-15T18:01:00Z',
+        liftedByUsername: null, liftNote: 'Sanción expirada' };
+      expect(remainingLabel(swept, now)).toBe('Expirada');
+      expect(remainingLabel({ ...swept, liftedByUsername: 'Eva' }, now)).toBe('Levantada');
       expect(remainingLabel({ ...temporal, expiresAt: null, remainingSeconds: -1 }, now)).toBe('Permanente');
+      expect(remainingLabel({ ...temporal, expiresAt: null, remainingSeconds: -1, liftedAt: '2026-09-15T07:00:00Z' }, now))
+        .toBe('Levantada');
     });
 
     it('la duración original y la parte cumplida salen de las fechas, no del contador', () => {

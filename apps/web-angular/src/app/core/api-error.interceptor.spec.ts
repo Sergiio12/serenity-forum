@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { lastValueFrom, of, throwError } from 'rxjs';
+import { Subject, lastValueFrom, of, throwError } from 'rxjs';
 
 import { apiErrorInterceptor } from './api-error.interceptor';
 import { AuthStore } from './auth-store';
@@ -9,14 +9,20 @@ describe('apiErrorInterceptor — acciones de invitados', () => {
   let expired: number;
   let redirected: number;
   let authenticated: boolean;
+  let epoch: number;
+  let token: string | null;
 
   beforeEach(() => {
     expired = 0;
     redirected = 0;
     authenticated = false;
+    epoch = 0;
+    token = null;
     TestBed.configureTestingModule({
       providers: [{ provide: AuthStore, useValue: {
         isAuthenticated: () => authenticated,
+        sessionEpoch: () => epoch,
+        token: () => token,
         sessionExpired: () => expired++,
         redirectGuestToLogin: () => redirected++,
       } }],
@@ -75,6 +81,41 @@ describe('apiErrorInterceptor — acciones de invitados', () => {
     expect(next).toHaveBeenCalledTimes(1);
     expect(expired).toBe(1);
     expect(redirected).toBe(0);
+  });
+
+  it('un 401 de la cuenta anterior no cierra una sesión nueva', () => {
+    authenticated = true;
+    epoch = 1;
+    token = 'antiguo';
+    const pending = new Subject<never>();
+    const request = new HttpRequest('GET', '/api/moderation/log');
+    const result = TestBed.runInInjectionContext(() => apiErrorInterceptor(request, () => pending));
+    result.subscribe({ error: () => undefined });
+    epoch = 2;
+    token = 'nuevo';
+    pending.error(new HttpErrorResponse({ status: 401 }));
+    expect(expired).toBe(0);
+  });
+
+  it('un 401 de una lectura iniciada como invitado no cierra la sesión recién abierta', () => {
+    const pending = new Subject<never>();
+    const request = new HttpRequest('GET', '/api/threads');
+    const result = TestBed.runInInjectionContext(() => apiErrorInterceptor(request, () => pending));
+    result.subscribe({ error: () => undefined });
+    authenticated = true;
+    epoch = 1;
+    token = 'nuevo';
+    pending.error(new HttpErrorResponse({ status: 401 }));
+    expect(expired).toBe(0);
+  });
+
+  it('deja que la verificación de sesión gestione su propio 401 versionado', async () => {
+    authenticated = true;
+    epoch = 1;
+    token = 'vigente';
+    const { result } = dispatch('/api/auth/me', 'GET', 401);
+    await expect(lastValueFrom(result)).rejects.toMatchObject({ status: 401 });
+    expect(expired).toBe(0);
   });
 
   it('una contraseña errónea en reauth no caduca la sesión', async () => {

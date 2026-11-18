@@ -10,6 +10,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /**
  * Word filters of the automoderation tab: the rules that screen every new
@@ -20,7 +21,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 @Component({
   selector: 'app-word-filters',
   standalone: true,
-  imports: [BusyDirective, AppIconComponent, RelativeTimePipe, TPipe],
+  imports: [BusyDirective, StableImeSubmitDirective, AppIconComponent, RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-filters.component.html',
   styleUrl: './word-filters.component.scss',

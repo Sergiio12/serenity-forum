@@ -97,7 +97,8 @@ describe('CategoryComponent — tablón de categoría', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ slug: 'desahogo' })) },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => authed, isStaff: () => false, canModerateContent: () => false } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authed, user: () => authed ? { id: 1, username: 'nube_tinta' } : null,
+          isStaff: () => false, canModerateContent: () => false } },
         {
           provide: ForumApi,
           useValue: {
@@ -147,6 +148,13 @@ describe('CategoryComponent — tablón de categoría', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Desahogo — Serenity');
     expect(component.board()!.threadsCount).toBe(8);
     expect(el.textContent).toContain('Hilo de prueba 1');
+  });
+
+  it('ofrece Nuevo hilo también al visitante, con destino protegido por el guardia de sesión', () => {
+    setup();
+    const link = fixture.nativeElement.querySelector<HTMLAnchorElement>('a[href="/c/desahogo/nuevo"]');
+    expect(link?.textContent).toContain('Nuevo hilo');
+    expect(link?.querySelector('app-icon')).not.toBeNull();
   });
 
   it('enlaza los hilos con su clave pública, no con el id numérico', () => {

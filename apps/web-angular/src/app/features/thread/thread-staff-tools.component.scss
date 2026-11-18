@@ -1,7 +1,7 @@
-:host { display: block; }
+:host { display: block; min-width: 0; }
 
-/* Franja de moderación separada de las acciones de miembro, igual que en
-   el perfil: etiqueta a la izquierda y acciones compactas a la derecha. */
+/* A separate, consistently outlined strip keeps staff actions distinct from
+   the reader's controls, while wrapping naturally at larger text sizes. */
 .mod-strip {
   display: flex;
   align-items: center;
@@ -43,32 +43,55 @@
   transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
 
   &:hover { color: var(--warn); background: var(--warn-soft); }
-
   &.danger:hover { color: var(--danger-text); background: var(--danger-soft); }
-
   &.restore:hover { color: var(--brand); background: var(--brand-soft); }
+  &.busy { cursor: progress; }
 }
 
 .staff-panel {
+  min-width: 0;
   margin: 0.8rem 0 1.2rem;
 
-  h3 {
-    margin: 0 0 0.7rem;
+  h2 {
+    margin: 0 0 0.9rem;
     font-size: 0.95rem;
     color: var(--text-strong);
   }
+}
+
+.staff-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.staff-field {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  justify-items: start;
+  gap: 0.45rem;
 
   label {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin: 0 0.7rem 0.5rem 0;
     color: var(--text-muted);
     font-size: 0.82rem;
-
-    input,
-    select {
-      min-width: 15rem;
-    }
+    font-weight: 600;
   }
+
+  input, select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  button { max-width: 100%; }
 }
+
+.boards-error, .boards-loading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.boards-error { color: var(--danger-text); }

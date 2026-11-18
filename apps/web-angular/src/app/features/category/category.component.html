@@ -11,7 +11,7 @@
 
 <div class="page-head">
   <div>
-    <h1><app-icon [name]="boardIcon()" [size]="18" /> {{ board()?.name ?? '…' }}</h1>
+    <h1 tabindex="-1"><app-icon [name]="boardIcon()" [size]="18" /> {{ board()?.name ?? '…' }}</h1>
     @if (board()?.description; as description) {
       <p class="subtitle">{{ description }}</p>
     }
@@ -21,9 +21,7 @@
       <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
         <app-icon name="book" [size]="14" /> {{ 'Recursos' | t }}
       </a>
-      @if (auth.isAuthenticated()) {
-        <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']"><app-icon name="plus" [size]="14" /> {{ 'Nuevo hilo' | t }}</a>
-      }
+      <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']"><app-icon name="plus" [size]="14" /> {{ 'Nuevo hilo' | t }}</a>
     </div>
   }
 </div>
@@ -77,7 +75,7 @@
         <div class="thread-main">
           <div class="thread-title">
             @if (auth.canModerateContent()) {
-              <input type="checkbox" class="mod-pick" [checked]="picked.has(thread.id)"
+              <input type="checkbox" class="mod-pick" [id]="'category-pick-' + thread.id" [checked]="picked.has(thread.id)"
                      (change)="picked.set(thread.id, $any($event.target).checked)"
                      [attr.aria-label]="'Seleccionar «{title}» para moderar' | t: { title: thread.title }" />
             }
@@ -136,7 +134,8 @@
   }
 </section>
 
-@if (auth.canModerateContent()) {
-  <app-category-inline-mod [threads]="threads().items" [selection]="picked" (changed)="retry()" />
+@if (auth.canModerateContent() && !loading() && !failed() && board()) {
+  <app-category-inline-mod [threads]="threads().items" [selection]="picked" [context]="moderation.contextSignal()"
+                           (changed)="afterModeration($event)" />
 }
 }

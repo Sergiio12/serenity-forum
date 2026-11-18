@@ -68,29 +68,44 @@ export interface SanctionWindow {
   expiresAt: string | null;
   remainingSeconds: number;
   liftedAt: string | null;
+  liftedByUsername?: string | null;
+  liftNote?: string | null;
 }
 
 /** Live remaining seconds of a sanction at `nowMs`: -1 permanent, 0 over or lifted. */
 export function liveSeconds(ban: SanctionWindow, nowMs: number): number {
+  if (ban.liftedAt) {
+    return 0;
+  }
   if (ban.remainingSeconds < 0) {
     return -1;
   }
-  if (ban.liftedAt || ban.remainingSeconds === 0) {
+  if (ban.remainingSeconds === 0) {
     return 0;
   }
   if (ban.expiresAt) {
-    return Math.max(0, Math.floor((new Date(ban.expiresAt).getTime() - nowMs) / 1000));
+    // The last fraction of a second is still active, just as on the server.
+    return Math.max(0, Math.ceil((new Date(ban.expiresAt).getTime() - nowMs) / 1000));
   }
   return ban.remainingSeconds;
 }
 
+/** The API records an automatic expiry with this note and no lifting moderator. */
+export function isExpired(ban: SanctionWindow, nowMs: number): boolean {
+  const swept = !!ban.liftedAt && !!ban.expiresAt && !ban.liftedByUsername && ban.liftNote === 'Sanción expirada';
+  return swept || (!ban.liftedAt && liveSeconds(ban, nowMs) === 0);
+}
+
 /** Compact remaining time for the table («2d 5h», «3h 12m», «4m 10s»), or the state word. */
 export function remainingLabel(ban: SanctionWindow, nowMs: number): string {
-  if (ban.remainingSeconds < 0) {
-    return tk('Permanente');
+  if (isExpired(ban, nowMs)) {
+    return tk('Expirada');
   }
   if (ban.liftedAt) {
     return tk('Levantada');
+  }
+  if (ban.remainingSeconds < 0) {
+    return tk('Permanente');
   }
   const seconds = liveSeconds(ban, nowMs);
   const days = Math.floor(seconds / 86_400);

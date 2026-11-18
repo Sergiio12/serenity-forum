@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 
 /** Texts and tone of a confirmation dialog. */
 export interface ConfirmOptions {
@@ -9,34 +9,56 @@ export interface ConfirmOptions {
   danger?: boolean;
 }
 
-/** Internal state of a pending confirmation. */
+/** Optional lifetime of a question containing session-scoped information. */
+export interface ConfirmScope {
+  /** Also checked on render and on acceptance, before a scheduled cleanup can run. */
+  isCurrent: () => boolean;
+  /** Aborting any owner closes this question, not a subsequent unrelated one. */
+  signals?: readonly AbortSignal[];
+}
+
 interface PendingConfirm extends ConfirmOptions {
+  scope?: ConfirmScope;
   resolve: (confirmed: boolean) => void;
 }
 
-/**
- * Promise based confirmation dialogs: any component calls {@link confirm} and the
- * single `<app-confirm-outlet>` rendered in the shell displays the dialog.
- */
+/** One promise-based confirmation at a time, rendered in the shell. */
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
   private readonly pending = signal<PendingConfirm | null>(null);
 
-  readonly current = this.pending.asReadonly();
+  /** Never render an old account's question while its owner awaits cleanup. */
+  readonly current = computed(() => {
+    const request = this.pending();
+    return request && (request.scope?.isCurrent() ?? true) ? request : null;
+  });
 
-  /** Opens the dialog and resolves with the user's choice. */
-  confirm(options: ConfirmOptions): Promise<boolean> {
+  confirm(options: ConfirmOptions, scope?: ConfirmScope): Promise<boolean> {
+    if (this.pending() || (scope && (!scope.isCurrent() || scope.signals?.some((item) => item.aborted)))) {
+      return Promise.resolve(false);
+    }
     return new Promise((resolve) => {
-      this.pending.set({ ...options, resolve });
+      const abort = () => {
+        if (this.pending() === request) { this.settle(false); }
+      };
+      const request: PendingConfirm = {
+        ...options, scope,
+        resolve: (confirmed) => {
+          scope?.signals?.forEach((item) => item.removeEventListener('abort', abort));
+          resolve(confirmed);
+        },
+      };
+      this.pending.set(request);
+      scope?.signals?.forEach((item) => item.addEventListener('abort', abort, { once: true }));
     });
   }
 
-  /** Closes the dialog with the given answer. */
+  /** Closes the current dialog; an invalidated question can never be accepted. */
   settle(confirmed: boolean): void {
     const request = this.pending();
     if (request) {
       this.pending.set(null);
-      request.resolve(confirmed);
+      request.resolve(confirmed && (request.scope?.isCurrent() ?? true));
     }
   }
 }

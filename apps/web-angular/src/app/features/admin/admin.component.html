@@ -24,12 +24,13 @@
 
 <div class="console-main">
 @if (activeTab() === 'users') {
-  <div class="search-row">
+  <form class="search-row" role="search" appStableImeSubmit [attr.aria-label]="'Buscar miembro por nombre de usuario' | t"
+        (submit)="searchMembers(); $event.preventDefault()">
     <span class="search-icon"><app-icon name="search" [size]="15" /></span>
-    <input type="search" [attr.placeholder]="'Buscar miembro por nombre de usuario…' | t" [attr.aria-label]="'Buscar miembro por nombre de usuario' | t" [value]="query()"
-           (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
-    <button class="btn btn-primary" type="button" (click)="searchMembers()"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
-  </div>
+    <input type="search" name="username" [attr.placeholder]="'Buscar miembro por nombre de usuario…' | t" [attr.aria-label]="'Buscar miembro por nombre de usuario' | t" [value]="query()"
+           (input)="query.set($any($event.target).value)" />
+    <button class="btn btn-primary" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
+  </form>
 
   @if (draft(); as pending) {
     <div class="draft-panel" [class.mute]="pending.type === 'mute'" [class.warn]="pending.type === 'warn'"

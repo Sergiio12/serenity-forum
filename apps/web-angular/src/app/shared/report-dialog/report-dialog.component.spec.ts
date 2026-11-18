@@ -51,11 +51,56 @@ describe('ReportDialogComponent — denuncia compartida', () => {
     const alert = element().querySelector('[role="alert"]');
     expect(alert!.textContent).toContain('al menos 5 caracteres');
     expect(element().querySelector('textarea')!.getAttribute('aria-invalid')).toBe('true');
+    expect(element().querySelector('textarea')!.getAttribute('aria-describedby')).toBe(alert!.id);
 
     // Writing enough clears the message without another click.
     fixture.componentInstance.onReasonInput('insulta a otra persona');
     fixture.detectChanges();
     expect(element().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('traduce el mensaje de validación también en inglés', async () => {
+    await TestBed.inject(I18nService).set('en');
+    fixture.componentInstance.onReasonInput('bad'); fixture.componentInstance.submit(); fixture.detectChanges();
+    expect(element().querySelector('[role="alert"]')?.textContent).toContain('at least 5 characters');
+  });
+
+  it('anuncia un fallo del servidor dentro del diálogo y lo descarta al editar o volver a enviar', () => {
+    const edited = jest.fn();
+    fixture.componentInstance.edited.subscribe(edited);
+    fixture.componentRef.setInput('serverError', 'No se pudo enviar. Inténtalo de nuevo.'); fixture.detectChanges();
+    const alert = element().querySelector<HTMLElement>('.report-error')!;
+    const textarea = element().querySelector('textarea')!;
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.textContent).toContain('Inténtalo de nuevo');
+    expect(textarea.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(textarea.getAttribute('aria-invalid')).toBe('false'); // un 503 no invalida el campo
+    fixture.componentInstance.onReasonInput('Motivo suficiente');
+    expect(edited).toHaveBeenCalledTimes(1);
+    fixture.componentInstance.selectCategory('SPAM');
+    expect(edited).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.submit();
+    expect(edited).toHaveBeenCalledTimes(3);
+    fixture.componentRef.setInput('serverError', null); fixture.detectChanges();
+    expect(element().querySelector('.report-error')).toBeNull();
+    expect(textarea.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('no altera ni vuelve a enviar el motivo mientras la denuncia está en curso', () => {
+    fixture.componentInstance.onReasonInput('Un motivo que ya se está enviando');
+    fixture.componentRef.setInput('busy', true); fixture.detectChanges();
+    const textarea = element().querySelector('textarea') as HTMLTextAreaElement;
+    expect(textarea.readOnly).toBe(true);
+    expect(Array.from(element().querySelectorAll<HTMLButtonElement>('.report-category')).every((button) => button.disabled)).toBe(true);
+    fixture.componentInstance.onReasonInput('Intento de cambio durante el envío');
+    fixture.componentInstance.selectCategory('SPAM');
+    fixture.componentInstance.submit();
+    expect(submissions).toEqual([]);
+    expect(fixture.componentInstance.reason()).toBe('Un motivo que ya se está enviando');
+    expect(fixture.componentInstance.category()).toBe('RULE_BREAK');
+    expect(textarea.value).toBe('Un motivo que ya se está enviando');
+    expect(element().querySelector('.report-pending')?.textContent).toContain('seguirá enviándose');
+    expect(element().querySelector('.report-actions .btn-ghost')?.textContent).toContain('Cerrar');
   });
 
   it('emite motivo recortado y categoría elegida; cancelar avisa al padre', () => {

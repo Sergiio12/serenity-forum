@@ -11,6 +11,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { NotificationStore } from '../../core/notification-store';
+import { moderationNotificationMock } from './moderation-notification.mock';
 import { MemberContext, ModerationOverview, Page, RelatedAccount, Report } from '../../core/models/api.models';
 
 const buildReport = (id: number, status: Report['status']): Report => ({
@@ -178,11 +179,12 @@ describe('ModerationComponent — cola de denuncias', () => {
           useValue: {
             isAdmin: () => role === 'ADMIN',
             isStaff: () => true,
+            sessionEpoch: () => 0,
             can: (key: string) => role === 'ADMIN' || effectivePermissions().includes(key),
             canModerateContent: () => role === 'ADMIN' || effectivePermissions().includes('moderation.posts'),
           },
         },
-        { provide: NotificationStore, useValue: { moderationPending: signal(0), moderationQueuesLoaded: signal(false), moderationQueues: signal({ reports: 0, appeals: 0, quarantined: 0 }) } },
+        { provide: NotificationStore, useValue: moderationNotificationMock() },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -341,9 +343,9 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.openContext()).toBe('report-2');
     component.toggleContext('autor2', 'report-3');
     first.next(dossier('autor1'));
-    expect(component.contextLoading()).toBe('autor2');
+    expect(component.contextLoading()['autor2']).toBe(true);
     second.next(dossier('autor2'));
-    expect(component.contextLoading()).toBeNull();
+    expect(component.contextLoading()['autor2']).toBeUndefined();
     expect(component.contexts()['autor1']).toBeDefined();
     expect(component.contexts()['autor2']).toBeDefined();
   });
@@ -456,6 +458,7 @@ describe('ModerationComponent — cola de denuncias', () => {
 
   it('cierra el lote seleccionado con una nota común y limpia la selección', () => {
     const component = setup();
+    component.selectTab('reports');
     component.toggleSelectAll(true);
     component.bulkNote.set('cerradas por duplicadas');
 
@@ -469,6 +472,7 @@ describe('ModerationComponent — cola de denuncias', () => {
 
   it('no llama a la API sin selección ni cuando se cancela la confirmación', () => {
     const component = setup(false);
+    component.selectTab('reports');
     return component.bulkClose('DISMISS').then(() => {
       expect(bulkCalls).toEqual([]);
       expect(toasts.join(' ')).toContain('Selecciona al menos una denuncia.');
@@ -561,6 +565,7 @@ describe('ModerationComponent — cola de denuncias', () => {
 
   it('elimina el mensaje denunciado solo tras la confirmación y mantiene la denuncia abierta', () => {
     const component = setup();
+    component.selectTab('reports');
     const report = component.reports()!.items[0];
 
     return component.deleteReported(report).then(() => {
@@ -575,6 +580,7 @@ describe('ModerationComponent — cola de denuncias', () => {
   it('una negativa de la API se lee con sus palabras, no con un «no se pudo» genérico', () => {
     deleteRefusal = { status: 403, error: { detail: 'No tienes el permiso necesario: moderation.posts' } };
     const component = setup();
+    component.selectTab('reports');
     const report = component.reports()!.items[0];
 
     return component.deleteReported(report).then(() => {
@@ -585,6 +591,7 @@ describe('ModerationComponent — cola de denuncias', () => {
 
   it('no elimina el mensaje denunciado si se cancela la confirmación', () => {
     const component = setup(false);
+    component.selectTab('reports');
     const report = component.reports()!.items[0];
 
     return component.deleteReported(report).then(() => {
@@ -603,6 +610,21 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.closeBanDialog();
     component.openBanDialog();
     expect(component.banTarget()).toBe('');
+  });
+
+  it('no envía una sanción si el permiso se pierde mientras el diálogo está abierto', () => {
+    permissions = ['moderation.bans'];
+    const component = setup(true, queue(), 'STAFF');
+    component.openBanDialog('autor1');
+    expect(component.banDialogOpen()).toBe(true);
+    const api = TestBed.inject(ModerationApi) as ModerationApi & { banUser: jest.Mock };
+    api.banUser = jest.fn(() => of({} as never));
+    effectivePermissions.set([]);
+    const draft = { target: 'autor1', reason: 'motivo', permanent: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
+    component.createBan({ target: 'autor1', reason: 'motivo', duration: null, draft });
+    expect(api.banUser).not.toHaveBeenCalled();
+    expect(toasts).toContain('error: No tienes permiso para aplicar sanciones.');
+    permissions = [];
   });
 
   it('formatea duraciones completas con todas las unidades', () => {
@@ -699,13 +721,14 @@ describe('ModerationComponent — cola de denuncias', () => {
     jest.useRealTimers();
   });
 
-  it('al resolver la última denuncia el foco vuelve a la pestaña activa, nunca a <body>', async () => {
+  it('al resolver la última denuncia el foco vuelve al título de la cola, nunca a <body>', async () => {
     jest.useFakeTimers();
     const only = buildReport(5, 'OPEN');
     const component = setup(true, { items: [only], page: 0, size: 15, totalElements: 1, totalPages: 1 });
     component.selectTab('reports');
     fixture.detectChanges();
     document.body.appendChild(fixture.nativeElement);
+    (fixture.nativeElement.querySelector('#report-5 .resolution .btn-primary') as HTMLButtonElement).focus();
 
     await component.resolve(only);
     fixture.detectChanges();
@@ -713,11 +736,125 @@ describe('ModerationComponent — cola de denuncias', () => {
 
     expect(toasts).toEqual(['Denuncia resuelta.']);
     expect(component.reports()!.items).toEqual([]);
-    expect(document.activeElement?.tagName).toBe('A');
-    expect((document.activeElement as HTMLElement).tabIndex).toBe(0);
-    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    const title = fixture.nativeElement.querySelector('#moderation-reports-title') as HTMLElement;
+    expect(document.activeElement).toBe(title);
+    expect(title.tagName).toBe('H2');
+    expect(title.tabIndex).toBe(-1);
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('No hay denuncias pendientes');
     fixture.nativeElement.remove();
     jest.useRealTimers();
+  });
+
+  it('espera la respuesta del servidor, evita el doble envío y conserva nota y foco si falla', async () => {
+    const component = setup();
+    component.selectTab('reports');
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const report = component.reports()!.items[0];
+    const request = new Subject<Report>();
+    const resolve = jest.spyOn(TestBed.inject(ModerationApi), 'resolveReport').mockReturnValue(request);
+    const dismiss = jest.spyOn(TestBed.inject(ModerationApi), 'dismissReport');
+    component.writeNote(report.id, 'revisar contexto');
+    fixture.detectChanges();
+    const row = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#report-' + report.id)!;
+    const button = row.querySelector<HTMLButtonElement>('.resolution .btn-primary')!;
+    const note = row.querySelector<HTMLInputElement>('.resolution input')!;
+    button.focus();
+
+    await component.resolve(report);
+    await component.resolve(report);
+    await component.dismiss(report);
+    fixture.detectChanges();
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledWith(report.id, 'revisar contexto');
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(component.reports()!.items).toContain(report);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(note.readOnly).toBe(true);
+    expect(toasts).toEqual([]);
+
+    request.error({ status: 503, error: { detail: 'Fallo simulado' } });
+    fixture.detectChanges();
+    expect(component.reports()!.items).toContain(report);
+    expect(component.note(report.id)).toBe('revisar contexto');
+    expect(note.readOnly).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(toasts).toEqual(['error: Fallo simulado']);
+    fixture.nativeElement.remove();
+  });
+
+  it('en «Todas» mantiene la denuncia con el estado confirmado y respeta las demás seleccionadas', async () => {
+    const component = setup();
+    component.selectTab('reports');
+    component.setFilter('ALL');
+    component.toggleSelectAll(true);
+    const report = component.reports()!.items[0];
+    component.writeNote(report.id, 'nota');
+    const request = new Subject<Report>();
+    jest.spyOn(TestBed.inject(ModerationApi), 'resolveReport').mockReturnValue(request);
+    await component.resolve(report);
+    expect(toasts).toEqual([]);
+    const updated = { ...report, status: 'RESOLVED' as const, resolutionNote: 'nota' };
+    request.next(updated);
+    expect(component.reports()!.items[0]).toEqual(updated);
+    expect(component.reports()!.totalElements).toBe(3);
+    expect([...component.selected()]).toEqual([2]);
+    expect(component.note(report.id)).toBe('');
+    expect(toasts).toEqual(['Denuncia resuelta.']);
+  });
+
+  it('tras una decisión tardía vuelve a leer el filtro actual sin recuperar una página anterior', async () => {
+    const component = setup();
+    component.selectTab('reports');
+    const report = component.reports()!.items[0];
+    const decision = new Subject<Report>();
+    jest.spyOn(TestBed.inject(ModerationApi), 'resolveReport').mockReturnValue(decision);
+    await component.resolve(report);
+    const stale = new Subject<Page<Report>>();
+    const fresh = new Subject<Page<Report>>();
+    const reports = jest.spyOn(TestBed.inject(ModerationApi), 'reports').mockReturnValueOnce(stale).mockReturnValueOnce(fresh);
+    component.setFilter('DISMISSED');
+    expect(component.loading()).toBe(true);
+    decision.next({ ...report, status: 'RESOLVED' });
+    expect(reports).toHaveBeenCalledTimes(2);
+    expect(reports).toHaveBeenLastCalledWith('DISMISSED', 0);
+    expect(stale.observed).toBe(false);
+    stale.next({ ...queue(), items: [buildReport(8, 'OPEN')] });
+    fresh.next({ ...queue(), items: [buildReport(9, 'DISMISSED')] });
+    expect(component.filter()).toBe('DISMISSED');
+    expect(component.reports()!.items.map((item) => item.id)).toEqual([9]);
+    expect(toasts).toEqual([]); // La decisión pertenece al filtro anterior.
+  });
+
+  it('no envía una decisión si la persona cambia de sección mientras confirma', async () => {
+    const component = setup();
+    component.selectTab('reports');
+    const report = component.reports()!.items[0];
+    let answer!: (value: boolean) => void;
+    jest.spyOn(TestBed.inject(ConfirmService), 'confirm').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const resolve = jest.spyOn(TestBed.inject(ModerationApi), 'resolveReport');
+    const pending = component.resolve(report);
+    component.selectTab('appeals');
+    answer(true);
+    await pending;
+    expect(resolve).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
+
+  it('si el filtro cambia durante la confirmación pide revisar de nuevo antes de enviar', async () => {
+    const component = setup();
+    component.selectTab('reports');
+    const report = component.reports()!.items[0];
+    let answer!: (value: boolean) => void;
+    jest.spyOn(TestBed.inject(ConfirmService), 'confirm').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const resolve = jest.spyOn(TestBed.inject(ModerationApi), 'resolveReport');
+    const pending = component.resolve(report);
+    component.setFilter('ALL');
+    answer(true);
+    await pending;
+    expect(resolve).not.toHaveBeenCalled();
+    expect(toasts).toEqual(['La cola cambió mientras confirmabas. Revisa la denuncia y vuelve a intentarlo.']);
   });
 
   it('una confirmación cancelada no cierra la denuncia ni anuncia nada', async () => {
@@ -733,6 +870,70 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.selected().size).toBe(2);
     component.loadReports();
     expect(component.selected().size).toBe(0);
+  });
+
+  it('con filtros rápidos solo muestra la última cola y no deja seleccionar la página anterior', () => {
+    const component = setup();
+    component.selectTab('reports');
+    fixture.detectChanges();
+    const older = new Subject<Page<Report>>();
+    const newer = new Subject<Page<Report>>();
+    jest.spyOn(TestBed.inject(ModerationApi), 'reports').mockReturnValueOnce(older).mockReturnValueOnce(newer);
+
+    component.setFilter('RESOLVED');
+    fixture.detectChanges();
+    expect(component.loading()).toBe(true);
+    expect(component.selectableReports()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.select-all')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.console-main > p[role="status"]')?.textContent).toContain('Cargando');
+    component.setFilter('DISMISSED');
+    expect(older.observed).toBe(false);
+    older.next({ ...queue(), items: [buildReport(8, 'RESOLVED')] });
+    older.error({ status: 503 });
+    expect(component.loading()).toBe(true);
+    expect(toasts).toEqual([]);
+
+    newer.next({ ...queue(), items: [buildReport(9, 'DISMISSED')] });
+    fixture.detectChanges();
+    expect(component.loading()).toBe(false);
+    expect(component.filter()).toBe('DISMISSED');
+    expect(component.reports()?.items.map((item) => item.id)).toEqual([9]);
+    expect(fixture.nativeElement.querySelector('#report-9')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#report-8')).toBeNull();
+  });
+
+  it('una cola que termina en segundo plano no apaga la carga de otra pestaña', () => {
+    const component = setup();
+    const reports = new Subject<Page<Report>>();
+    const appeals = new Subject<never>();
+    jest.spyOn(TestBed.inject(ModerationApi), 'reports').mockReturnValue(reports);
+    jest.spyOn(TestBed.inject(ModerationApi), 'appeals').mockReturnValue(appeals);
+    component.selectTab('reports');
+    component.selectTab('appeals');
+    reports.next(queue());
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('appeals');
+    expect(component.loading()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.console-main > p[role="status"]')?.textContent).toContain('Cargando');
+    expect(fixture.nativeElement.textContent).not.toContain('No hay apelaciones en este estado.');
+
+    appeals.error({ status: 503 });
+    fixture.detectChanges();
+    expect(component.loading()).toBe(false);
+    expect(component.failed()['appeals']).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('No pudimos cargar las apelaciones');
+  });
+
+  it('un fallo de una cola en segundo plano no interrumpe otra sección', () => {
+    const component = setup();
+    const reports = new Subject<Page<Report>>();
+    jest.spyOn(TestBed.inject(ModerationApi), 'reports').mockReturnValue(reports);
+    component.selectTab('reports');
+    component.selectTab('appeals');
+    reports.error({ status: 503 });
+    expect(component.failed()['reports']).toBe(true);
+    expect(component.activeTab()).toBe('appeals');
+    expect(toasts).toEqual([]);
   });
 
   it('la pestaña de sanciones trae los últimos avisos, y sin permiso deja el panel fuera sin quejarse', () => {

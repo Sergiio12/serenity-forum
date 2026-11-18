@@ -1,11 +1,13 @@
 /* «Información»: who the member is, their journey and a few honest figures.
    Three cards: the first spans the row, the other two share it on wide screens. */
+:host { display: block; min-width: 0; }
+
 .about-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 
-  @media (min-width: 880px) {
+  @media (min-width: 55em) {
     grid-template-columns: 1fr 1fr;
 
     .about-card { grid-column: 1 / -1; }
@@ -60,22 +62,28 @@
   padding: 0;
   display: grid;
   gap: 8px 22px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 
   li {
-    display: grid;
-    grid-template-columns: 16px auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 0 8px;
     font-size: 0.84375rem;
     min-width: 0;
   }
 
-  app-icon { color: var(--text-faint); align-self: center; }
+  app-icon { color: var(--text-faint); align-self: flex-start; flex: none; margin-top: 0.18em; }
 
-  .fact-label { color: var(--text-faint); }
+  .fact-label {
+    color: var(--text-faint);
+    flex: 1 1 min(6rem, calc(100% - 24px));
+    min-width: 0;
+  }
 
   .fact-value {
+    flex: 1 1 min(8rem, 100%);
+    min-width: 0;
     font-weight: 600;
     text-align: right;
     overflow-wrap: anywhere;
@@ -112,7 +120,7 @@
   padding: 10px 14px 14px;
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
 
   li {
     display: grid;
