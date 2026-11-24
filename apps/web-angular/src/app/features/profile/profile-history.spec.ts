@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { PagedHistory } from './profile-history';
 
@@ -26,6 +26,17 @@ describe('PagedHistory', () => {
     expect(fetch).toHaveBeenLastCalledWith(1, PagedHistory.PAGE_SIZE);
     expect(history.items()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(history.hasMore([], 0)).toBe(false);
+  });
+
+  it('descarta una página anterior después de cambiar de perfil o de sesión', () => {
+    const history = new PagedHistory<number>();
+    const old = new Subject<{ items: number[]; page: number; size: number; totalElements: number; totalPages: number }>();
+    history.load(() => old);
+    history.reset();
+    history.load(() => page([2], 1));
+    old.next({ items: [1], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+    expect(history.items()).toEqual([2]);
+    expect(history.total()).toBe(1);
   });
 
   it('un fallo deja la vista previa y permite reintentar; reset vuelve al principio', () => {

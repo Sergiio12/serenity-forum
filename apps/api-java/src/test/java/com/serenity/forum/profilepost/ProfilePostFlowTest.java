@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -161,5 +162,67 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
 
         postAs("/api/profile-posts/no-es-una-clave/like", authorToken, null)
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theWallOwnerRemovesWhatOthersWroteWithoutAModerationEntry() throws Exception {
+        String owner = registerNamed("wallowner3");
+        String ownerToken = login(owner, "Serenidad123");
+        String author = registerNamed("wallauthor3");
+        String authorToken = login(author, "Serenidad123");
+
+        long postId = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"Algo que no quieres en tu perfil.\"}")).path("id").asLong();
+
+        // The owner never rewrites other people's words, but does take them down (S-95).
+        putAs("/api/profile-posts/" + postId, ownerToken, "{\"body\":\"reescrito\"}")
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/profile-posts/" + postId)
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isNoContent());
+        assertThat(jsonOf(getAs("/api/members/" + owner + "/wall", null)).path("totalElements").asLong()).isZero();
+
+        // A member tidying their own wall is not a moderator: nothing in the author's history.
+        var history = jsonOf(getAs("/api/moderation/users/" + author + "/history", login("admin", DEMO_PASSWORD)));
+        assertThat(history.isEmpty()).isTrue();
+    }
+
+    @Test
+    void likesRespectIgnoringAndIsolationAndRingForTheAuthor() throws Exception {
+        String owner = registerNamed("wallowner4");
+        String ownerToken = login(owner, "Serenidad123");
+        String author = registerNamed("wallauthor4");
+        String authorToken = login(author, "Serenidad123");
+        String fan = registerNamed("wallfan4");
+        String fanToken = login(fan, "Serenidad123");
+        String admin = login("admin", DEMO_PASSWORD);
+
+        long postId = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"Un abrazo desde aquí.\"}")).path("id").asLong();
+
+        // The like rings for whoever wrote the words, not for the wall owner (S-96).
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isOk());
+        var authorBell = jsonOf(getAs("/api/notifications", authorToken));
+        assertThat(authorBell.path("items").get(0).path("type").asText()).isEqualTo("LIKE");
+        var ownerBell = jsonOf(getAs("/api/notifications", ownerToken));
+        assertThat(ownerBell.path("items").findValuesAsText("type")).doesNotContain("LIKE");
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isOk());
+
+        // Somebody the wall owner ignores cannot like what sits on that wall.
+        putAs("/api/members/" + fan + "/ignore", ownerToken, "{}").andExpect(status().isNoContent());
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/members/" + fan + "/ignore")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isNoContent());
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isOk());
+
+        // Isolation from the author closes the same door, with the same sentence.
+        postAs("/api/moderation/users/" + fan + "/isolate", admin,
+                "{\"target\":\"" + author + "\",\"reason\":\"Tensión recurrente\"}")
+                .andExpect(status().isOk());
+        // Taking the like back is still allowed: it only removes a trace of the fan.
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isOk());
+        postAs("/api/profile-posts/" + postId + "/like", fanToken, null).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("No puedes reaccionar a esta publicación."));
     }
 }

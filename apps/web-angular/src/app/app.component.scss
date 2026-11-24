@@ -1,3 +1,5 @@
+@use 'editorial-shell' as editorial;
+
 .site-header {
   background: var(--panel);
   /* Un hilo de luz verde bajo la cabecera: la línea de la marca. */
@@ -198,6 +200,8 @@
   flex-shrink: 0;
 }
 
+.auth-buttons { display: flex; gap: 0.5rem; }
+
 /* Pantallas estrechas: solo avatar (sin nombre) y gaps compactos. */
 @media (max-width: 25em) {
   .header-actions { gap: 0.25rem; }
@@ -229,7 +233,23 @@
 @media (max-width: 21.25em) {
   .header-inner { padding-inline: 0.5rem; }
   .header-actions { gap: 0.15rem; }
-  .auth-buttons .btn { padding-inline: 0.32rem; }
+  .auth-buttons { gap: 0.2rem; }
+  .auth-buttons .btn { gap: 0.2rem; padding-inline: 0.32rem; }
+}
+
+/* Si la letra o los objetivos táctiles ya no caben en una fila, las acciones
+   públicas se envuelven sin perder su texto ni obligar a desplazar la página. */
+@media (max-width: 12.125em), (max-width: 25em) and (pointer: coarse) {
+  .site-header.is-guest {
+    .header-inner { height: auto; min-height: 60px; padding-block: 4px; align-items: flex-start; }
+    .header-actions { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .auth-buttons { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  }
+}
+
+@media (pointer: coarse) {
+  .site-header .icon-btn { width: 44px; height: 44px; }
+  .auth-buttons .btn { min-width: 44px; min-height: 44px; }
 }
 
 .icon-btn {
@@ -255,8 +275,6 @@
 
   &:active { transform: scale(0.94); }
 }
-
-.auth-buttons { display: flex; gap: 0.5rem; }
 
 .user-menu { position: relative; }
 
@@ -414,7 +432,7 @@
     text-decoration: none;
     cursor: pointer;
 
-    &:hover { background: var(--panel-raised); color: var(--text); }
+    &:hover:not(:disabled) { background: var(--panel-raised); color: var(--text); }
   }
 }
 
@@ -459,29 +477,6 @@
 
 .search-toggle { display: inline-grid; }
 @media (min-width: 62.5em) { .search-toggle { display: none; } }
-
-.search-bar {
-  padding: 0.5rem var(--page-inline, 1.25rem);
-  display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel-raised);
-
-  input {
-    flex: 1;
-    padding: 0.4rem 0.65rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--field-border);
-    background: var(--panel);
-    color: var(--text);
-
-    &:focus {
-      outline: none;
-      border-color: var(--accent-bright);
-      box-shadow: 0 0 0 3px rgba(79, 174, 131, 0.16);
-    }
-  }
-}
 
 /* Estado de red e instalación: una franja discreta, siempre visible pero sin
    tapar el contenido. En modo sin conexión el color ámbar explica que leer sí
@@ -588,6 +583,10 @@
 .site-footer {
   border-top: 1px solid var(--line);
   background: var(--panel-raised);
+
+  /* Las frases largas del pie se reparten mejor; los navegadores antiguos
+     conservan su ajuste normal sin necesitar una alternativa de JavaScript. */
+  p:not(.footer-brand) { text-wrap: pretty; }
 }
 
 .footer-inner {
@@ -714,7 +713,22 @@
   width: 24rem;
   max-width: 92vw;
   padding: 0.4rem;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
+}
+
+/* The bell sits near the middle of a narrow header; anchoring a wide menu
+   to the button cuts its left side off at 320 px and with larger text. */
+@media (max-width: 45em) {
+  .bell-dropdown {
+    position: fixed;
+    top: calc(var(--nav-height, 60px) + 0.35rem);
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
 }
 
 .bell-pause {
@@ -732,6 +746,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem 0.55rem;
   border-bottom: 1px solid var(--line);
@@ -743,7 +759,8 @@
   .bell-head-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.7rem;
   }
 
   a {
@@ -797,7 +814,8 @@
   padding: 0.55rem 0.55rem 0.6rem 0.45rem;
   cursor: pointer;
 
-  &:hover { background: var(--panel-raised); }
+  &:hover:not(:disabled) { background: var(--panel-raised); }
+  &:disabled { cursor: default; }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
@@ -836,7 +854,7 @@
     &.tone-neutral { color: var(--text-soft); }
   }
 
-  &:hover .bell-item-icon { transform: scale(1.08); }
+  &:hover:not(:disabled) .bell-item-icon { transform: scale(1.08); }
 
   &.unread .bell-item-icon {
     background: var(--accent);
@@ -860,10 +878,13 @@
   .bell-item-time {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.4rem;
     font-size: 0.72rem;
     color: var(--text-faint);
   }
+
+  .bell-read-action { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
   .bell-new-dot {
     width: 6px;
@@ -882,7 +903,7 @@
 
 .mail-badge {
   background: var(--accent-bright);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 0.66rem;
   font-weight: 700;
   border-radius: var(--radius-sm);
@@ -930,19 +951,21 @@
 /* Skip link: first tab stop, visible only while focused (WCAG 2.4.1). */
 .skip-link {
   position: fixed;
-  top: -48px;
+  top: 0;
   left: 12px;
+  transform: translateY(-100%);
   z-index: 400;
+  max-width: calc(100% - 24px);
   padding: 10px 16px;
   border-radius: 0 0 5px 5px;
   background: var(--accent);
   color: var(--bg);
   font-size: 0.8125rem;
   text-decoration: none;
-  transition: top 0.15s ease;
+  transition: transform 0.15s ease;
 
   &:focus {
-    top: 0;
+    transform: translateY(0);
   }
 }
 
@@ -951,3 +974,5 @@
   .dropdown { animation: none; }
   .bell-badge { animation: none; }
 }
+
+@include editorial.shell;

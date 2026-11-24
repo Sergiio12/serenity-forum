@@ -70,7 +70,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, user: () => buildCard() },
+          useValue: { isAuthenticated: () => true, user: () => buildCard(), sessionEpoch: () => 0, token: () => 'test-session' },
         },
         {
           provide: ForumApi,
@@ -79,7 +79,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
               conversationCalls += 1;
               conversationRefs.push(ref);
               return conversationResponse === (undefined as never) || (conversationResponse as { error?: boolean }).error
-                ? throwError(() => new Error('404'))
+                ? throwError(() => ({ status: 404 }))
                 : of(conversationResponse);
             },
             markConversationRead: (id: number) => {
@@ -105,11 +105,17 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
               confirmTitles.push(options.title);
               return confirmAnswer;
             },
+            current: () => null,
+            settle: () => undefined,
           },
         },
         {
           provide: FeedbackService,
-          useValue: { error: (message: string) => toasts.push('error: ' + message), info: (message: string) => toasts.push('info: ' + message) },
+          useValue: {
+            error: (message: string) => toasts.push('error: ' + message),
+            info: (message: string) => toasts.push('info: ' + message),
+            success: (message: string) => toasts.push('success: ' + message),
+          },
         },
         { provide: NotificationStreamService, useValue: { events: liveEvents } },
         { provide: NotificationStore, useValue: { refreshConversations: () => { badgeRefreshes += 1; } } },

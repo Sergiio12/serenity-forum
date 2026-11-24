@@ -83,6 +83,8 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     expect(rows[1].classList.contains('unread')).toBe(false);
     expect(rows[0].textContent).toContain('mañana revisamos el plan');
     expect(rows[0].querySelector('.with')!.textContent!.trim()).toBe('Eva'); // con quién, sin la persona que lee
+    expect(rows[0].getAttribute('aria-label')).toBeNull(); // el enlace también anuncia participantes y extracto
+    expect(rows[0].querySelector('.unread-badge .visually-hidden')!.textContent).toContain('2 mensajes sin leer');
     expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('Una conversación con mensajes nuevos');
     expect(el.querySelector('app-pagination')).toBeNull(); // una sola página: sin paginador
   });
@@ -96,6 +98,7 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('One conversation with new messages.');
       expect(el.textContent).toContain('No messages yet.');
+      expect(el.querySelector('.unread-badge .visually-hidden')!.textContent).toContain('2 unread messages');
       expect(fixture.componentInstance.previewOf(buildConversation(5, {
         lastMessage: { authorUsername: 'sergio', excerpt: 'vale, gracias', at: '2026-10-01T10:00:00Z' },
       }))).toBe('You: vale, gracias');
@@ -122,6 +125,19 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     });
 
     expect(component.othersOf(conversation).map((member) => member.username)).toEqual(['Eva', 'Alba']);
+  });
+
+  it('resume los avatares de un grupo sin perder los nombres de sus participantes', () => {
+    response = [buildConversation(7, {
+      participants: [buildCard({ username: 'sergio' }), buildCard({ username: 'Eva' }),
+        buildCard({ username: 'Alba' }), buildCard({ username: 'Luis' })],
+    })];
+    setup();
+    const row = fixture.nativeElement.querySelector('.conversation-row') as HTMLElement;
+
+    expect(row.querySelectorAll('.conversation-avatars app-avatar')).toHaveLength(2);
+    expect(row.querySelector('.avatar-more')!.textContent).toContain('+1');
+    expect(row.querySelector('.with')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Eva, Alba, Luis');
   });
 
   it('una conversación vacía ofrece el texto de reserva', () => {

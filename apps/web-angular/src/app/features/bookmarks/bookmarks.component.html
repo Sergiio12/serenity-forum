@@ -25,14 +25,14 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h3>{{ 'No pudimos cargar tus marcadores' | t }}</h3>
       <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="reload()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="reload()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
       <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Aún no has guardado ningún hilo' | t }}</h3>
       <p>{{ 'Usa el botón' | t }} <strong>{{ 'Guardar' | t }}</strong> {{ 'dentro de cualquier hilo para tenerlo siempre a mano.' | t }}</p>
-      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
+      <a class="btn btn-ghost" routerLink="/"><app-icon name="list" [size]="14" /> {{ 'Explorar los foros' | t }}</a>
     </div>
   } @else {
     @for (bookmark of bookmarks(); track bookmark.thread.id) {
@@ -57,7 +57,7 @@
         <div class="bookmark-side">
           <span class="muted">{{ 'guardado {when}' | t: { when: (bookmark.savedAt | timeAgo) } }}</span>
           <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)"
-                  [attr.aria-label]="'Quitar «{title}» de los marcadores' | t: { title: bookmark.thread.title }">{{ 'Quitar' | t }}</button>
+                  [attr.aria-label]="'Quitar «{title}» de los marcadores' | t: { title: bookmark.thread.title }"><app-icon name="trash" [size]="14" /> {{ 'Quitar' | t }}</button>
         </div>
       </div>
     }

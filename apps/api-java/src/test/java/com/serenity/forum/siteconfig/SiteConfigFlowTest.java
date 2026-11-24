@@ -82,6 +82,12 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
                         + "\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isBadRequest());
 
+        // A mode the API does not know is refused, never read as "open" (S-102).
+        putAs("/api/admin/site", adminToken,
+                "{\"siteName\":\"Serenity\",\"tagline\":\"x\",\"registrationOpen\":true,\"rulesText\":\"\","
+                        + "\"accessMode\":\"private\"}")
+                .andExpect(status().isBadRequest());
+
         // Restore the defaults so other tests register normally.
         putAs("/api/admin/site", adminToken,
                 "{\"siteName\":\"Serenity\",\"tagline\":\"Foro comunitario de salud mental\","

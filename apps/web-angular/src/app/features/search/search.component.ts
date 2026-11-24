@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LowerCasePipe } from '@angular/common';
+import { Observable, Subscription } from 'rxjs';
 
 import { ForumApi } from '../../core/forum-api.service';
 import {
@@ -18,9 +20,11 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { excerptAround, highlightTerms } from '../../shared/rich-text';
 import { tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /** Time windows offered by the filter row, in the order they are shown. */
 const WINDOWS: ReadonlyArray<{ value: SearchWindow | ''; label: string }> = [
@@ -39,13 +43,19 @@ const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
   { value: 'replies', label: tk('Más respuestas') },
 ];
 
+type SearchRequest =
+  | { kind: 'keyword'; query: string; filters: SearchFilters }
+  | { kind: 'author'; author: string }
+  | { kind: 'scoped'; author: string; query: string };
+
 /**
  * Search results across threads, messages and members.
  */
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [TPipe, RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent,
+    TagChipComponent, BreadcrumbsComponent, LoadErrorComponent, StableImeSubmitDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
@@ -54,6 +64,7 @@ export class SearchComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly windows = WINDOWS;
   readonly orders = ORDERS;
@@ -84,9 +95,32 @@ export class SearchComponent implements OnInit {
   readonly sinceLabel = computed(() => WINDOWS.find((option) => option.value === this.filters().since)?.label ?? '');
   /** Signature of the last search sent, so a URL echo of it is not sent twice. */
   private lastKey = '';
+  private lastRequest: SearchRequest | null = null;
+  private searchSubscription: Subscription | null = null;
+  private searchRevision = 0;
 
   readonly query = signal('');
   readonly results = signal<SearchResultsModel | null>(null);
+  /** The author's context card is not a visible result on an author search. */
+  readonly noVisibleResults = computed(() => {
+    const results = this.results();
+    if (!results) { return false; }
+    const onlyTitles = this.filters().in === 'titles';
+    const membersHidden = !!this.author() || onlyTitles || !!this.filters().category;
+    return results.threads.totalElements === 0
+      && (onlyTitles || results.posts.totalElements === 0)
+      && (membersHidden || results.members.totalElements === 0);
+  });
+  /** The API returns a preview per section; make that limit clear rather than implying the list is complete. */
+  readonly hasMoreMatches = computed(() => {
+    const results = this.results();
+    if (!results) { return false; }
+    const onlyTitles = this.filters().in === 'titles';
+    const membersHidden = !!this.author() || onlyTitles || !!this.filters().category;
+    return results.threads.totalElements > results.threads.items.length
+      || (!onlyTitles && results.posts.totalElements > results.posts.items.length)
+      || (!membersHidden && results.members.totalElements > results.members.items.length);
+  });
   readonly loading = signal(false);
   readonly searched = signal(false);
   readonly failed = signal(false);
@@ -121,36 +155,44 @@ export class SearchComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.tagCloud(8).subscribe({
+    this.api.tagCloud(8).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (tags) => this.popularTags.set(tags),
       error: () => this.popularTags.set([]),
     });
-    this.api.categories().subscribe({
+    this.api.categories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (groups) => this.groups.set(groups),
       error: () => this.groups.set([]),
     });
-    this.route.queryParamMap.subscribe((params) => {
-      const author = params.get('author') ?? '';
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const author = (params.get('author') ?? '').trim();
       const query = params.get('q') ?? '';
+      const term = query.trim();
       const filters = readFilters(params.get('category'), params.get('since'), params.get('in'), params.get('order'));
       this.author.set(author);
       this.query.set(query);
-      this.scopedQuery.set('');
+      this.scopedQuery.set(author && term.length >= 2 ? term : '');
       this.filters.set(filters);
-      const key = keyOf(query, author, filters);
+      const key = keyOf(author && term.length < 2 ? '' : term, author, author ? {} : filters);
       if (key === this.lastKey) {
         // The URL just caught up with a search already sent from the box.
         return;
       }
-      if (author && query.length >= 2) {
-        this.runScoped(author, query);
+      if (author && term.length >= 2) {
+        this.runScoped(author, term);
       } else if (author) {
         this.runAuthor(author);
-      } else if (query.length >= 2) {
-        this.run(query, filters);
+      } else if (term.length >= 2) {
+        this.run(term, filters);
       } else {
+        this.searchSubscription?.unsubscribe();
+        this.searchRevision++;
+        this.lastRequest = null;
+        this.lastKey = key;
         this.results.set(null);
+        this.loading.set(false);
+        this.failed.set(false);
         this.searched.set(false);
+        this.highlighted.set('');
       }
     });
   }
@@ -163,6 +205,7 @@ export class SearchComponent implements OnInit {
     const author = this.author();
     if (author) {
       this.runScoped(author, term);
+      void this.router.navigate([], { queryParams: { author, q: term }, replaceUrl: true });
     } else {
       this.run(term, this.filters());
       this.syncUrl(term);
@@ -225,7 +268,6 @@ export class SearchComponent implements OnInit {
     });
   }
 
-  /** Repite la última búsqueda: acotada, por autor o por palabras clave. */
   /**
    * Why the preview of a message is hidden, or null when it shows: the same
    * covers as the thread page, so a search cannot leak what the thread hides.
@@ -250,58 +292,59 @@ export class SearchComponent implements OnInit {
     return 'post-' + (post.publicKey || post.id);
   }
 
+  /** Retry the request that failed, not text typed afterwards without submitting. */
   retry(): void {
-    const author = this.author();
-    const term = this.scopedQuery();
-    if (author && term.length >= 2) {
-      this.runScoped(author, term);
-    } else if (author) {
-      this.runAuthor(author);
-    } else if (this.query().trim().length >= 2) {
-      this.run(this.query().trim(), this.filters());
+    const request = this.lastRequest;
+    if (!request) { return; }
+    if (request.kind === 'scoped') {
+      this.runScoped(request.author, request.query);
+    } else if (request.kind === 'author') {
+      this.runAuthor(request.author);
+    } else {
+      this.run(request.query, request.filters);
     }
   }
 
   private run(query: string, filters: SearchFilters): void {
-    this.failed.set(false);
-    this.loading.set(true);
-    this.searched.set(true);
+    const snapshot = { ...filters };
     this.highlighted.set(query);
-    this.lastKey = keyOf(query, '', filters);
-    this.api.search(query, filters).subscribe(this.observer());
+    this.lastKey = keyOf(query, '', snapshot);
+    this.execute({ kind: 'keyword', query, filters: snapshot }, this.api.search(query, snapshot));
   }
 
   private runScoped(username: string, term: string): void {
-    this.failed.set(false);
-    this.loading.set(true);
-    this.searched.set(true);
     this.scopedQuery.set(term);
     this.highlighted.set(term);
     this.lastKey = keyOf(term, username, {});
-    this.api.searchInAuthor(term, username).subscribe(this.observer());
+    this.execute({ kind: 'scoped', author: username, query: term }, this.api.searchInAuthor(term, username));
   }
 
   private runAuthor(username: string): void {
+    this.highlighted.set('');
+    this.lastKey = keyOf('', username, {});
+    this.execute({ kind: 'author', author: username }, this.api.searchByAuthor(username));
+  }
+
+  private execute(request: SearchRequest, source: Observable<SearchResultsModel>): void {
+    this.searchSubscription?.unsubscribe();
+    const revision = ++this.searchRevision;
+    this.lastRequest = request;
     this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
-    this.highlighted.set('');
-    this.lastKey = keyOf('', username, {});
-    this.api.searchByAuthor(username).subscribe(this.observer());
-  }
-
-  private observer() {
-    return {
-      next: (results: SearchResultsModel) => {
+    this.searchSubscription = source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (results) => {
+        if (revision !== this.searchRevision) { return; }
         this.results.set(results);
         this.loading.set(false);
       },
       error: () => {
+        if (revision !== this.searchRevision) { return; }
         this.results.set(null);
         this.loading.set(false);
         this.failed.set(true);
       },
-    };
+    });
   }
 }
 
@@ -326,6 +369,5 @@ function readFilters(category: string | null, since: string | null, scope: strin
 
 /** One string per distinct search, to tell an echo from a new request. */
 function keyOf(query: string, author: string, filters: SearchFilters): string {
-  return [query, author, filters.category ?? '', filters.since ?? '', filters.in ?? '', filters.order ?? '']
-    .join('|');
+  return JSON.stringify([query, author, filters.category ?? '', filters.since ?? '', filters.in ?? '', filters.order ?? '']);
 }

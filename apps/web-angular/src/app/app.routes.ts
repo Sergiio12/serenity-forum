@@ -28,6 +28,7 @@ export const routes: Routes = [
   { path: 'correo/baja', data: { action: 'unsubscribe' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: tk('Baja del resumen') },
   { path: 'ajustes', canActivate: [authGuard], loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent), title: tk('Ajustes') },
   { path: 'notificaciones', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent), title: tk('Notificaciones') },
+  { path: 'notificaciones/:id', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notification-detail.component').then((m) => m.NotificationDetailComponent), title: tk('Notificación') },
   { path: 'mensajes', canActivate: [authGuard], loadComponent: () => import('./features/conversations/conversations-list.component').then((m) => m.ConversationsListComponent), title: tk('Mensajes privados') },
   { path: 'mensajes/nueva', canActivate: [authGuard], loadComponent: () => import('./features/conversations/new-conversation.component').then((m) => m.NewConversationComponent), title: tk('Nueva conversación') },
   { path: 'mensajes/:id', canActivate: [authGuard], loadComponent: () => import('./features/conversations/conversation-detail.component').then((m) => m.ConversationDetailComponent), title: tk('Conversación') },

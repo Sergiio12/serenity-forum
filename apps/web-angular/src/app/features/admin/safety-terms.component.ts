@@ -52,7 +52,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
             <strong>{{ 'No pudimos cargar el léxico' | t }}</strong>
             <p>{{ 'Sigue aplicándose en el servidor; solo falló mostrarlo aquí.' | t }}</p>
           </div>
-          <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
         </div>
       } @else if (loading()) {
         <p class="muted">{{ 'Cargando…' | t }}</p>

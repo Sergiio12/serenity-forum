@@ -14,6 +14,8 @@ public interface UserIgnoreRepository extends JpaRepository<UserIgnore, Long> {
 
     boolean existsByIgnorerIdAndIgnoredId(Long ignorerId, Long ignoredId);
 
+    long countByIgnorerId(Long ignorerId);
+
     Optional<UserIgnore> findByIgnorerIdAndIgnoredId(Long ignorerId, Long ignoredId);
 
     @Query("select i.ignored.id from UserIgnore i where i.ignorer.id = :ignorerId")

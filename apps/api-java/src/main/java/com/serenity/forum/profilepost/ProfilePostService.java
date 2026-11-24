@@ -8,6 +8,7 @@ import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
@@ -59,12 +60,14 @@ public class ProfilePostService {
     private final AuditService audit;
     private final SafetySignalService safety;
     private final WordFilterService wordFilters;
+    private final ContentAuthority authority;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
             com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety,
-            WordFilterService wordFilters) {
+            WordFilterService wordFilters, ContentAuthority authority) {
+        this.authority = authority;
         this.safety = safety;
         this.wordFilters = wordFilters;
         this.stores = stores;
@@ -101,7 +104,8 @@ public class ProfilePostService {
         ForumUser author = userService.requireUser(authorUsername);
         WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
-            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.", owner.getUsername());
+            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.",
+                    owner.getUsername());
         }
         if (!settingsService.acceptsWallPosts(owner, author)) {
             throw new ForbiddenException("{0} no acepta publicaciones en su muro.", owner.getUsername());
@@ -109,9 +113,9 @@ public class ProfilePostService {
         // The wall has no quarantine: the filters refuse here what they would hold in a thread.
         wordFilters.refuseIfMatched(request.body(), author);
         ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
-        notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
+        notificationService.notifyOnProfile(owner, author, NotificationType.PROFILE_POST, owner.getUsername(),
                 Notice.of("{0} ha escrito en tu perfil: {1}", author.getUsername(), excerpt(post.getBody())));
-        mentionService.notifyMentions(post.getBody(), author, null, null);
+        mentionService.notifyMentionsOnProfile(post.getBody(), author, owner.getUsername());
         ProfilePostDto dto = toDto(post, author);
         return safety.screenWallPost(post) ? dto.withSupportOffered() : dto;
     }
@@ -129,9 +133,14 @@ public class ProfilePostService {
             stores.likes().delete(existing.get());
             post.setLikeCount(Math.max(0, post.getLikeCount() - 1));
         } else {
+            requireMayLike(user, post.getAuthor(), post.getOwner());
             stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
-            notificationService.notifyOncePer(post.getOwner(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
+            // The bell rings for whoever wrote the words, not for the wall they
+            // are on (S-96): a like on your note in somebody else's profile is
+            // yours to hear about.
+            notificationService.notifyOncePerOnProfile(post.getAuthor(), user, NotificationType.LIKE,
+                    LIKE_BELL_WINDOW, post.getOwner().getUsername(),
                     Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
@@ -163,11 +172,11 @@ public class ProfilePostService {
         ProfilePostComment saved = stores.comments()
                 .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
         if (!postAuthor.getId().equals(commenter.getId())) {
-            notificationService.notify(postAuthor, commenter, NotificationType.PROFILE_REPLY, null, null,
-                    Notice.of("{0} ha comentado tu publicación: {1}", commenter.getUsername(),
-                            excerpt(saved.getBody())));
+            notificationService.notifyOnProfile(postAuthor, commenter, NotificationType.PROFILE_REPLY,
+                    post.getOwner().getUsername(), Notice.of("{0} ha comentado tu publicación: {1}",
+                            commenter.getUsername(), excerpt(saved.getBody())));
         }
-        mentionService.notifyMentions(saved.getBody(), commenter, null, null);
+        mentionService.notifyMentionsOnProfile(saved.getBody(), commenter, post.getOwner().getUsername());
         ProfilePostDto dto = toDto(post, commenter);
         return safety.screenWallComment(saved) ? dto.withSupportOffered() : dto;
     }
@@ -185,10 +194,12 @@ public class ProfilePostService {
             stores.commentLikes().delete(existing.get());
             comment.setLikeCount(Math.max(0, comment.getLikeCount() - 1));
         } else {
+            requireMayLike(user, comment.getAuthor(), comment.getPost().getOwner());
             stores.commentLikes().save(new ProfilePostCommentLike(comment, user, Instant.now()));
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
-                notificationService.notifyOncePer(comment.getAuthor(), user, NotificationType.LIKE, LIKE_BELL_WINDOW,
+                notificationService.notifyOncePerOnProfile(comment.getAuthor(), user, NotificationType.LIKE,
+                        LIKE_BELL_WINDOW, comment.getPost().getOwner().getUsername(),
                         Notice.of("A {0} le gusta tu comentario.", user.getUsername()));
             }
         }
@@ -197,39 +208,45 @@ public class ProfilePostService {
     }
 
     /**
-     * Edits a profile post: its author or a staff member. Staff edits are
-     * audited in the moderation log.
+     * Edits a profile post: its author or a holder of the content moderation
+     * permission. Edits of another author's words are audited.
      */
     @Transactional
     public ProfilePostDto edit(long postId, String requesterUsername, UpdateProfilePostRequest request) {
         ProfilePost post = requirePost(postId);
         ForumUser requester = userService.requireUser(requesterUsername);
         boolean isAuthor = post.getAuthor().getId().equals(requester.getId());
-        if (!isAuthor && !requester.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo pueden editar esta publicación.");
-        }
+        authority.requireAuthorOrModerator(post.getAuthor(), requester,
+                "Solo el autor o el equipo pueden editar esta publicación.");
         wordFilters.refuseIfMatched(request.body(), requester);
         post.setBody(request.body().trim());
         stores.posts().save(post);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.EDIT_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(),
-                    "Publicación de " + post.getAuthor().getUsername() + " editada por el equipo");
+                    "Publicación de " + post.getAuthor().getUsername() + " editada por moderación");
         }
-        return toDto(post, requester);
+        // The lexicon reads the edit as it read the publication (S-111): the
+        // card goes to the author, never to a staff editor.
+        boolean support = safety.screenWallPost(post);
+        ProfilePostDto dto = toDto(post, requester);
+        return support && isAuthor ? dto.withSupportOffered() : dto;
     }
 
     /**
-     * Removes a profile post: its author or a staff member. Staff deletions
-     * are audited in the moderation log.
+     * Removes a profile post: its author, the member whose wall it sits on
+     * (S-95: your profile is your space), or a content moderator. Only the
+     * moderator's deletion of someone else's content is logged as moderation.
      */
     @Transactional
     public void delete(long postId, String requesterUsername) {
         ProfilePost post = requirePost(postId);
         ForumUser requester = userService.requireUser(requesterUsername);
         boolean isAuthor = post.getAuthor().getId().equals(requester.getId());
-        if (!isAuthor && !requester.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
+        boolean isOwner = post.getOwner().getId().equals(requester.getId());
+        if (!isAuthor && !isOwner) {
+            authority.requireAuthorOrModerator(post.getAuthor(), requester,
+                    "Solo el autor, el dueño del perfil o el equipo pueden eliminar esta publicación.");
         }
         // Content is flagged, not removed: the post and its comments hide at one
         // shared instant, and the reports that pointed here render as deleted
@@ -244,11 +261,27 @@ public class ProfilePostService {
             comment.markDeleted(actor, moment);
         }
         stores.likes().deleteByPostId(postId);
-        if (!isAuthor) {
+        if (!isAuthor && !isOwner) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
         }
         audit.record(requesterUsername, "record_deleted", "Publicación de muro " + postId + " borrada");
+    }
+
+    /**
+     * A like is a small knock on somebody's door (S-96): members the author
+     * or the wall owner ignores, and members staff isolated from the author,
+     * cannot leave one. One sentence for every case, so nobody learns which
+     * door is closed. Liking your own words is pointless but harmless.
+     */
+    private void requireMayLike(ForumUser user, ForumUser author, ForumUser owner) {
+        if (author.getId().equals(user.getId())) {
+            return;
+        }
+        if (isolationService.blocks(user, author) || settingsService.turnsAway(author, user)
+                || settingsService.turnsAway(owner, user)) {
+            throw new ForbiddenException("No puedes reaccionar a esta publicación.");
+        }
     }
 
     private ProfilePost requirePost(long postId) {

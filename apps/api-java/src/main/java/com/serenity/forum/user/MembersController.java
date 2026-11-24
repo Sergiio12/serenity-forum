@@ -131,9 +131,6 @@ public class MembersController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Lists the followers of a member.
-     */
     /** The threads a member opened, paged (the profile shows five and walks the rest from here). */
     @GetMapping("/{username}/threads")
     public PageResponse<MemberProfileDto.RecentThreadDto> threads(@PathVariable String username,
@@ -148,17 +145,18 @@ public class MembersController {
         return userService.postsOf(username, page, size);
     }
 
+    /** The followers of a member, newest first, paged like every public list (S-104). */
     @GetMapping("/{username}/followers")
-    public List<MemberCardDto> followers(@PathVariable String username) {
-        return followService.followers(username);
+    public PageResponse<MemberCardDto> followers(@PathVariable String username,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return followService.followers(username, page, size);
     }
 
-    /**
-     * Lists the members this member follows.
-     */
+    /** The members this member follows, newest first, paged. */
     @GetMapping("/{username}/following")
-    public List<MemberCardDto> following(@PathVariable String username) {
-        return followService.following(username);
+    public PageResponse<MemberCardDto> following(@PathVariable String username,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return followService.following(username, page, size);
     }
 
     /**

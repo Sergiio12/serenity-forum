@@ -1,11 +1,11 @@
 
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild, computed, DOCUMENT } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild, computed, effect, untracked, DOCUMENT } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, interval } from 'rxjs';
 
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
-import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/models/api.models';
+import { AppNotification, QuickResults, SiteConfig } from './core/models/api.models';
 import { notificationKind } from './core/notification-kinds';
 import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
@@ -19,7 +19,7 @@ import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outle
 import { CalmService } from './core/calm.service';
 import { ReadingNudgeService } from './core/reading-nudge.service';
 import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
-import { StaffBarComponent } from './shared/staff-bar/staff-bar.component';
+import { STAFF_QUEUES, StaffBarComponent } from './shared/staff-bar/staff-bar.component';
 import { FocusOnShowDirective } from './shared/focus-on-show/focus-on-show.directive';
 import { restoreFocus } from './shared/focus-on-show/restore-focus';
 import { MINIMUM_AGE } from './core/age-policy';
@@ -33,12 +33,15 @@ import { RouteFocusService } from './core/route-focus.service';
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
+import { SanctionState } from './features/sanction/sanction-state';
 import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
 import { sectionLabel } from './core/presence-sections';
 import { mentionNavigation } from './shared/rich-text';
 import { PwaService } from './core/pwa.service';
 import { PushNotificationService } from './core/push-notification.service';
 import { CrisisLineComponent } from './shared/crisis-line/crisis-line.component';
+import { isImeKey } from './shared/keyboard/ime';
+import { StableImeSubmitDirective } from './shared/keyboard/stable-ime-submit.directive';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -68,9 +71,10 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
+  providers: [SanctionState],
   imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, StepUpOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent, StaffBarComponent,
-    FocusOnShowDirective],
+    FocusOnShowDirective, StableImeSubmitDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss', './app-search-panel.scss'],
@@ -126,6 +130,56 @@ export class AppComponent implements OnDestroy {
     }
   }
 
+  /** Remember which session owns focus, including the buttons in the suggestion list. */
+  onDesktopSearchFocusIn(): void {
+    this.desktopSearchFocusBoundary = this.auth.sessionBoundary();
+  }
+
+  /** Some browsers blur a newly hidden field before they dispatch the resize event. */
+  onDesktopSearchFocusOut(event: FocusEvent): void {
+    const sameSession = this.desktopSearchFocusBoundary === this.auth.sessionBoundary()
+      && this.searchBoundary === this.auth.sessionBoundary();
+    this.desktopSearchFocusBoundary = null;
+    const form = this.searchBox()?.nativeElement.closest('.header-search');
+    const view = this.document.defaultView;
+    if (!sameSession || event.relatedTarget !== null || !form || !view
+        || this.document.activeElement !== this.document.body || !this.document.hasFocus()
+        || view.getComputedStyle(form).display !== 'none'
+        || this.document.querySelector('[aria-modal="true"]')) { return; }
+    this.handoffDesktopSearch();
+  }
+
+  /** Hand search focus and its draft across the responsive breakpoint. */
+  @HostListener('window:resize')
+  onViewportResize(): void {
+    const box = this.searchBox()?.nativeElement;
+    const form = box?.closest('.header-search');
+    const view = this.document.defaultView;
+    if (!box || !form || !view) { return; }
+    const focused = this.document.activeElement;
+    const modal = this.document.querySelector('[aria-modal="true"]');
+    if (view.getComputedStyle(form).display !== 'none') {
+      if (this.searchOpen()) {
+        const focusInMobile = !modal && (this.document.querySelector('.search-bar')?.contains(focused) ?? false);
+        this.searchOpen.set(false);
+        if (focusInMobile) { box.focus({ preventScroll: true }); }
+      }
+      return;
+    }
+    const focusInDesktop = !modal && this.searchBoundary === this.auth.sessionBoundary() && form.contains(focused);
+    if (this.quick() !== null || this.quickPending) { this.dismissQuick(); }
+    if (focusInDesktop) { this.handoffDesktopSearch(); }
+  }
+
+  private handoffDesktopSearch(): void {
+    this.closeHeaderMenus();
+    if (this.quick() !== null || this.quickPending) { this.dismissQuick(); }
+    if (this.searchOpen()) {
+      this.document.querySelector<HTMLInputElement>('.search-bar input')?.focus({ preventScroll: true });
+    } else {
+      this.searchOpen.set(true);
+    }
+  }
 
   /** Closes the header popovers when the click lands outside of them. */
   @HostListener('document:click', ['$event'])
@@ -152,24 +206,32 @@ export class AppComponent implements OnDestroy {
     if (this.searchOpen() && !target.closest('.search-bar') && !target.closest('.search-toggle')) {
       this.searchOpen.set(false);
     }
-    if (this.quick() !== null && !target.closest('.header-search')) {
-      this.quick.set(null);
-      this.quickActive.set(-1);
+    if ((this.quick() !== null || this.quickPending) && !target.closest('.header-search')) {
+      this.dismissQuick();
     }
   }
 
   /** Pressing "/" anywhere jumps to the search box, like Discourse. */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || isImeKey(event) || (event.key !== 'Escape' && event.key !== '/')) { return; }
+    const fromModal = event.composedPath().some((node) => node instanceof Element && node.matches('[aria-modal="true"]'));
+    if (fromModal || this.document.querySelector('[aria-modal="true"]')) { return; }
     if (event.key === 'Escape') {
-      if (this.quick()) {
-        this.quick.set(null);
-        this.quickActive.set(-1);
+      if (this.quick() !== null || this.quickPending || this.bellOpen() || this.menuOpen() || this.navOpen() || this.searchOpen()) {
+        event.preventDefault();
       }
-      // El foco vuelve al botón que abrió la capa (campana, cuenta o menú móvil):
-      // si no, se queda en <body> y Tab arranca desde el principio de la página.
-      const trigger = this.bellOpen() ? '.bell-btn' : this.menuOpen() ? '.user-btn' : this.navOpen() ? '.nav-toggle' : null;
-      const layer = this.bellOpen() ? '.bell-dropdown' : this.menuOpen() ? '.account-menu' : '.main-nav';
+      if (this.quick() !== null || this.quickPending) {
+        const results = this.document.querySelector('.quick-results');
+        const focusInResults = results?.contains(this.document.activeElement) ?? false;
+        this.dismissQuick();
+        if (focusInResults) { this.searchBox()?.nativeElement.focus({ preventScroll: true }); }
+      }
+      // Return focus to the opener only when it was inside the layer being closed.
+      const trigger = this.bellOpen() ? '.bell-btn' : this.menuOpen() ? '.user-btn'
+        : this.navOpen() ? '.nav-toggle' : this.searchOpen() ? '.search-toggle' : null;
+      const layer = this.bellOpen() ? '.bell-dropdown' : this.menuOpen() ? '.account-menu'
+        : this.navOpen() ? '.main-nav' : '.search-bar';
       this.bellOpen.set(false);
       this.menuOpen.set(false);
       this.navOpen.set(false);
@@ -183,13 +245,22 @@ export class AppComponent implements OnDestroy {
       return;
     }
     const target = event.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-      return;
-    }
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
+        || target.tagName === 'SELECT' || target.isContentEditable)) { return; }
     const box = this.searchBox()?.nativeElement;
-    if (box) {
-      event.preventDefault();
+    const form = box?.closest('.header-search');
+    event.preventDefault();
+    this.closeHeaderMenus();
+    if (box && form && this.document.defaultView?.getComputedStyle(form).display !== 'none') {
+      this.searchOpen.set(false);
       box.focus();
+    } else {
+      if (this.quick() !== null || this.quickPending) { this.dismissQuick(); }
+      if (this.searchOpen()) {
+        this.document.querySelector<HTMLInputElement>('.search-bar input')?.focus();
+      } else {
+        this.searchOpen.set(true);
+      }
     }
   }
 
@@ -213,6 +284,10 @@ export class AppComponent implements OnDestroy {
   // from any open tab, while its handler still checks the current session.
   private readonly push = inject(PushNotificationService);
   readonly year = new Date().getFullYear();
+  /** One in-memory draft survives viewport changes, but never crosses sessions. */
+  readonly searchQuery = signal('');
+  private searchBoundary = this.auth.sessionBoundary();
+  private desktopSearchFocusBoundary: number | null = null;
   readonly searchOpen = signal(false);
   /** Desplegable de la cuenta (avatar); en móvil es una capa distinta de la navegación. */
   readonly menuOpen = signal(false);
@@ -224,6 +299,8 @@ export class AppComponent implements OnDestroy {
   readonly quick = signal<QuickResults | null>(null);
   readonly quickActive = signal(-1);
   private quickSequence = 0;
+  private quickPending = false;
+  private quickRequest: Subscription | null = null;
 
   /** Flatten of the quick results for keyboard navigation. */
   readonly quickOptions = computed(() => {
@@ -243,42 +320,68 @@ export class AppComponent implements OnDestroy {
       })),
     ];
   });
-  readonly sanction = signal<SanctionView | null>(null);
+  private readonly sanctionState = inject(SanctionState);
+  readonly sanction = this.sanctionState.value;
+  readonly sanctionChecking = this.sanctionState.checking;
+  readonly sanctionCheckFailed = this.sanctionState.failed;
 
   /** Single source of truth for badges and the bell dropdown. */
   readonly notifications = inject(NotificationStore);
+  /** Open the first actionable, non-empty queue; unknown breakdowns land on the console. */
+  readonly moderationDestination = computed(() => {
+    if (!this.auth.can('moderation.audit') || !this.notifications.moderationBadge()
+        || !this.notifications.moderationQueuesLoaded()) { return null; }
+    const counts = this.notifications.moderationQueues();
+    const queue = STAFF_QUEUES.find((item) => counts[item.id] > 0 && this.auth.can(item.permission));
+    return queue ? { pestana: queue.tab } : null;
+  });
   private readonly stream = inject(NotificationStreamService);
   private readonly drafts = inject(DraftStore);
   private readonly feedback = inject(FeedbackService);
 
   /** Labels are Spanish keys (`tk`); the template translates them with the `t` pipe. */
   readonly navLinks = [
-    { path: '/', label: tk('Foros'), exact: true },
-    { path: '/novedades', label: tk('Novedades'), exact: false },
-    { path: '/calendario', label: tk('Calendario'), exact: false, optional: true },
-    { path: '/miembros', label: tk('Miembros'), exact: false },
-    { path: '/conectados', label: tk('Conectados'), exact: false, optional: true },
-    { path: '/etiquetas', label: tk('Etiquetas'), exact: false, optional: true },
-    { path: '/clasificacion', label: tk('Clasificación'), exact: false, optional: true },
-    { path: '/trofeos', label: tk('Trofeos'), exact: false, optional: true },
-    { path: '/ayuda', label: tk('Ayuda'), exact: false, optional: true },
-    { path: '/moderacion', label: tk('Moderación'), exact: false, staffOnly: true },
-    { path: '/admin', label: 'Admin', exact: false, staffOnly: false },
+    { path: '/', icon: 'list', label: tk('Foros'), exact: true },
+    { path: '/novedades', icon: 'rss', label: tk('Novedades'), exact: false },
+    { path: '/calendario', icon: 'calendar', label: tk('Calendario'), exact: false, optional: true },
+    { path: '/miembros', icon: 'users', label: tk('Miembros'), exact: false },
+    { path: '/conectados', icon: 'user', label: tk('Conectados'), exact: false, optional: true },
+    { path: '/etiquetas', icon: 'tag', label: tk('Etiquetas'), exact: false, optional: true },
+    { path: '/clasificacion', icon: 'chart', label: tk('Clasificación'), exact: false, optional: true },
+    { path: '/trofeos', icon: 'trophy', label: tk('Trofeos'), exact: false, optional: true },
+    { path: '/ayuda', icon: 'book', label: tk('Ayuda'), exact: false, optional: true },
+    { path: '/moderacion', icon: 'shield', label: tk('Moderación'), exact: false, staffOnly: true },
+    { path: '/admin', icon: 'gear', label: 'Admin', exact: false, staffOnly: false },
   ];
   readonly i18n = inject(I18nService);
   readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
 
-  visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {
+  visibleLinks(): { path: string; icon: string; label: string; exact: boolean; optional?: boolean }[] {
     return this.navLinks
       .filter((link) => link.staffOnly === undefined
         || (link.staffOnly ? this.auth.canModerate() : this.auth.isAdmin()))
-      .map(({ path, label, exact, optional }) => ({ path, label, exact, optional }));
+      .map(({ path, icon, label, exact, optional }) => ({ path, icon, label, exact, optional }));
   }
 
   private readonly navSubscription: Subscription;
+  private readonly visibilityListener = () => {
+    if (this.document.visibilityState !== 'visible') { return; }
+    this.auth.verifySession();
+    this.notifications.refresh();
+    // The clock may have passed while the tab was suspended or the device slept.
+    this.refreshSanction();
+  };
 
   constructor() {
+    // A search may contain sensitive words: discard it when the session changes,
+    // including expiry and account switches, but not a step-up of the same session.
+    effect(() => {
+      const boundary = this.auth.sessionBoundary();
+      if (boundary === this.searchBoundary) { return; }
+      this.searchBoundary = boundary;
+      untracked(() => this.clearSessionSearch());
+    });
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
     // Focus on <main> and the title read aloud when the page changes.
@@ -302,20 +405,18 @@ export class AppComponent implements OnDestroy {
     this.streamSubscription = this.stream.events.subscribe(() => {
       this.notifications.refreshQuiet();
     });
-    // A tab regaining focus revalidates the session against the backend.
+    // A returning tab revalidates the session and the account gate.
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          this.auth.verifySession();
-          this.notifications.refresh();
-        }
-      });
+      this.document.addEventListener('visibilitychange', this.visibilityListener);
     }
     this.navSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.routerReady = true;
         this.currentPath.set(this.router.url.split('?')[0]);
+        this.dismissQuick();
+        this.searchOpen.set(false);
+        this.closeHeaderMenus();
         this.enforcePrivateMode();
         this.notifications.refresh();
         this.refreshSanction();
@@ -383,6 +484,9 @@ export class AppComponent implements OnDestroy {
    */
   private readonly currentPath = signal('');
 
+  /** Category and thread pages remain part of the forum section. */
+  readonly forumSection = computed(() => /^\/(?:c|t)\//.test(this.currentPath()));
+
   /**
    * Whether the routed content may mount at all right now. While the board is
    * private and there is no session, the outlet stays down so the protected
@@ -417,26 +521,22 @@ export class AppComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.dismissQuick();
+    this.document.removeEventListener('visibilitychange', this.visibilityListener);
     this.pollSubscription.unsubscribe();
     this.navSubscription.unsubscribe();
     this.sanctionSubscription.unsubscribe();
     this.streamSubscription.unsubscribe();
   }
 
-  /** Reloads the sanction gate state; cleared on logout. */
+  /** Reloads the session-scoped sanction gate. */
   refreshSanction(): void {
-    if (!this.auth.isAuthenticated()) {
-      this.sanction.set(null);
-      return;
-    }
-    this.api.mySanction().subscribe({
-      next: (view) => this.sanction.set(view.banned ? view : null),
-      error: () => this.sanction.set(null),
-    });
+    this.sanctionState.refresh();
   }
 
   /** Icon and colour family of the bell disc, shared with the notifications page. */
   readonly notificationKind = notificationKind;
+  readonly notificationDestination = (notification: AppNotification) => notificationLink(notification, this.auth.user()?.username);
 
   /** Marks every notification as read straight from the bell dropdown. */
   markAllFromBell(): void {
@@ -448,6 +548,7 @@ export class AppComponent implements OnDestroy {
     if (this.bellOpen()) {
       this.menuOpen.set(false);
       this.navOpen.set(false);
+      this.closeHeaderSearch();
       this.notifications.loadRecent();
     }
   }
@@ -457,10 +558,8 @@ export class AppComponent implements OnDestroy {
     if (!notification.read) {
       this.notifications.markRead(notification.id);
     }
-    const link = notificationLink(notification);
-    if (link) {
-      void this.router.navigate(link.commands, link.extras);
-    }
+    const link = this.notificationDestination(notification);
+    void this.router.navigate(link.commands, link.extras);
   }
 
   toggleMenu(): void {
@@ -468,6 +567,7 @@ export class AppComponent implements OnDestroy {
     if (this.menuOpen()) {
       this.bellOpen.set(false);
       this.navOpen.set(false);
+      this.closeHeaderSearch();
     }
   }
 
@@ -481,61 +581,109 @@ export class AppComponent implements OnDestroy {
     if (this.navOpen()) {
       this.bellOpen.set(false);
       this.menuOpen.set(false);
+      this.closeHeaderSearch();
     }
   }
 
   toggleSearch(): void {
     this.searchOpen.update((open) => !open);
+    if (this.searchOpen()) {
+      this.closeHeaderMenus();
+      if (this.quick() !== null || this.quickPending) { this.dismissQuick(); }
+    }
   }
 
-  /** Navigates to the search results page. */
-  /** Live dropdown of the header search: debounced, cancellable per keystroke. */
+  private closeHeaderMenus(): void {
+    this.bellOpen.set(false);
+    this.menuOpen.set(false);
+    this.navOpen.set(false);
+  }
+
+  private closeHeaderSearch(): void {
+    this.searchOpen.set(false);
+    if (this.quick() !== null || this.quickPending) { this.dismissQuick(); }
+  }
+
+  private clearSessionSearch(): void {
+    const active = this.document.activeElement;
+    const mobile = this.document.querySelector('.search-bar');
+    const inMobile = mobile?.contains(active) ?? false;
+    const inResults = this.document.querySelector('.quick-results')?.contains(active) ?? false;
+    // A focusout caused by removing the previous session's results must not reopen them.
+    this.desktopSearchFocusBoundary = active === this.searchBox()?.nativeElement ? this.auth.sessionBoundary() : null;
+    this.searchQuery.set('');
+    this.closeHeaderSearch();
+    if (this.document.querySelector('[aria-modal="true"]')) { return; }
+    if (inMobile) { restoreFocus('.search-toggle', mobile, this.document); }
+    else if (inResults) { this.searchBox()?.nativeElement.focus({ preventScroll: true }); }
+  }
+
+  /** Keep only the latest suggestion read; old results cannot reopen a dismissed dropdown. */
   onSearchInput(value: string): void {
+    this.searchQuery.set(value);
     const term = value.trim();
-    const sequence = ++this.quickSequence;
-    if (term.length < 2) {
-      this.quick.set(null);
-      this.quickActive.set(-1);
-      return;
-    }
-    this.api.quickSearch(term).subscribe({
+    this.dismissQuick();
+    if (term.length < 2) { return; }
+    const sequence = this.quickSequence;
+    this.quickPending = true;
+    const request = this.api.quickSearch(term).subscribe({
       next: (result) => {
-        if (sequence === this.quickSequence) {
-          this.quick.set(result);
-          this.quickActive.set(-1);
-        }
+        if (sequence === this.quickSequence) { this.quickPending = false; this.quick.set(result); }
       },
       error: () => {
-        if (sequence === this.quickSequence) {
-          this.quick.set(null);
-        }
+        if (sequence === this.quickSequence) { this.quickPending = false; this.quick.set(null); this.quickRequest = null; }
+      },
+      complete: () => {
+        if (sequence === this.quickSequence) { this.quickPending = false; this.quickRequest = null; }
       },
     });
+    this.quickRequest = request.closed ? null : request;
+  }
+
+  private dismissQuick(): void {
+    this.quickSequence++;
+    this.quickRequest?.unsubscribe();
+    this.quickRequest = null;
+    this.quickPending = false;
+    this.quick.set(null);
+    this.quickActive.set(-1);
   }
 
   /** Keyboard support of the dropdown: arrows move, Enter opens, Escape closes. */
   onSearchKeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented) { return; }
+    if (isImeKey(event)) {
+      // The IME owns these keys: don't select an option or cancel its default action.
+      if (event.key === 'Escape') { event.stopPropagation(); }
+      return;
+    }
     const options = this.quickOptions();
     if (event.key === 'Escape') {
-      this.quick.set(null);
-      this.quickActive.set(-1);
+      if (this.quick() !== null || this.quickPending) { event.preventDefault(); this.dismissQuick(); }
       return;
     }
     if (options.length === 0) {
+      return;
+    }
+    if (event.key === 'Enter' && this.quickActive() >= 0 && this.quickActive() < options.length) {
+      event.preventDefault();
+      this.openQuickOption(this.quickActive());
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const delta = event.key === 'ArrowDown' ? 1 : -1;
       const next = (this.quickActive() + delta + options.length + 1) % (options.length + 1);
-      this.quickActive.set(next === options.length ? -1 : next);
+      const active = next === options.length ? -1 : next;
+      this.quickActive.set(active);
+      if (active >= 0) { this.document.getElementById(`quick-option-${active}`)?.scrollIntoView?.({ block: 'nearest' }); }
     }
   }
 
   /** Opens the highlighted quick option (or the full search page). */
   openQuickOption(index: number): void {
     const option = this.quickOptions()[index];
-    this.quick.set(null);
+    this.dismissQuick();
     if (!option) {
       return;
     }
@@ -543,8 +691,10 @@ export class AppComponent implements OnDestroy {
   }
 
   submitSearch(query: string): void {
+    this.searchQuery.set(query);
     const term = query.trim();
     if (term.length >= 2) {
+      this.dismissQuick();
       this.searchOpen.set(false);
       this.menuOpen.set(false);
       this.navOpen.set(false);
@@ -568,8 +718,9 @@ export class AppComponent implements OnDestroy {
     // badges, sanction gate. Public content caches survive.
     this.drafts.clearAll();
     this.feedback.clear();
+    this.clearSessionSearch();
     this.notifications.refresh();
-    this.sanction.set(null);
+    this.sanctionState.clear();
     this.bellOpen.set(false);
     this.menuOpen.set(false);
     this.navOpen.set(false);

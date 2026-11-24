@@ -27,6 +27,13 @@ public class IgnoreService {
     private final UserMapper userMapper;
     private final UserFollowRepository follows;
 
+    /**
+     * Ceiling of ignored members per account (S-112): the list is read on
+     * every page the member renders and travels whole in the export, and
+     * nobody needs to shut out more people than a small town.
+     */
+    static final int MAX_IGNORED_MEMBERS = 500;
+
     public IgnoreService(UserIgnoreRepository ignores, UserRepository users, UserMapper userMapper,
             UserFollowRepository follows) {
         this.follows = follows;
@@ -50,6 +57,11 @@ public class IgnoreService {
         ForumUser target = requireTarget(ignorer, targetUsername);
         if (ignores.existsByIgnorerIdAndIgnoredId(ignorer.getId(), target.getId())) {
             throw new ConflictException("Ya estás ignorando a {0}.", target.getUsername());
+        }
+        if (ignores.countByIgnorerId(ignorer.getId()) >= MAX_IGNORED_MEMBERS) {
+            throw new BadRequestException(
+                    "Ya ignoras a {0} miembros, el máximo. Deja de ignorar a alguien antes de añadir a otra persona.",
+                    MAX_IGNORED_MEMBERS);
         }
         UserIgnore relationship = new UserIgnore();
         relationship.setIgnorer(ignorer);

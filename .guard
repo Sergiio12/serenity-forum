@@ -41,6 +41,19 @@ ignore.oversized-file = apps/api-java/src/main/resources/i18n/**
 ignore.oversized-file = apps/api-java/src/main/resources/passwords/**
 ignore.secrets = apps/api-java/src/main/resources/passwords/**
 
+# Las habilidades de diseño son copias de terceros: sus catálogos JSON, datos
+# de prueba y el bundle de navegador se conservan tal como los distribuye cada
+# autor. Los dos scripts largos de UI/UX Pro Max también se mantienen íntegros
+# para poder actualizarlos desde el origen; no son código propio que trocear.
+ignore.oversized-file = .agents/skills/design-taste-frontend/library/*.json
+ignore.oversized-file = .agents/skills/ui-ux-pro-max/data/*.json
+ignore.oversized-file = .agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-baseline.json
+ignore.oversized-file = .agents/skills/ui-ux-pro-max/scripts/design_system.py
+ignore.oversized-file = .agents/skills/ui-ux-pro-max/scripts/validate_data.py
+ignore.oversized-file = .agents/skills/impeccable/scripts/live-browser.js
+# Índice de fuentes de Impeccable: 1,10 MB de datos de referencia, no un binario.
+ignore.large-file = .agents/skills/impeccable/scripts/data/font-index.json
+
 # El catálogo del propio auditor nombra TODO/FIXME/XXX para poder buscarlos: no
 # son deuda, son el patrón de la regla.
 ignore.todo-budget = tools/guard/src/**

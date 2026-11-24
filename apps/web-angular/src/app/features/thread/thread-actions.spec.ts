@@ -101,8 +101,9 @@ describe('ThreadComponent — reacciones y respuesta', () => {
             isAuthenticated: () => authed,
             isStaff: () => false,
             canModerateContent: () => false,
+            can: () => false,
             isAdmin: () => false,
-            user: () => (authed ? AUTHOR : null),
+            user: () => (authed ? { ...AUTHOR, id: 1, username: 'lectora' } : null),
           },
         },
         {
@@ -140,7 +141,39 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     component.react(postOf(component, 5), 'LIKE');
-    expect(navigate).toHaveBeenCalledWith(['/login']);
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/t/7' } });
+  });
+
+  it('ofrece responder al principio y enfoca el editor del hilo', () => {
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const reply = root.querySelector<HTMLButtonElement>('.thread-actions .thread-reply')!;
+    const editor = root.querySelector<HTMLTextAreaElement>('#reply-composer textarea')!;
+
+    expect(reply.textContent).toContain('Responder');
+    reply.click();
+    expect(document.activeElement).toBe(editor);
+  });
+
+  it('no ofrece responder ni citar en un hilo cerrado, eliminado o pendiente de revisión', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const changes of [{ locked: true }, { deleted: true }, { awaitingReview: true }]) {
+      component.thread.set({ ...detail(), ...changes });
+      fixture.detectChanges();
+      expect(root.querySelector('.thread-reply')).toBeNull();
+      expect(root.querySelector('.reply-btn')).toBeNull();
+      expect(root.querySelector('[title="Citar mensaje"]')).toBeNull();
+      expect(root.querySelector('.like-btn')).not.toBeNull();
+    }
+  });
+
+  it('permite a un visitante iniciar sesión y regresar al mismo hilo para responder', () => {
+    authed = false;
+    create();
+    const reply = fixture.nativeElement.querySelector('.thread-actions .thread-reply') as HTMLAnchorElement;
+    expect(reply.getAttribute('href')).toContain('/login?returnUrl=');
+    expect(decodeURIComponent(reply.getAttribute('href')!)).toContain('/t/7');
   });
 
   it('primera reacción: contador al aire, selector cerrado y confirmación del servidor', () => {
@@ -161,6 +194,35 @@ describe('ThreadComponent — reacciones y respuesta', () => {
 
     expect(postOf(component, 5).reactionScore).toBe(3);
     expect(postOf(component, 5).reactions).toEqual([{ type: 'LOVE', count: 4 }]);
+  });
+
+  it('el pie pone «Me gusta» a la derecha junto a «Responder» y las herramientas a la izquierda (U-82)', () => {
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const foot = root.querySelector('.post-foot') as HTMLElement;
+    const tools = foot.querySelector('.post-tools') as HTMLElement;
+    const primary = foot.querySelector('.post-primary') as HTMLElement;
+    // Left: the «…» menu, the quotes; right: thanks, like, picker, reply — in that order.
+    expect(tools.querySelector('.menu-anchor')).not.toBeNull();
+    expect(tools.querySelector('[title="Citar mensaje"]')).not.toBeNull();
+    expect(tools.querySelector('.like-btn')).toBeNull();
+    const order = Array.from(primary.querySelectorAll('button')).map((button) => button.className.split(' ')[0]);
+    expect(order).toEqual(['thanks-btn', 'like-btn', 'picker-btn', 'post-action']);
+    expect(foot.children[0]).toBe(tools);
+    expect(foot.children[1]).toBe(primary);
+
+    // «Me gusta» reacts LIKE directly and lights up when it is the viewer's reaction.
+    const like = primary.querySelector('.like-btn') as HTMLButtonElement;
+    expect(like.getAttribute('aria-pressed')).toBe('false');
+    like.click();
+    fixture.detectChanges();
+    const request = http.expectOne('/api/posts/5/react');
+    expect(request.request.body).toEqual({ type: 'LIKE' });
+    request.flush({ reactionScore: 1, myReaction: 'LIKE', reactions: [{ type: 'LIKE', count: 1 }] });
+    fixture.detectChanges();
+    expect(like.getAttribute('aria-pressed')).toBe('true');
+    expect(like.textContent).toContain('Te gusta');
+    expect(tools.querySelector('.reaction-chip')).not.toBeNull();
   });
 
   it('repetir la misma reacción la retira y poda el contador a cero', () => {
@@ -307,6 +369,25 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.menuFor()).toBeNull();
   });
 
+  it('abrir un menú o el selector cierra la otra capa sin duplicar acciones', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const menu = root.querySelector('.menu-anchor button') as HTMLButtonElement;
+    const picker = root.querySelector('.picker-btn') as HTMLButtonElement;
+
+    menu.click(); fixture.detectChanges();
+    expect(component.menuFor()).not.toBeNull();
+    picker.click(); fixture.detectChanges();
+    expect(component.menuFor()).toBeNull();
+    expect(component.reactionPickerFor()).not.toBeNull();
+    expect(root.querySelector('.post-menu')).toBeNull();
+
+    menu.click(); fixture.detectChanges();
+    expect(component.reactionPickerFor()).toBeNull();
+    expect(component.menuFor()).not.toBeNull();
+    expect(root.querySelector('.picker')).toBeNull();
+  });
+
   it('el selector de reacciones se abre con un clic real y sobrevive al burbujeo hasta el documento', () => {
     const component = create();
     const root = fixture.nativeElement as HTMLElement;
@@ -425,9 +506,11 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.reportSending()).toBe(false);
     expect(component.reportingPostId()).toBe(6);
     expect(fixture.nativeElement.querySelector('.report-dialog')).not.toBeNull();
-    expect(toasts).toEqual(['error: No se pudo enviar la denuncia.']);
+    expect(fixture.nativeElement.querySelector('.report-error')?.textContent).toContain('No se pudo enviar la denuncia.');
+    expect(toasts).toEqual([]); // el aviso no queda oculto detrás del modal
 
-    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' });
+    component.sendReport({ reason: 'Motivo suficiente', category: 'RULE_BREAK' }); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.report-error')).toBeNull();
     http.expectOne('/api/reports').flush({ id: 1 });
     fixture.detectChanges();
     expect(component.reportingPostId()).toBeNull();

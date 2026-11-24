@@ -1,38 +1,43 @@
 <a class="skip-link" href="#main-content">{{ 'Saltar al contenido principal' | t }}</a>
-<header class="site-header" [class.scrolled]="scrolled()">
+<header class="site-header" [class.is-guest]="!auth.isAuthenticated()" [class.scrolled]="scrolled()" [class.search-open]="searchOpen() || quick() !== null">
   <div class="header-inner">
-    <a class="brand" routerLink="/">
+    <a class="brand" routerLink="/" aria-label="Serenity">
       <span class="brand-dot" aria-hidden="true"></span>
       <span class="brand-name">Serenity</span>
       <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>
     </a>
 
-    <form class="header-search" role="search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
+    <form class="header-search" role="search" appStableImeSubmit [attr.aria-label]="'Buscar en el foro' | t"
+          (focusin)="onDesktopSearchFocusIn()" (focusout)="onDesktopSearchFocusOut($event)"
+          (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
       <app-icon name="search" [size]="14" />
-      <input #searchDesk type="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
-             [attr.aria-label]="'Buscar en el foro' | t"
+      <input #searchDesk type="search" name="q" enterkeyhint="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
+             [attr.aria-label]="'Buscar en el foro' | t" [value]="searchQuery()"
              autocomplete="off" spellcheck="false" role="combobox" aria-haspopup="listbox"
-             aria-controls="quick-search-results"
+             [attr.aria-controls]="quick() !== null ? 'quick-search-results' : null"
              [attr.aria-expanded]="quick() !== null"
+             [attr.aria-activedescendant]="quickActive() >= 0 ? 'quick-option-' + quickActive() : null"
              (input)="onSearchInput(searchDesk.value)"
              (keydown)="onSearchKeydown($event)" />
-      <button class="btn btn-primary btn-sm" type="submit">{{ 'Buscar' | t }}</button>
+      <button class="btn btn-primary btn-sm" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
       @if (quick() !== null) {
-        <div class="quick-results" id="quick-search-results" role="listbox" [attr.aria-label]="'Resultados sugeridos' | t">
-          @if (quickOptions().length === 0) {
-            <p class="quick-empty">{{ 'Sin coincidencias directas.' | t }}</p>
-          }
-          @for (option of quickOptions(); track option.kind + '-' + option.id; let index = $index) {
-            <button type="button" class="quick-option" role="option"
-                    [class.active]="quickActive() === index"
-                    [attr.aria-selected]="quickActive() === index"
-                    (mouseenter)="quickActive.set(index)"
-                    (click)="openQuickOption(index)">
-              <app-icon [name]="option.kind === 'thread' ? 'message' : 'user'" [size]="14" />
-              <span class="quick-label">{{ option.label }}</span>
-              <span class="quick-detail">{{ option.detail }}</span>
-            </button>
-          }
+        <div class="quick-results" data-escape-layer="popover">
+          <div id="quick-search-results" role="listbox" [attr.aria-label]="'Resultados sugeridos' | t">
+            @if (quickOptions().length === 0) {
+              <p class="quick-empty" role="option" aria-disabled="true" aria-selected="false">{{ 'Sin coincidencias directas.' | t }}</p>
+            }
+            @for (option of quickOptions(); track option.kind + '-' + option.id; let index = $index) {
+              <button type="button" class="quick-option" role="option" tabindex="-1" [id]="'quick-option-' + index"
+                      [class.active]="quickActive() === index"
+                      [attr.aria-selected]="quickActive() === index"
+                      (mouseenter)="quickActive.set(index)"
+                      (click)="openQuickOption(index)">
+                <app-icon [name]="option.kind === 'thread' ? 'message' : 'user'" [size]="14" />
+                <span class="quick-label">{{ option.label }}</span>
+                <span class="quick-detail">{{ option.detail }}</span>
+              </button>
+            }
+          </div>
           <button type="button" class="quick-option quick-more" (click)="submitSearch(searchDesk.value)">
             <app-icon name="search" [size]="14" />
             <span class="quick-label">{{ 'Buscar «{q}» en todo el foro' | t: { q: searchDesk.value.trim() } }}</span>
@@ -42,13 +47,13 @@
     </form>
 
     <div class="header-actions">
-      <button class="icon-btn" type="button" (click)="toggleCalm()"
+      <button class="icon-btn calm-toggle" type="button" (click)="toggleCalm()"
               [class.on]="calm()" [attr.aria-pressed]="calm()"
               [attr.aria-label]="'Modo calma: menos color y movimiento' | t"
               [attr.title]="'Modo calma' | t">
         <app-icon name="leaf" [size]="17" />
       </button>
-      <button class="icon-btn" type="button" (click)="theme.toggle()"
+      <button class="icon-btn theme-toggle" type="button" (click)="theme.toggle()"
               [attr.aria-label]="theme.theme() === 'dark' ? ('Activar tema claro' | t) : ('Activar tema oscuro' | t)">
         @if (theme.theme() === 'dark') {
           <app-icon name="sun" [size]="17" />
@@ -73,7 +78,7 @@
                 <span class="bell-head-actions">
                   @if (notifications.badge()) {
                     <button type="button" class="bell-mark-all" (click)="markAllFromBell()"
-                            [attr.title]="'Marcar todas como leídas' | t">{{ 'Marcar leídas' | t }}</button>
+                            [attr.title]="'Marcar todas como leídas' | t"><app-icon name="check" [size]="14" /> {{ 'Marcar leídas' | t }}</button>
                   }
                   <a routerLink="/notificaciones" (click)="bellOpen.set(false)">{{ 'Ver todas' | t }}</a>
                 </span>
@@ -99,7 +104,9 @@
                       <span class="bell-item-message">{{ notification.message }}</span>
                       <span class="bell-item-time">
                         {{ notification.createdAt | timeAgo }}
-                        @if (!notification.read) {<span class="bell-new-dot" [attr.aria-label]="'No leída' | t"></span>}
+                        @if (!notification.read) {
+                          <span class="bell-new-dot" [attr.aria-label]="'No leída' | t"></span>
+                        }
                       </span>
                     </span>
                   </button>
@@ -111,7 +118,7 @@
       }
 
       <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" [attr.aria-label]="'Buscar' | t"
-              [attr.aria-expanded]="searchOpen()">
+              [attr.aria-controls]="searchOpen() ? 'mobile-search' : null" [attr.aria-expanded]="searchOpen()">
         <app-icon name="search" [size]="17" />
       </button>
 
@@ -182,54 +189,67 @@
                 </a>
               </div>
               <button class="account-logout" type="button" (click)="logout()">
-                <app-icon name="close" [size]="14" /> {{ 'Cerrar sesión' | t }}
+                <app-icon name="logout" [size]="14" /> {{ 'Cerrar sesión' | t }}
               </button>
             </div>
           }
         </div>
       } @else {
         <div class="auth-buttons">
-          <a class="btn btn-ghost" routerLink="/login">{{ 'Entrar' | t }}</a>
-          <a class="btn btn-primary" routerLink="/register">{{ 'Registro' | t }}</a>
+          <a class="btn btn-ghost" routerLink="/login"><app-icon name="login" [size]="14" /> {{ 'Entrar' | t }}</a>
+          <a class="btn btn-primary" routerLink="/register"><app-icon name="user" [size]="14" /> {{ 'Registro' | t }}</a>
         </div>
       }
     </div>
   </div>
 
   <nav class="main-nav" id="main-nav" [class.open]="navOpen()" [attr.aria-label]="'Navegación principal' | t">
+    <p class="nav-caption">{{ 'Comunidad' | t }}</p>
     @for (link of visibleLinks(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
-         [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
+         [queryParams]="link.path === '/moderacion' ? moderationDestination() : null"
          [attr.aria-current]="rla.isActive ? 'page' : null"
-         [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
+         [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'" [class.section-active]="link.path === '/' && forumSection()"
          (click)="navOpen.set(false)">
-        {{ link.label | t }}
-        @if (link.path === '/moderacion' && notifications.moderationBadge()) {
+        <app-icon [name]="link.icon" [size]="17" />
+        <span>{{ link.label | t }}</span>
+        @if (link.path === '/moderacion' && auth.can('moderation.audit') && notifications.moderationBadge()) {
           <span class="mail-badge" [attr.aria-label]="'{n} pendientes de revisar' | t: { n: notifications.moderationPending() }">{{ notifications.moderationBadge() }}</span>
         }
       </a>
     }
     @if (auth.isAuthenticated()) {
       <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
-         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Vigilados' | t }}</a>
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="navOpen.set(false)"><app-icon name="eye" [size]="17" /> <span>{{ 'Vigilados' | t }}</span></a>
       <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
-         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Marcadores' | t }}</a>
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="navOpen.set(false)"><app-icon name="bookmark" [size]="17" /> <span>{{ 'Marcadores' | t }}</span></a>
       <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
          [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="navOpen.set(false)" class="mail-link">
-        {{ 'Mensajes' | t }}
+        <app-icon name="mail" [size]="17" /> <span>{{ 'Mensajes' | t }}</span>
         @if (notifications.conversationBadge() && !auth.isPaused()) {
-          <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
+          <span class="mail-badge" aria-hidden="true">{{ notifications.conversationBadge() }}</span>
+          <span class="visually-hidden">{{ notifications.conversations() === 1 ? ('1 mensaje sin leer' | t) : ('{n} mensajes sin leer' | t: { n: notifications.conversations() }) }}</span>
         }
       </a>
     }
+    <div class="nav-preferences">
+      <button type="button" (click)="toggleCalm()" [attr.aria-pressed]="calm()">
+        <app-icon name="leaf" [size]="17" /> {{ 'Modo calma' | t }}
+      </button>
+      <button type="button" (click)="theme.toggle()">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="17" />
+        {{ theme.theme() === 'dark' ? ('Activar tema claro' | t) : ('Activar tema oscuro' | t) }}
+      </button>
+    </div>
   </nav>
 
   @if (searchOpen()) {
-    <div class="search-bar">
-      <input #searchBox type="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t" [attr.aria-label]="'Buscar en el foro' | t"
-             (keyup.enter)="submitSearch(searchBox.value)" appFocusOnShow />
-      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">{{ 'Buscar' | t }}</button>
-    </div>
+    <form class="search-bar" id="mobile-search" role="search" appStableImeSubmit [attr.aria-label]="'Buscar en el foro' | t" data-escape-layer="popover" appFocusOnShow
+          (submit)="submitSearch(searchBox.value); $event.preventDefault()">
+      <input #searchBox type="search" name="q" enterkeyhint="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
+             [attr.aria-label]="'Buscar en el foro' | t" [value]="searchQuery()" (input)="searchQuery.set(searchBox.value)" />
+      <button class="btn btn-primary" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
+    </form>
   }
 </header>
 
@@ -279,8 +299,8 @@
     </div>
     <div class="pwa-status-actions">
       <a class="btn btn-primary btn-sm" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
-         (click)="auth.dismissPasswordAdvice()">{{ 'Cambiarla en Ajustes' | t }}</a>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="auth.dismissPasswordAdvice()">{{ 'Ahora no' | t }}</button>
+         (click)="auth.dismissPasswordAdvice()"><app-icon name="gear" [size]="14" /> {{ 'Cambiarla en Ajustes' | t }}</a>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="auth.dismissPasswordAdvice()"><app-icon name="close" [size]="14" /> {{ 'Ahora no' | t }}</button>
     </div>
   </aside>
 }
@@ -351,7 +371,7 @@
       @for (option of languages; track option.code) {
         <button type="button" class="lang-btn" [class.on]="i18n.lang() === option.code"
                 [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code"
-                (click)="languagePreference.choose(option.code)">{{ option.label }}</button>
+                (click)="languagePreference.choose(option.code)"><app-icon name="globe" [size]="13" /> {{ option.label }}</button>
       }
     </p>
   </div>
@@ -360,7 +380,8 @@
 @if (sanction(); as activeSanction) {
   <!-- Only sanctioned accounts see the gate: its code is fetched the first time one does (U-73). -->
   @defer (when activeSanction) {
-    <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+    <app-sanction-gate [sanction]="activeSanction" [checking]="sanctionChecking()" [checkFailed]="sanctionCheckFailed()"
+                       (appealed)="refreshSanction()" (expiryReached)="refreshSanction()" />
   }
 }
 
@@ -373,7 +394,8 @@
 
 <!-- Barra inferior del móvil: los cinco destinos de cada día a un pulgar de
      distancia, sin abrir el menú. En pantallas anchas no existe (CSS). -->
-<nav class="mobile-dock" [class.is-hidden]="dockHidden()" [attr.aria-label]="'Accesos rápidos' | t">
+<nav class="mobile-dock" [class.is-hidden]="dockHidden()" [class.search-open]="searchOpen()"
+     [attr.aria-label]="'Accesos rápidos' | t">
   <a routerLink="/" routerLinkActive="active" #dockHome="routerLinkActive" [routerLinkActiveOptions]="{ exact: true }"
      [attr.aria-current]="dockHome.isActive ? 'page' : null">
     <app-icon name="list" [size]="20" /><span>{{ 'Foros' | t }}</span>
@@ -402,10 +424,13 @@
       <span class="dock-icon">
         <app-icon name="mail" [size]="20" />
         @if (notifications.conversationBadge() && !auth.isPaused()) {
-          <span class="dock-badge">{{ notifications.conversationBadge() }}</span>
+          <span class="dock-badge" aria-hidden="true">{{ notifications.conversationBadge() }}</span>
         }
       </span>
       <span>{{ 'Mensajes' | t }}</span>
+      @if (notifications.conversationBadge() && !auth.isPaused()) {
+        <span class="visually-hidden">{{ notifications.conversations() === 1 ? ('1 mensaje sin leer' | t) : ('{n} mensajes sin leer' | t: { n: notifications.conversations() }) }}</span>
+      }
     </a>
   } @else {
     <a routerLink="/ayuda" routerLinkActive="active" #dockHelp="routerLinkActive"

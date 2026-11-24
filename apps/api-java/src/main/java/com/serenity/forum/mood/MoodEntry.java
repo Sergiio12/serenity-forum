@@ -15,6 +15,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 /**
  * One day of the member's private mood journal: how the day felt (1-5) and
@@ -35,10 +36,17 @@ public class MoodEntry extends AuditableEntity {
     @Column(name = "entry_date", nullable = false)
     private LocalDate entryDate;
 
-    /** How the day felt, from 1 (very low) to 5 (great). */
+    /**
+     * How the day felt, from 1 (very low) to 5 (great). Neither the mood nor
+     * the note is audited (S-98): a journal rewrite must not leave the earlier
+     * words in {@code mood_entries_aud}, a table nobody reads. The revision
+     * keeps who and when, like the member row (ADR 0034).
+     */
+    @NotAudited
     @Column(nullable = false)
     private int mood;
 
+    @NotAudited
     @Column(length = 500)
     private String note;
 

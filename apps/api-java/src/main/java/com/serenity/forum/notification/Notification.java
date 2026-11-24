@@ -54,6 +54,10 @@ public class Notification extends AuditableEntity {
     @Column(length = 150)
     private String threadTitle;
 
+    /** The wall where a social event occurred; old rows need not have one. */
+    @Column(length = 20)
+    private String targetProfileUsername;
+
     /** The Spanish rendering; what every reader saw before templates existed. */
     @Column(nullable = false, length = 300)
     private String message;
@@ -120,6 +124,14 @@ public class Notification extends AuditableEntity {
 
     public void setThreadTitle(String threadTitle) {
         this.threadTitle = threadTitle;
+    }
+
+    public String getTargetProfileUsername() {
+        return targetProfileUsername;
+    }
+
+    public void setTargetProfileUsername(String targetProfileUsername) {
+        this.targetProfileUsername = targetProfileUsername;
     }
 
     public String getMessage() {

@@ -30,6 +30,35 @@ describe('AvatarComponent', () => {
     expect(build('nube_tinta').background()).toContain('linear-gradient');
   });
 
+  it('keeps white initials at AA contrast at both ends of every avatar gradient', () => {
+    // CSS HSL to relative luminance, per WCAG. Eight consecutive names cover
+    // the eight deterministic hues without coupling the test to their order.
+    const contrastWithWhite = (hue: number, saturation: number, lightness: number) => {
+      const s = saturation / 100;
+      const l = lightness / 100;
+      const a = s * Math.min(l, 1 - l);
+      const channel = (n: number) => {
+        const k = (n + hue / 30) % 12;
+        const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 1.05 / (0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4) + 0.05);
+    };
+    const fixture = buildFixture('member0');
+    const hues = new Set<number>();
+    for (let i = 0; i < 8; i++) {
+      fixture.componentRef.setInput('username', `member${i}`);
+      fixture.detectChanges();
+      const stops = [...fixture.componentInstance.background().matchAll(/hsl\((\d+), (\d+)%, (\d+)%\)/g)];
+      expect(stops).toHaveLength(2);
+      for (const [, hue, saturation, lightness] of stops) {
+        hues.add(Number(hue));
+        expect(contrastWithWhite(Number(hue), Number(saturation), Number(lightness))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(hues.size).toBe(8);
+  });
+
   it('renders the public image URL when the member has one', () => {
     const fixture = buildFixture('nube_tinta', '/api/members/nube_tinta/avatar');
 

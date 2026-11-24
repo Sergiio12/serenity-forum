@@ -34,12 +34,23 @@
   }
 
   .form-field,
+  .ban-pending,
   .ban-actions {
     margin: 0.9rem 1.2rem 0;
   }
 
+  /* El ancho intrínseco del input no debe ensanchar el diálogo con letra grande. */
+  .form-field { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .form-field input[type='text'], .form-field textarea { width: 100%; min-width: 0; max-width: 100%; }
+
+  .ban-pending {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
   .ban-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.6rem;
     margin-bottom: 1.1rem;
@@ -67,6 +78,7 @@
 
 .duration-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 
   label {

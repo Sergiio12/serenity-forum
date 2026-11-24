@@ -98,15 +98,22 @@ public class RssFeedService {
         String author = thread.getAuthor().getUsername();
         String board = thread.getCategory().getName();
         // The feed is read by nobody in particular, so it shows what a guest
-        // would see: a first message still held in the quarantine is not quoted.
+        // would see: a first message still held in the quarantine is not quoted,
+        // and one its author covered as sensitive keeps the cover (S-113) —the
+        // reader opens it in the forum, where the warning comes first.
         String excerpt = Optional.ofNullable(opener)
                 .filter(post -> !post.isQuarantined())
-                .map(Post::getContent)
-                .map(content -> content.length() > EXCERPT_LENGTH
-                        ? content.substring(0, EXCERPT_LENGTH) + "…"
-                        : content)
+                .map(post -> post.isSensitiveContent()
+                        ? messages.translate(
+                                "Su autor marcó el mensaje como contenido sensible: léelo en el foro cuando quieras.",
+                                locale)
+                        : clip(post.getContent()))
                 .orElse("");
         return messages.translate("Abierto por {0} en «{1}».", locale, author, board) + " " + excerpt;
+    }
+
+    private static String clip(String content) {
+        return content.length() > EXCERPT_LENGTH ? content.substring(0, EXCERPT_LENGTH) + "…" : content;
     }
 
     private String escape(String raw) {

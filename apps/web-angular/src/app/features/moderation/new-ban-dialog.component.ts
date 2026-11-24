@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Ban } from '../../core/models/api.models';
 import { FeedbackService } from '../../core/feedback.service';
-import { ModerationApi } from '../../core/moderation-api.service';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { DURATION_PRESETS, DurationPreset, durationSeconds } from './sanction-duration';
@@ -11,11 +9,26 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 
+export interface NewBanDraft {
+  target: string;
+  reason: string;
+  permanent: boolean;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+export interface NewBanSubmission {
+  target: string;
+  reason: string;
+  duration: number | null;
+  draft: NewBanDraft;
+}
+
 /**
- * «Nueva sanción» dialog of the moderation console: who, why and for how
- * long (permanent by default, or days/hours/minutes/seconds with presets).
- * It talks to the API itself and tells the console only that a sanction now
- * exists (`created`) or that the moderator changed their mind (`cancelled`).
+ * «Nueva sanción» collects and validates the draft. The console owns the
+ * request so closing this dialog does not make a pending POST disappear.
  */
 @Component({
   selector: 'app-new-ban-dialog',
@@ -29,12 +42,14 @@ export class NewBanDialogComponent implements OnInit {
 
   private readonly i18n = inject(I18nService);
 
-  private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
 
   /** Username to start with («Sancionar autor» from a report); empty for a blank dialog. */
   readonly initialTarget = input('');
-  readonly created = output<Ban>();
+  /** A submitted draft is retained in memory if the dialog was closed while the request failed. */
+  readonly initialDraft = input<NewBanDraft | null>(null);
+  readonly banning = input(false);
+  readonly submitted = output<NewBanSubmission>();
   readonly cancelled = output<void>();
 
   readonly target = signal('');
@@ -44,14 +59,21 @@ export class NewBanDialogComponent implements OnInit {
   readonly hours = signal(0);
   readonly minutes = signal(0);
   readonly seconds = signal(0);
-  readonly banning = signal(false);
   readonly durationPresets = DURATION_PRESETS;
 
   ngOnInit(): void {
-    this.target.set(this.initialTarget());
+    const draft = this.initialDraft();
+    this.target.set(draft?.target ?? this.initialTarget());
+    if (draft) {
+      this.reason.set(draft.reason);
+      this.permanent.set(draft.permanent);
+      this.days.set(draft.days); this.hours.set(draft.hours);
+      this.minutes.set(draft.minutes); this.seconds.set(draft.seconds);
+    }
   }
 
   applyDuration(preset: DurationPreset): void {
+    if (this.banning()) { return; }
     this.permanent.set(false);
     this.days.set(preset.days);
     this.hours.set(preset.hours);
@@ -81,6 +103,7 @@ export class NewBanDialogComponent implements OnInit {
   }
 
   create(): void {
+    if (this.banning()) { return; }
     const target = this.target().trim();
     const reason = this.reason().trim();
     if (!target || !reason) {
@@ -92,16 +115,10 @@ export class NewBanDialogComponent implements OnInit {
       this.toast.error(this.i18n.t('Con duración limitada, indica días, horas, minutos o segundos.'));
       return;
     }
-    this.banning.set(true);
-    this.moderationApi.banUser(target, reason, duration).subscribe({
-      next: (ban) => {
-        this.banning.set(false);
-        this.created.emit(ban);
-      },
-      error: (error) => {
-        this.banning.set(false);
-        this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo aplicar la sanción.'));
-      },
+    this.submitted.emit({
+      target, reason, duration,
+      draft: { target: this.target(), reason: this.reason(), permanent: this.permanent(),
+        days: this.days(), hours: this.hours(), minutes: this.minutes(), seconds: this.seconds() },
     });
   }
 }

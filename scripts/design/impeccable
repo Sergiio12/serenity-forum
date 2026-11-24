@@ -1,0 +1,10 @@
+#!/bin/sh
+# Use the pinned npm engine with the vendored skill when its installer or
+# release-download host is unreachable. No native hooks are enabled here.
+set -eu
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(CDPATH= cd -- "$script_dir/../.." && pwd)
+IMPECCABLE_SKILL_DIR="$repo_root/.agents/skills/impeccable"
+DO_NOT_TRACK=${DO_NOT_TRACK:-1}
+export IMPECCABLE_SKILL_DIR DO_NOT_TRACK
+exec npx --yes impeccable@4.8.0 "$@"

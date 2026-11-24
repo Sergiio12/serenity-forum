@@ -16,6 +16,7 @@
 .editor-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 3px 5px;
   border: 1px solid var(--line);
@@ -31,6 +32,7 @@
 /* 28 px de alto y de ancho mínimo: un objetivo táctil, no un icono suelto. */
 .tool-btn {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 4px;

@@ -16,7 +16,7 @@
           <button type="button" class="reactors-tab" role="tab"
                   [class.active]="tab() === 'ALL'" [attr.aria-selected]="tab() === 'ALL'"
                   (click)="select('ALL')">
-            {{ 'Todas' | t }} <span class="reactors-count">{{ data.total }}</span>
+            <app-icon name="heart" [size]="14" /> {{ 'Todas' | t }} <span class="reactors-count">{{ data.total }}</span>
           </button>
           @for (group of data.groups; track group.type) {
             <button type="button" class="reactors-tab" role="tab"

@@ -80,6 +80,19 @@ describe('ForumApi birthdays', () => {
     remove.flush(null);
   });
 
+  it('binds an appeal to the sanction shown while retaining compatibility with an older view', () => {
+    api.createAppeal('Solicito revisar esta sanción.', 42).subscribe();
+    const current = http.expectOne('/api/appeals');
+    expect(current.request.method).toBe('POST');
+    expect(current.request.body).toEqual({ message: 'Solicito revisar esta sanción.', banId: 42 });
+    current.flush({ id: 9 });
+
+    api.createAppeal('Solicito revisar esta sanción.').subscribe();
+    const legacy = http.expectOne('/api/appeals');
+    expect(legacy.request.body).toEqual({ message: 'Solicito revisar esta sanción.' });
+    legacy.flush({ id: 10 });
+  });
+
   it('requests the upcoming birthdays inside the window', () => {
     const entries = [{
       card: { id: 3, username: 'nube_tinta', displayName: 'nube_tinta', avatarUrl: null, primaryRole: 'MEMBER', online: false, lastSeenAt: 'now' },

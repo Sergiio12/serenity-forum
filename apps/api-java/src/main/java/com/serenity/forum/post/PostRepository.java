@@ -312,7 +312,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
      */
     @Query("select p from Post p join fetch p.thread join fetch p.author where p.quarantined = true "
             + "order by p.createdAt asc, p.id asc")
-    List<Post> findByQuarantinedTrueOrderByCreatedAtAsc();
+    List<Post> findByQuarantinedTrueOrderByCreatedAtAsc(Pageable pageable);
 
     /** Count of quarantined messages, for the moderation counters. */
     long countByQuarantinedTrue();

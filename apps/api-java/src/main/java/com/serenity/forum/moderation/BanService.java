@@ -14,9 +14,12 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -42,11 +45,13 @@ public class BanService {
     private final ModerationService moderationService;
     private final NotificationService notificationService;
     private final PermissionService permissions;
+    private final TransactionTemplate expiryTransactions;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public BanService(BanRepository banRepository, AppealRepository appealRepository,
             UserIsolationRepository isolationRepository, UserRepository userRepository,
             ModerationService moderationService, NotificationService notificationService,
-            PermissionService permissions) {
+            PermissionService permissions, PlatformTransactionManager transactions) {
         this.banRepository = banRepository;
         this.appealRepository = appealRepository;
         this.isolationRepository = isolationRepository;
@@ -54,6 +59,7 @@ public class BanService {
         this.moderationService = moderationService;
         this.notificationService = notificationService;
         this.permissions = permissions;
+        this.expiryTransactions = new TransactionTemplate(transactions);
     }
 
     /**
@@ -63,7 +69,7 @@ public class BanService {
     public BanDto ban(String targetUsername, String moderatorUsername, String reason, Long durationSeconds) {
         validateDuration(durationSeconds);
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
-        if (activeBan(target.getId()) != null) {
+        if (activeBan(target.getId(), true) != null) {
             throw new ConflictException("{0} ya está suspendido.", target.getUsername());
         }
         ForumUser moderator = requireUser(moderatorUsername);
@@ -94,26 +100,61 @@ public class BanService {
         // The third door out of a suspension —by identifier, the one an accepted
         // appeal uses— asks the same question the other two do.
         permissions.require(moderatorUsername, PermissionCatalog.BANS);
-        Ban ban = banRepository.findById(banId)
-                .orElseThrow(() -> new NotFoundException("Sanción", banId));
+        Ban ban = lockAndReadBan(banId);
         if (ban.getLiftedAt() != null) {
             throw new BadRequestException("Esa sanción ya estaba levantada.");
         }
+        Instant now = Instant.now();
+        if (!ban.isActive(now)) {
+            throw new BadRequestException("Esa sanción ya ha expirado.");
+        }
+        return applyLift(ban, moderatorUsername, note, now);
+    }
+
+    /**
+     * Accepting an appeal still records the decision after its particular ban
+     * has ended. Only lift it if it is still in force; a newer sanction must
+     * never be cleared by an appeal about an older one.
+     *
+     * @return whether this call lifted the appealed ban
+     */
+    @Transactional
+    public boolean liftIfActiveForAppeal(long banId, String moderatorUsername, String note) {
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
+        Ban ban = lockAndReadBan(banId);
+        Instant now = Instant.now();
+        if (!ban.isActive(now)) {
+            return false;
+        }
+        applyLift(ban, moderatorUsername, note, now);
+        return true;
+    }
+
+    /** Lock the member before reading the sanction, which may have changed while waiting. */
+    private Ban lockAndReadBan(long banId) {
+        Long userId = banRepository.findUserIdByBanId(banId)
+                .orElseThrow(() -> new NotFoundException("Sanción", banId));
+        userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NotFoundException("Sanción", banId));
+        return banRepository.findById(banId)
+                .orElseThrow(() -> new NotFoundException("Sanción", banId));
+    }
+
+    private BanDto applyLift(Ban ban, String moderatorUsername, String note, Instant now) {
         ForumUser moderator = requireUser(moderatorUsername);
-        ban.setLiftedAt(Instant.now());
+        ban.setLiftedAt(now);
         ban.setLiftedBy(moderator);
         ban.setLiftNote(note);
         banRepository.save(ban);
 
         ForumUser target = ban.getUser();
-        target.setBanned(false);
-        target.setBanReason(null);
-        userRepository.save(target);
-
+        boolean stillSuspended = updateSuspendedState(ban, now);
         moderationService.log(moderatorUsername, ModAction.UNBAN, TARGET_USER, target.getUsername(), note);
-        notificationService.notify(target, moderator, NotificationType.SANCTION_LIFTED, null, null,
-                Notice.of("Tu suspensión ha sido levantada. Bienvenido de nuevo."));
-        return toDto(ban, Instant.now());
+        Notice notice = stillSuspended
+                ? Notice.of("Una de tus sanciones ha sido levantada. Tu cuenta sigue suspendida por otra sanción.")
+                : Notice.of("Tu suspensión ha sido levantada. Bienvenido de nuevo.");
+        notificationService.notify(target, moderator, NotificationType.SANCTION_LIFTED, null, null, notice);
+        return toDto(ban, now);
     }
 
     /**
@@ -134,25 +175,38 @@ public class BanService {
      */
     @Transactional
     public Ban activeBan(Long userId) {
+        return activeBan(userId, false);
+    }
+
+    private Ban activeBan(Long userId, boolean replacingExpired) {
+        userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NotFoundException("Usuario", userId));
         Ban ban = banRepository.findFirstByUserIdAndLiftedAtIsNullOrderByCreatedAtDescIdDesc(userId)
                 .orElse(null);
         if (ban != null && !ban.isActive(Instant.now())) {
-            expire(ban);
-            return null;
+            expire(ban, replacingExpired);
+            // A later, expired sanction must not hide an older one still in force.
+            return banRepository.findActiveForUserExcept(userId, ban.getId(), Instant.now(), PageRequest.of(0, 1))
+                    .stream().findFirst().orElse(null);
         }
         return ban;
     }
 
     /**
-     * Automatically lifts bans whose time ran out, notifying the members.
+     * Records elapsed bans. The scheduler calls this without an outer transaction,
+     * so each candidate gets a transaction and member lock, then is read again:
+     * another action may have ended or replaced it since the identifiers were
+     * collected. A caller with an existing transaction joins it as usual.
      */
     @Scheduled(fixedDelay = 60_000)
-    @Transactional
     public void sweepExpired() {
-        for (Ban ban : banRepository.findByLiftedAtIsNull()) {
-            if (!ban.isActive(Instant.now())) {
-                expire(ban);
-            }
+        for (Long id : banRepository.findExpiredIds(Instant.now())) {
+            expiryTransactions.executeWithoutResult(status -> {
+                Ban ban = lockAndReadBan(id);
+                if (ban.getLiftedAt() == null && ban.getExpiresAt() != null && !ban.isActive(Instant.now())) {
+                    expire(ban, false);
+                }
+            });
         }
     }
 
@@ -161,13 +215,14 @@ public class BanService {
      */
     @Transactional(readOnly = true)
     public PageResponse<BanDto> list(String filter, int page, int size) {
+        Instant now = Instant.now();
         Page<BanDto> bans;
         if ("active".equalsIgnoreCase(filter)) {
-            bans = banRepository.findByLiftedAtIsNullOrderByCreatedAtDesc(Pagination.limited(page, size))
-                    .map(ban -> toDto(ban, Instant.now()));
+            bans = banRepository.findActiveForConsole(now, Pagination.limited(page, size))
+                    .map(ban -> toDto(ban, now));
         } else {
             bans = banRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
-                    .map(ban -> toDto(ban, Instant.now()));
+                    .map(ban -> toDto(ban, now));
         }
         return new PageResponse<>(bans.getContent(), bans.getNumber(), bans.getSize(),
                 bans.getTotalElements(), bans.getTotalPages());
@@ -175,24 +230,28 @@ public class BanService {
 
     /**
      * Builds the sanction screen of a member inside one transaction: active
-     * ban, its appeal and the profiles they are isolated from.
+     * ban, its appeal and the profiles they are isolated from. The transaction
+     * must allow writes because {@link #activeBan(Long)} may expire a ban.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public SanctionViewDto sanctionViewFor(String username) {
-        ForumUser user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new com.serenity.forum.common.NotFoundException("Usuario", username));
+        // This must be the first load of the member: a later lock would leave
+        // a cached, stale account in the persistence context after waiting.
+        ForumUser user = userRepository.findByUsernameForUpdate(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
         Ban ban = activeBan(user.getId());
         if (ban == null) {
             return SanctionViewDto.clean();
         }
         Instant now = Instant.now();
-        long remaining = ban.getExpiresAt() == null ? -1
-                : Math.max(0, Duration.between(now, ban.getExpiresAt()).getSeconds());
-        AppealDto appeal = appealRepository.findByBanId(ban.getId()).map(this::toAppealDto).orElse(null);
+        long remaining = remainingSeconds(now, ban.getExpiresAt());
+        AppealDto appeal = appealRepository.findByBanId(ban.getId()).map(this::toAppealDto)
+                .map(AppealDto::forTheMember).orElse(null);
         List<String> isolatedFrom = isolationRepository.findByUserUsernameOrderByCreatedAtDesc(user.getUsername())
                 .stream().map(isolation -> isolation.getTarget().getUsername()).toList();
-        return new SanctionViewDto(true, ban.getReason(), ban.getIssuedBy().getUsername(), ban.getCreatedAt(),
-                ban.getExpiresAt(), remaining, appeal, isolatedFrom);
+        // The sanction is the team's, not one person's (S-36, S-91): no issuer name for the sanctioned member.
+        return new SanctionViewDto(true, ban.getReason(), null, ban.getCreatedAt(),
+                ban.getExpiresAt(), remaining, appeal, isolatedFrom, ban.getId());
     }
 
     private AppealDto toAppealDto(Appeal appeal) {
@@ -212,19 +271,32 @@ public class BanService {
         return banRepository.countActive(Instant.now());
     }
 
-    private void expire(Ban ban) {
+    private void expire(Ban ban, boolean replacingExpired) {
         Instant now = Instant.now();
         ban.setLiftedAt(now);
         ban.setLiftNote("Sanción expirada");
         banRepository.save(ban);
         ForumUser target = ban.getUser();
-        target.setBanned(false);
-        target.setBanReason(null);
-        userRepository.save(target);
+        boolean stillSuspended = updateSuspendedState(ban, now);
         moderationService.log(ban.getIssuedBy().getUsername(), ModAction.BAN_EXPIRED, TARGET_USER,
                 target.getUsername(), "La sanción temporal llegó a su fin.");
-        notificationService.notify(target, ban.getIssuedBy(), NotificationType.SANCTION_LIFTED, null, null,
-                Notice.of("Tu sanción temporal ha expirado. Ya puedes participar de nuevo."));
+        Notice notice = stillSuspended
+                ? Notice.of("Una sanción temporal ha expirado. Tu cuenta sigue suspendida por otra sanción.")
+                : replacingExpired
+                    ? Notice.of("Una sanción temporal ha expirado y se ha aplicado una nueva sanción.")
+                    : Notice.of("Tu sanción temporal ha expirado. Ya puedes participar de nuevo.");
+        notificationService.notify(target, ban.getIssuedBy(), NotificationType.SANCTION_LIFTED, null, null, notice);
+    }
+
+    /** Recompute the account flag from the newest remaining active ban, not the one that just ended. */
+    private boolean updateSuspendedState(Ban ended, Instant now) {
+        ForumUser target = ended.getUser();
+        List<Ban> remaining = banRepository.findActiveForUserExcept(target.getId(), ended.getId(), now,
+                PageRequest.of(0, 1));
+        target.setBanned(!remaining.isEmpty());
+        target.setBanReason(remaining.isEmpty() ? null : remaining.get(0).getReason());
+        userRepository.save(target);
+        return !remaining.isEmpty();
     }
 
     private void validateDuration(Long durationSeconds) {
@@ -245,7 +317,9 @@ public class BanService {
             throw new BadRequestException("No puedes aplicar acciones de moderación sobre ti mismo.");
         }
         ForumUser moderator = requireUser(moderatorUsername);
-        ForumUser target = requireUser(targetUsername);
+        // Every transition of one member's sanctions must serialize on this row.
+        ForumUser target = userRepository.findByUsernameForUpdate(targetUsername)
+                .orElseThrow(() -> new NotFoundException("Usuario", targetUsername));
         if (target.isStaff() && !moderator.isAdmin()) {
             throw new ForbiddenException("Solo un administrador puede moderar a miembros del equipo.");
         }
@@ -282,13 +356,22 @@ public class BanService {
         return text.toString().trim();
     }
 
+    /** A partial final second is still active; round up until the exact expiry instant. */
+    static long remainingSeconds(Instant now, Instant expiresAt) {
+        if (expiresAt == null) {
+            return -1;
+        }
+        Duration duration = Duration.between(now, expiresAt);
+        if (duration.isNegative() || duration.isZero()) {
+            return 0;
+        }
+        return duration.getSeconds() + (duration.getNano() == 0 ? 0 : 1);
+    }
+
     private BanDto toDto(Ban ban, Instant now) {
-        long remaining = -1;
-        if (ban.getExpiresAt() != null) {
-            remaining = Math.max(0, Duration.between(now, ban.getExpiresAt()).getSeconds());
-            if (ban.getLiftedAt() != null && ban.getLiftedAt().isBefore(ban.getExpiresAt())) {
-                remaining = 0;
-            }
+        long remaining = remainingSeconds(now, ban.getExpiresAt());
+        if (ban.getExpiresAt() != null && ban.getLiftedAt() != null) {
+            remaining = 0;
         }
         return new BanDto(ban.getId(), ban.getUser().getUsername(), ban.getIssuedBy().getUsername(),
                 ban.getReason(), ban.getCreatedAt(), ban.getExpiresAt(), remaining, ban.getLiftedAt(),

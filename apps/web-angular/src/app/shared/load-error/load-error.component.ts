@@ -37,7 +37,7 @@ const CONTROL = 'button:not([disabled]), a[href], input:not([disabled]), select:
       <p>{{ hint() ?? ('Comprueba tu conexión y vuelve a intentarlo.' | t) }}</p>
       <button class="btn btn-ghost" type="button" [appBusy]="busy()" (click)="retry.emit()"
               (focus)="onRetryFocus()" (blur)="onRetryBlur($event)">
-        {{ 'Reintentar' | t }}
+        <app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}
       </button>
     </div>
   `,

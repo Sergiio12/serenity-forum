@@ -16,6 +16,14 @@ public final class Pagination {
     public static final int MAX_PAGE_SIZE = 100;
 
     /**
+     * Techo de los listados sin paginar de la consola del equipo (avisos,
+     * aislamientos, cola de cuarentena): crecen con la vida del foro —o con
+     * una oleada de cuentas recién creadas, en el caso de la cola— y antes
+     * se servían enteros en una sola respuesta (S-109).
+     */
+    public static final int STAFF_LIST_LIMIT = 200;
+
+    /**
      * Último número de página admitido. El desplazamiento que Spring Data
      * calcula es {@code page * size} en un {@code long} que después exige que
      * quepa en un {@code int}: con {@code page=2147483647} cualquier tamaño
@@ -47,6 +55,11 @@ public final class Pagination {
      */
     public static Pageable firstRows(int limit) {
         return PageRequest.of(0, pageSize(limit));
+    }
+
+    /** Las primeras {@link #STAFF_LIST_LIMIT} filas de un listado de la consola del equipo. */
+    public static Pageable staffList() {
+        return PageRequest.of(0, STAFF_LIST_LIMIT);
     }
 
     /** Número de página entre 0 y {@link #MAX_PAGE}. */

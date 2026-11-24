@@ -25,6 +25,10 @@ import java.time.Instant;
  * nudge. Native SQL for the same reason as {@code PersonalDataEraser}: the
  * entity carries a soft-delete restriction and Envers would otherwise keep
  * the trail.</p>
+ *
+ * <p>The same night the retired push endpoints go (S-97): a row revoked by
+ * the member or displaced by a newer device still names a browser, and
+ * nothing reads it again after {@link #RETIRED_DEVICE_RETENTION}.</p>
  */
 @Component
 public class NotificationMaintenance {
@@ -32,6 +36,7 @@ public class NotificationMaintenance {
     static final Duration READ_RETENTION = Duration.ofDays(90);
     static final Duration DISMISSED_RETENTION = Duration.ofDays(30);
     static final Duration UNREAD_RETENTION = Duration.ofDays(365);
+    static final Duration RETIRED_DEVICE_RETENTION = Duration.ofDays(30);
 
     private static final Logger LOG = LoggerFactory.getLogger(NotificationMaintenance.class);
 
@@ -44,10 +49,34 @@ public class NotificationMaintenance {
     /** Nightly, before the account deletions (04:45) so both share the quiet hours. */
     @Scheduled(cron = "0 20 4 * * *")
     public void prune() {
-        int pruned = pruneAt(Instant.now());
+        Instant now = Instant.now();
+        int pruned = pruneAt(now);
         if (pruned > 0) {
             LOG.info("notifications pruned: {}", pruned);
         }
+        int devices = pruneRetiredDevicesAt(now);
+        if (devices > 0) {
+            LOG.info("retired push subscriptions pruned: {}", devices);
+        }
+    }
+
+    /**
+     * Hard-deletes the push subscriptions retired before {@code now} minus
+     * {@link #RETIRED_DEVICE_RETENTION}, revision rows included; returns how
+     * many went.
+     */
+    @Transactional
+    public int pruneRetiredDevicesAt(Instant now) {
+        Instant retiredBefore = now.minus(RETIRED_DEVICE_RETENTION);
+        entityManager.flush();
+        entityManager.createNativeQuery("delete from push_subscriptions_aud where id in "
+                        + "(select id from push_subscriptions where deleted = true and deleted_at < ?1)")
+                .setParameter(1, retiredBefore)
+                .executeUpdate();
+        return entityManager.createNativeQuery(
+                        "delete from push_subscriptions where deleted = true and deleted_at < ?1")
+                .setParameter(1, retiredBefore)
+                .executeUpdate();
     }
 
     /** Same as {@link #prune()} for a given instant; returns how many live rows left. */

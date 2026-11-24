@@ -2,6 +2,7 @@ package com.serenity.forum.moderation;
 
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
@@ -46,9 +47,16 @@ public class AppealService {
      * Files the appeal of the logged member against their active ban.
      */
     @Transactional
-    public AppealDto create(String username, String message) {
-        ForumUser user = requireUser(username);
+    public AppealDto create(String username, String message, Long expectedBanId) {
+        // The member lock also serializes concurrent appeals for the same ban.
+        ForumUser user = userRepository.findByUsernameForUpdate(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
         Ban ban = banService.activeBan(user.getId());
+        // Never apply a draft to a different decision if the screen became stale.
+        // Older clients may omit the identifier and retain the original behavior.
+        if (expectedBanId != null && (ban == null || !expectedBanId.equals(ban.getId()))) {
+            throw new ConflictException("La sanción ha cambiado. Actualiza la pantalla antes de apelar.");
+        }
         if (ban == null) {
             throw new BadRequestException("No tienes una sanción activa que apelar.");
         }
@@ -64,7 +72,7 @@ public class AppealService {
         appealRepository.save(appeal);
         notificationService.notify(issuer, user, NotificationType.APPEAL_FILED, null, null,
                 Notice.of("{0} ha apelado su sanción. Revísala en el panel de apelaciones.", user.getUsername()));
-        return toDto(appeal);
+        return AppealDto.forTheMember(toDto(appeal));
     }
 
     /**
@@ -123,16 +131,26 @@ public class AppealService {
         appeal.setResolutionNote(note);
         appeal.setResolvedAt(Instant.now());
         appealRepository.save(appeal);
-        if (accept) {
-            banService.lift(appeal.getBan().getId(), moderatorUsername, "Apelación aceptada: "
-                    + (note == null ? "" : note));
-        }
-        notificationService.notify(appeal.getUser(), moderator, NotificationType.APPEAL_RESOLVED, null, null,
-                accept ? Notice.of("Tu apelación ha sido ACEPTADA. Tu sanción quedó levantada.")
-                        : Notice.of("Tu apelación ha sido rechazada. Revisa las normas de la comunidad."));
+        boolean lifted = accept && banService.liftIfActiveForAppeal(appeal.getBan().getId(), moderatorUsername,
+                "Apelación aceptada: " + (note == null ? "" : note));
+        Notice notice = resolutionNotice(accept, lifted, appeal.getUser().isBanned());
+        notificationService.notify(appeal.getUser(), moderator, NotificationType.APPEAL_RESOLVED, null, null, notice);
         moderationService.log(moderatorUsername, ModAction.APPEAL_RESOLVE, "APELACION",
                 "Apelación #" + appealId, (accept ? "Aceptada" : "Rechazada") + " · " + nullToBlank(note));
         return toDto(appeal);
+    }
+
+    private Notice resolutionNotice(boolean accepted, boolean lifted, boolean stillSuspended) {
+        if (!accepted) {
+            return Notice.of("Tu apelación ha sido rechazada. Revisa las normas de la comunidad.");
+        }
+        if (!lifted) {
+            return Notice.of("Tu apelación ha sido ACEPTADA. La sanción apelada ya no estaba activa.");
+        }
+        if (stillSuspended) {
+            return Notice.of("Tu apelación fue ACEPTADA. La sanción apelada se levantó, pero otra sigue activa.");
+        }
+        return Notice.of("Tu apelación ha sido ACEPTADA. Tu sanción quedó levantada.");
     }
 
     /**
@@ -144,7 +162,7 @@ public class AppealService {
     }
 
     private Appeal requireAppeal(long appealId) {
-        return appealRepository.findById(appealId)
+        return appealRepository.findByIdForUpdate(appealId)
                 .orElseThrow(() -> new NotFoundException("Apelación", appealId));
     }
 

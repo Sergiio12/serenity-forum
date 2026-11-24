@@ -292,11 +292,14 @@ public class SafetySignalService {
     /**
      * A person looked and decided. The verdict is written on the signal, in
      * the moderation log and in the security trail; the signal stays until the
-     * retention window closes it.
+     * retention window closes it. The reviewer's note stays on the signal
+     * only (S-100): the moderation log is read with the audit permission, not
+     * the safety one, and it never expires, so a copy there would outlive the
+     * 180-day retention and the perimeter the note was written inside.
      */
     @Transactional
     public SafetySignalDto review(String key, String reviewerUsername, SafetyReviewRequest request) {
-        SafetySignal signal = signals.findByPublicKey(key)
+        SafetySignal signal = signals.findByPublicKeyForReview(key)
                 .orElseThrow(() -> new NotFoundException("Señal de apoyo", key));
         if (signal.getStatus() != SafetySignalStatus.OPEN) {
             throw new BadRequestException("Esa señal ya fue revisada.");
@@ -307,9 +310,8 @@ public class SafetySignalService {
         signal.setReviewNote(blankToNull(truncate(request.note(), 1000)));
         signal.setReviewedBy(reviewer);
         signal.setReviewedAt(Instant.now());
-        String note = signal.getReviewNote() == null ? "" : " — " + signal.getReviewNote();
         log(reviewer, ModAction.SAFETY_REVIEWED, TARGET_SIGNAL, "Señal " + signal.getPublicKey(),
-                "Revisada: " + request.outcome() + note);
+                "Revisada: " + request.outcome());
         audit.record(reviewerUsername, "safety_signal_reviewed",
                 "Señal de apoyo " + signal.getPublicKey() + " revisada (" + request.outcome() + ")");
         return toDto(signal, subjectsOf(List.of(signal)));

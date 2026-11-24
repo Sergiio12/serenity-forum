@@ -1,57 +1,71 @@
 @let t = thread();
 <div class="mod-strip">
   <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> {{ 'Moderación' | t }}</span>
-  <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
+  <button class="mod-strip-btn" type="button" [appBusy]="busy()" (click)="moderate(!t.sticky, t.locked)">
     <app-icon name="pin" [size]="13" /> {{ t.sticky ? ('Quitar fijado' | t) : ('Fijar' | t) }}
   </button>
-  <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
+  <button class="mod-strip-btn" type="button" [appBusy]="busy()" (click)="moderate(t.sticky, !t.locked)">
     @if (t.locked) {
       <app-icon name="unlock" [size]="13" /> {{ 'Abrir' | t }}
     } @else {
       <app-icon name="lock" [size]="13" /> {{ 'Cerrar' | t }}
     }
   </button>
-  <button class="mod-strip-btn" type="button" (click)="togglePanel()" [attr.aria-expanded]="panelOpen()">
+  <button class="mod-strip-btn" type="button" id="thread-manage" (click)="togglePanel()"
+          [attr.aria-expanded]="panelOpen()" aria-controls="thread-staff-panel">
     <app-icon name="gear" [size]="13" /> {{ 'Gestionar' | t }}
   </button>
   @if (t.deleted) {
-    <button class="mod-strip-btn restore" type="button" id="thread-restore" (click)="restoreThread()">
+    <button class="mod-strip-btn restore" type="button" id="thread-restore" [appBusy]="busy()" (click)="restoreThread()">
       <app-icon name="restore" [size]="13" /> {{ 'Restaurar' | t }}
     </button>
   } @else {
-    <button class="mod-strip-btn danger" type="button" id="thread-remove" (click)="removeThread()">
+    <button class="mod-strip-btn danger" type="button" id="thread-remove" [appBusy]="busy()" (click)="removeThread()">
       <app-icon name="trash" [size]="13" /> {{ 'Eliminar hilo' | t }}
     </button>
   }
 </div>
 
 @if (panelOpen()) {
-  <div class="card staff-panel">
+  <section class="card staff-panel" id="thread-staff-panel" data-escape-layer="panel" aria-labelledby="thread-staff-heading">
     <div class="card-body">
-      <h3>{{ 'Herramientas del hilo' | t }}</h3>
-      <label>
-        {{ 'Nuevo título' | t }}
-        <input type="text" maxlength="150" [value]="renameBox()"
-               (input)="renameBox.set($any($event.target).value)" />
-      </label>
-      <button class="btn btn-primary btn-sm" type="button" (click)="applyRename()">
-        <app-icon name="edit" [size]="13" /> {{ 'Renombrar' | t }}
-      </button>
-      <label>
-        {{ 'Mover al foro' | t }}
-        <select [value]="moveTarget()" (change)="moveTarget.set($any($event.target).value)">
-          @for (group of boards(); track group.slug) {
-            <optgroup [label]="group.name">
-              @for (forum of group.forums; track forum.slug) {
-                <option [value]="forum.slug">{{ forum.name }}</option>
+      <h2 id="thread-staff-heading">{{ 'Herramientas del hilo' | t }}</h2>
+      <div class="staff-fields">
+        <div class="staff-field">
+          <label for="thread-rename">{{ 'Nuevo título' | t }}</label>
+          <input id="thread-rename" type="text" maxlength="150" [value]="renameBox()"
+                 (input)="renameBox.set($any($event.target).value)" />
+          <button class="btn btn-primary btn-sm" type="button" [appBusy]="busy()" (click)="applyRename()">
+            <app-icon name="edit" [size]="13" /> {{ 'Renombrar' | t }}
+          </button>
+        </div>
+        <div class="staff-field">
+          @if (boardsError()) {
+            <p class="boards-error" role="alert">{{ 'No se pudo cargar la estructura del foro.' | t }}</p>
+            <button class="btn btn-ghost btn-sm" type="button" data-action="retry-boards" [appBusy]="boardsLoading()" (click)="loadBoards()">
+              <app-icon name="restore" [size]="13" /> {{ 'Reintentar' | t }}
+            </button>
+          } @else if (boardsLoading()) {
+            <p class="boards-loading" role="status">{{ 'Cargando…' | t }}</p>
+          } @else {
+            <label for="thread-move-target">{{ 'Mover al foro' | t }}</label>
+            <select id="thread-move-target" [value]="moveTarget()" (change)="moveTarget.set($any($event.target).value)">
+              @for (group of boards(); track group.slug) {
+                <optgroup [label]="group.name">
+                  @for (forum of group.forums; track forum.slug) {
+                    <option [value]="forum.slug" [selected]="forum.slug === moveTarget()">{{ forum.name }}</option>
+                  }
+                </optgroup>
               }
-            </optgroup>
+            </select>
           }
-        </select>
-      </label>
-      <button class="btn btn-primary btn-sm" type="button" (click)="applyMove()">
-        <app-icon name="move" [size]="13" /> {{ 'Mover' | t }}
-      </button>
+          <button class="btn btn-primary btn-sm" type="button" [appBusy]="busy()"
+                  [disabled]="boardsError() || boardsLoading() || boards().length === 0 || !moveTarget() || moveTarget() === t.categorySlug"
+                  (click)="applyMove()">
+            <app-icon name="move" [size]="13" /> {{ 'Mover' | t }}
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 }

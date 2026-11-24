@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, HostListener, inject, signal, untracked } from '@angular/core';
 
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -36,14 +36,14 @@ import { AppIconComponent } from '../icon/icon.component';
             <p class="step-up-error" role="alert">{{ message }}</p>
           }
           <div class="step-up-actions">
-            <button class="btn btn-ghost" type="button" (click)="stepUp.cancel()">{{ 'Cancelar' | t }}</button>
+            <button class="btn btn-ghost" type="button" (click)="cancel()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
             @if (stepUp.passkeyAvailable()) {
               <button class="btn btn-ghost" type="button" [appBusy]="stepUp.busy()" (click)="usePasskey()">
                 <app-icon name="shield" [size]="13" /> {{ 'Usar llave de acceso' | t }}
               </button>
             }
             <button class="btn btn-primary" type="submit" [appBusy]="stepUp.busy()"
-                    [disabled]="password().length === 0">{{ 'Confirmar' | t }}</button>
+                    [disabled]="password().length === 0"><app-icon name="check" [size]="14" /> {{ 'Confirmar' | t }}</button>
           </div>
         </form>
       </div>
@@ -61,7 +61,12 @@ import { AppIconComponent } from '../icon/icon.component';
 
     .muted { margin: 0 0 0.9rem; color: var(--text-muted); line-height: 1.5; }
 
-    .step-up-error { margin: 0.4rem 0 0; color: var(--danger-text); font-size: 0.9rem; }
+    /* Inputs have a large intrinsic width; let the grid shrink inside a
+       narrow dialog instead of scrolling and clipping its focused border. */
+    .step-up-dialog .form-field { min-width: 0; }
+    .step-up-dialog input { width: 100%; min-width: 0; }
+
+    .step-up-error { margin: 0.4rem 0 0; color: var(--danger-text); font-size: 0.9rem; overflow-wrap: anywhere; }
 
     .step-up-actions {
       display: flex;
@@ -78,19 +83,35 @@ export class StepUpOutletComponent {
 
   readonly password = signal('');
   readonly error = signal<string | null>(null);
+  private dialogGeneration = 0;
+
+  constructor() {
+    effect(() => {
+      if (!this.stepUp.open()) {
+        untracked(() => {
+          this.dialogGeneration++;
+          this.reset();
+        });
+      }
+    });
+  }
+
+  cancel(): void {
+    this.dialogGeneration++;
+    this.stepUp.cancel();
+    this.reset();
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.stepUp.open()) {
-      this.stepUp.cancel();
-      this.reset();
+      this.cancel();
     }
   }
 
   dismiss(event: Event): void {
     if (event.target === event.currentTarget) {
-      this.stepUp.cancel();
-      this.reset();
+      this.cancel();
     }
   }
 
@@ -100,10 +121,12 @@ export class StepUpOutletComponent {
     if (!password || this.stepUp.busy()) {
       return;
     }
+    const generation = this.dialogGeneration;
     try {
       await this.stepUp.withPassword(password);
-      this.reset();
+      if (generation === this.dialogGeneration) { this.reset(); }
     } catch (error) {
+      if (generation !== this.dialogGeneration) { return; }
       this.password.set('');
       this.error.set(problemMessage(error, this.i18n.t('Contraseña incorrecta.')));
     }
@@ -113,10 +136,12 @@ export class StepUpOutletComponent {
     if (this.stepUp.busy()) {
       return;
     }
+    const generation = this.dialogGeneration;
     try {
       await this.stepUp.withPasskey();
-      this.reset();
+      if (generation === this.dialogGeneration) { this.reset(); }
     } catch (error) {
+      if (generation !== this.dialogGeneration) { return; }
       if (error instanceof WebAuthnError && error.kind === 'cancelled') {
         return;
       }

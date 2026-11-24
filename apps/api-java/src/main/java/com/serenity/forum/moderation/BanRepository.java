@@ -19,16 +19,32 @@ public interface BanRepository extends JpaRepository<Ban, Long> {
 
     List<Ban> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    List<Ban> findByLiftedAtIsNull();
+    /** Only identifiers are loaded before the sweep locks and rechecks each member. */
+    @Query("select b.id from Ban b where b.liftedAt is null and b.expiresAt is not null "
+            + "and b.expiresAt <= :now order by b.id")
+    List<Long> findExpiredIds(@Param("now") Instant now);
+
+    /** Fetch only the owner before locking, so the sanction itself is not cached stale. */
+    @Query("select b.user.id from Ban b where b.id = :id")
+    Optional<Long> findUserIdByBanId(@Param("id") long id);
+
+    /** Newest other active ban, to keep the account suspended when one of several ends. */
+    @Query("select b from Ban b where b.user.id = :userId and b.id <> :exceptId and b.liftedAt is null "
+            + "and (b.expiresAt is null or b.expiresAt > :now) order by b.createdAt desc, b.id desc")
+    List<Ban> findActiveForUserExcept(@Param("userId") Long userId, @Param("exceptId") Long exceptId,
+            @Param("now") Instant now, Pageable pageable);
 
     /**
-     * Sanctions in force for the ban book, with the three members each row
-     * names (sanctioned, issuer, lifter) fetched in the same read.
+     * Sanctions still in force at the supplied instant. The expiry sweep can run
+     * later, so checking only {@code liftedAt} would include elapsed bans and
+     * inflate both the active book and its page count.
      */
     @Query(value = "select b from Ban b join fetch b.user join fetch b.issuedBy left join fetch b.liftedBy "
-            + "where b.liftedAt is null order by b.createdAt desc, b.id desc",
-            countQuery = "select count(b) from Ban b where b.liftedAt is null")
-    Page<Ban> findByLiftedAtIsNullOrderByCreatedAtDesc(Pageable pageable);
+            + "where b.liftedAt is null and (b.expiresAt is null or b.expiresAt > :now) "
+            + "order by b.createdAt desc, b.id desc",
+            countQuery = "select count(b) from Ban b where b.liftedAt is null "
+                    + "and (b.expiresAt is null or b.expiresAt > :now)")
+    Page<Ban> findActiveForConsole(@Param("now") Instant now, Pageable pageable);
 
     /** Whole sanction history; same fetches as above. */
     @Query(value = "select b from Ban b join fetch b.user join fetch b.issuedBy left join fetch b.liftedBy "

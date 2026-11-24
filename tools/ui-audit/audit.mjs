@@ -1,7 +1,7 @@
 // Mide la interfaz real y lista lo que un ojo tarda en ver: botones hermanos
 // con alturas o radios distintos, objetivos interactivos de menos de 24 px,
-// elementos que desbordan la pantalla, botones y campos sin nombre accesible y
-// pistas o errores de campo que el campo no anuncia (`aria-describedby`).
+// elementos que desbordan la pantalla, texto solo para lectores visible por error,
+// botones y campos sin nombre accesible y pistas que el campo no anuncia (`aria-describedby`).
 //
 //   SERENITY_BASE=http://localhost:4200 SERENITY_API=http://localhost:8080 npm run audit
 //
@@ -14,6 +14,7 @@ const base = process.env.SERENITY_BASE ?? 'http://localhost:4200';
 const api = process.env.SERENITY_API ?? 'http://localhost:8080';
 const user = process.env.SERENITY_USER ?? 'nube_tinta';
 const password = process.env.SERENITY_PASSWORD ?? 'Serenidad2026';
+const routes = process.env.SERENITY_AUDIT_PAGES ? process.env.SERENITY_AUDIT_PAGES.split(',') : PAGES;
 
 function measure() {
   const out = [];
@@ -26,9 +27,27 @@ function measure() {
   for (const parent of parents) {
     const kids = [...parent.children].filter((c) => c.matches('button, a.btn, .btn') && visible(c));
     if (kids.length < 2) continue;
-    const heights = kids.map((k) => Math.round(k.getBoundingClientRect().height));
+    // Una cuadrícula o un flex con salto puede tener alturas distintas entre
+    // filas a propósito; solo se comparan controles que comparten una fila.
+    const rows = [];
+    for (const kid of kids) {
+      const rect = kid.getBoundingClientRect();
+      const row = rows.find((r) => rect.top < r.bottom - 1 && rect.bottom > r.top + 1);
+      if (row) {
+        row.kids.push(kid);
+        row.top = Math.min(row.top, rect.top);
+        row.bottom = Math.max(row.bottom, rect.bottom);
+      } else {
+        rows.push({ top: rect.top, bottom: rect.bottom, kids: [kid] });
+      }
+    }
+    for (const row of rows.filter((r) => r.kids.length > 1)) {
+      const heights = row.kids.map((k) => Math.round(k.getBoundingClientRect().height));
+      if (Math.max(...heights) - Math.min(...heights) > 2) {
+        out.push(['height', label(parent), row.kids.map((k, i) => label(k) + '=' + heights[i]).join(' | ')]);
+      }
+    }
     const radii = kids.map((k) => getComputedStyle(k).borderRadius);
-    if (Math.max(...heights) - Math.min(...heights) > 2) out.push(['height', label(parent), kids.map((k, i) => label(k) + '=' + heights[i]).join(' | ')]);
     if (new Set(radii).size > 1) out.push(['radius', label(parent), kids.map((k, i) => label(k) + '=' + radii[i]).join(' | ')]);
   }
   document.querySelectorAll('button, a[href]').forEach((b) => {
@@ -43,6 +62,17 @@ function measure() {
     if (r.height < 24 || r.width < 24) out.push(['small', label(b), Math.round(r.width) + 'x' + Math.round(r.height)]);
   });
   if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push(['overflow', 'document', document.documentElement.scrollWidth + '>' + window.innerWidth]);
+  // El texto para lectores debe seguir en el árbol accesible, pero no ocupar una fila visual.
+  // Se omiten ramas que el propio diseño oculta por ancho (p. ej. el dock en escritorio).
+  document.querySelectorAll('.visually-hidden').forEach((el) => {
+    if (el.getClientRects().length === 0) return;
+    const cs = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    if (cs.position !== 'absolute' || rect.width > 1 || rect.height > 1 || !['hidden', 'clip'].includes(cs.overflow)
+        || (cs.clipPath === 'none' && cs.clip === 'auto') || cs.visibility !== 'visible' || cs.opacity === '0') {
+      out.push(['visually-hidden', label(el), 'debe recortarse sin ocultarse al lector']);
+    }
+  });
   const scrolls = (el) => { // dentro de una franja con desplazamiento propio (pestañas, tablas) no es desborde
     for (let p = el.parentElement; p; p = p.parentElement) {
       const o = getComputedStyle(p).overflowX;
@@ -84,11 +114,12 @@ try {
     const guest = await browser.newPage(); // sin iniciar sesión: la sesión vive en sessionStorage, por pestaña
     await guest.setViewport({ width, height });
     await spanish(guest);
-    for (const path of PAGES) {
+    for (const path of routes) {
       const tab = GUEST_ONLY.includes(path) ? guest : page;
       try {
         await tab.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
       } catch (error) {
+        findings += 1;
         console.log(`${width}\t${path}\tfail\t${error.message.slice(0, 80)}`);
         continue;
       }
@@ -104,4 +135,4 @@ try {
 } finally {
   await browser.close();
 }
-console.error(`ui-audit: ${findings} hallazgo(s) en ${PAGES.length} rutas × ${VIEWPORTS.length} anchos.`);
+console.error(`ui-audit: ${findings} hallazgo(s) en ${routes.length} rutas × ${VIEWPORTS.length} anchos.`);

@@ -55,7 +55,7 @@
               @for (item of map.popularPosts; track item.postId) {
                 <li>
                   <button type="button" class="map-jump" (click)="goTo(item.postKey, item.postId)">
-                    <span class="map-excerpt">{{ item.excerpt }}</span>
+                    <span class="map-excerpt"><app-icon name="message" [size]="13" /> {{ item.excerpt }}</span>
                     <span class="map-meta muted">
                       {{ item.author }} · {{ item.createdAt | timeAgo }} ·
                       <strong>{{ item.reactions }}</strong> {{ item.reactions === 1 ? ('reacción' | t) : ('reacciones' | t) }}

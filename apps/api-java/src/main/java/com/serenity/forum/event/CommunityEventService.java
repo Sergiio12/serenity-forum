@@ -1,5 +1,6 @@
 package com.serenity.forum.event;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -28,9 +29,12 @@ public class CommunityEventService {
     private final UserRepository userRepository;
     private final CommunityEventRefs eventRefs;
     private final UserMapper userMapper;
+    private final AuditService audit;
 
     public CommunityEventService(CommunityEventRepository eventRepository, UserRepository userRepository,
-            CommunityEventRefs eventRefs, UserMapper userMapper) {
+            CommunityEventRefs eventRefs, UserMapper userMapper,
+            AuditService audit) {
+        this.audit = audit;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
         this.eventRefs = eventRefs;
@@ -67,13 +71,14 @@ public class CommunityEventService {
                 request.location(), request.meetingUrl());
         event.setCancelled(Boolean.TRUE.equals(request.cancelled()));
         eventRepository.save(event);
+        audit.record(organizer.getUsername(), "event_published", describe(event));
         return toDto(event);
     }
 
     /** Updates an entry without changing its original organizer. */
     @Transactional
     public CommunityEventDto update(String username, String ref, UpdateCommunityEventRequest request) {
-        requireStaff(username);
+        ForumUser editor = requireStaff(username);
         CommunityEvent event = requireEvent(eventRefs.idOf(ref));
         validateDates(request.startsAt(), request.endsAt());
         apply(event, request.title(), request.description(), request.startsAt(), request.endsAt(),
@@ -81,6 +86,7 @@ public class CommunityEventService {
         if (request.cancelled() != null) {
             event.setCancelled(request.cancelled());
         }
+        audit.record(editor.getUsername(), "event_updated", describe(event));
         return toDto(event);
     }
 
@@ -90,6 +96,17 @@ public class CommunityEventService {
         ForumUser actor = requireStaff(username);
         CommunityEvent event = requireEvent(eventRefs.idOf(ref));
         event.markDeleted(actor.getId());
+        audit.record(actor.getUsername(), "event_deleted", describe(event));
+    }
+
+    /**
+     * What the security trail keeps of a calendar change (S-108): the public
+     * reference, the title and the start, enough to find the row and its
+     * revisions; never the description or the meeting link.
+     */
+    private String describe(CommunityEvent event) {
+        return "Evento " + event.getPublicKey() + " «" + event.getTitle() + "» (" + event.getStartsAt()
+                + (event.isCancelled() ? ", cancelado)" : ")");
     }
 
     private CommunityEvent requireEvent(Long id) {

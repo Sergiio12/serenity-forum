@@ -398,12 +398,12 @@ public class ModerationService {
             String title = reportedPost.getThread().getTitle();
             verdict = Notice.of("Tu denuncia sobre «{0}» fue {1}.", title, outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
-                    reportedPost.getThread().getId(), title, verdict);
+                    reportedPost.getThread().getId(), reportedPost.getId(), title, verdict);
         } else if (reportedWall != null) {
             verdict = Notice.of("Tu denuncia sobre el muro de @{0} fue {1}.", reportedWall.getOwner().getUsername(),
                     outcome);
-            notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
-                    null, null, verdict);
+            notificationService.notifyOnProfile(report.getReporter(), report.getHandledBy(),
+                    NotificationType.REPORT_CLOSED, reportedWall.getOwner().getUsername(), verdict);
         } else {
             // The reported content was deleted before the review: the verdict
             // still reaches the reporter, without a link to follow.

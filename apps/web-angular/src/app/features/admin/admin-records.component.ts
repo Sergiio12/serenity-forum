@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -10,6 +10,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { LatestRequests } from '../../shared/latest-requests/latest-requests';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /**
  * «Registros» tab of the administration console: what was deleted, by whom
@@ -21,7 +23,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 @Component({
   selector: 'app-admin-records',
   standalone: true,
-  imports: [BusyDirective, FormsModule, AppIconComponent, RelativeTimePipe, TPipe],
+  imports: [BusyDirective, StableImeSubmitDirective, FormsModule, AppIconComponent, RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-records.component.html',
   styleUrl: './admin-records.component.scss',
@@ -32,6 +34,7 @@ export class AdminRecordsComponent implements OnInit {
 
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly requests = new LatestRequests(inject(DestroyRef));
 
   /** Whether the last load failed, for the panel to say so and offer a retry. */
   readonly failed = signal(false);
@@ -56,7 +59,7 @@ export class AdminRecordsComponent implements OnInit {
   /** Loads the selector of what can be inspected, then its first page. */
   loadRecordEntities(): void {
     this.failed.set(false);
-    this.api.recordEntities().subscribe({
+    this.requests.run('entities', this.api.recordEntities(), {
       next: (entities) => {
         this.recordEntities.set(entities);
         if (!this.recordEntity() && entities.length > 0) {
@@ -94,7 +97,7 @@ export class AdminRecordsComponent implements OnInit {
     this.failed.set(false);
     const since = this.recordSinceIso();
     if (this.recordMode() === 'changes') {
-      this.api.recordChanges(entity, since, this.recordSize).subscribe({
+      this.requests.run('rows', this.api.recordChanges(entity, since, this.recordSize), {
         next: (rows) => {
           this.recordRows.set(rows);
           this.recordTotal.set(rows.length);
@@ -108,24 +111,23 @@ export class AdminRecordsComponent implements OnInit {
       });
       return;
     }
-    this.api.deletedRecords(entity, page, this.recordSize, this.recordActor().trim() || undefined, since)
-      .subscribe({
-        next: (result) => {
-          this.recordRows.set(result.items);
-          this.recordTotal.set(result.totalElements);
-          this.recordLoading.set(false);
-        },
-        error: (error) => {
-          this.recordLoading.set(false);
-          this.failed.set(true);
-          this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el contenido borrado.')));
-        },
-      });
+    this.requests.run('rows', this.api.deletedRecords(entity, page, this.recordSize, this.recordActor().trim() || undefined, since), {
+      next: (result) => {
+        this.recordRows.set(result.items);
+        this.recordTotal.set(result.totalElements);
+        this.recordLoading.set(false);
+      },
+      error: (error) => {
+        this.recordLoading.set(false);
+        this.failed.set(true);
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el contenido borrado.')));
+      },
+    });
   }
 
-  /** Applies a filter change from page zero. */
+  /** Applies a filter change from page zero; a card from the old result no longer belongs here. */
   filterRecords(): void {
-    this.recordDetail.set(null);
+    this.closeRecordDetail();
     this.loadRecords(0);
   }
 
@@ -153,7 +155,7 @@ export class AdminRecordsComponent implements OnInit {
     if (next < 0 || next * this.recordSize >= this.recordTotal()) {
       return;
     }
-    this.recordDetail.set(null);
+    this.closeRecordDetail();
     this.loadRecords(next);
   }
 
@@ -162,13 +164,13 @@ export class AdminRecordsComponent implements OnInit {
    * remember the last hand and the revisions remember all of them.
    */
   openRecord(row: RecordAudit): void {
+    this.closeRecordDetail();
     this.recordDetailLoading.set(true);
-    this.recordHistory.set([]);
-    this.api.recordHistory(row.entity, row.id).subscribe({
+    this.requests.run('history', this.api.recordHistory(row.entity, row.id), {
       next: (revisions) => this.recordHistory.set(revisions),
       error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el historial de revisiones.'))),
     });
-    this.api.recordCard(row.entity, row.id).subscribe({
+    this.requests.run('card', this.api.recordCard(row.entity, row.id), {
       next: (card) => {
         this.recordDetail.set(card);
         this.recordDetailLoading.set(false);
@@ -180,8 +182,11 @@ export class AdminRecordsComponent implements OnInit {
     });
   }
 
-  /** Closes the audit card. */
+  /** Closes the card and invalidates its in-flight reads. */
   closeRecordDetail(): void {
+    this.requests.cancel('card');
+    this.requests.cancel('history');
+    this.recordDetailLoading.set(false);
     this.recordDetail.set(null);
     this.recordHistory.set([]);
   }

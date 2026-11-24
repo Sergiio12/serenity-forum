@@ -14,10 +14,10 @@
   <div class="head-tools">
     <div class="segmented" role="group" [attr.aria-label]="'Filtrar notificaciones' | t">
       <button type="button" [class.active]="!unreadOnly()" [attr.aria-pressed]="!unreadOnly()"
-              (click)="setUnreadOnly(false)">{{ 'Todas' | t }}</button>
+              (click)="setUnreadOnly(false)"><app-icon name="list" [size]="14" /> {{ 'Todas' | t }}</button>
       <button type="button" [class.active]="unreadOnly()" [attr.aria-pressed]="unreadOnly()"
               (click)="setUnreadOnly(true)">
-        {{ 'Sin leer' | t }}
+        <app-icon name="mail" [size]="14" /> {{ 'Sin leer' | t }}
         @if (unreadCount > 0) { <span class="count">{{ unreadCount }}</span> }
       </button>
     </div>
@@ -38,7 +38,7 @@
     <app-icon name="warn" [size]="26" aria-hidden="true" />
     <h3>{{ 'No pudimos cargar tus notificaciones' | t }}</h3>
     <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-    <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+    <button class="btn btn-ghost" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @if (page(); as current) {
@@ -48,7 +48,7 @@
           <app-illustration class="empty-art" name="calm" />
           <h3>{{ 'Todo leído' | t }}</h3>
           <p>{{ 'No te queda nada pendiente. Las notificaciones anteriores siguen en «Todas».' | t }}</p>
-          <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)">{{ 'Ver todas' | t }}</button>
+          <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)"><app-icon name="list" [size]="14" /> {{ 'Ver todas' | t }}</button>
         </div>
       } @else {
         <div class="empty-state">
@@ -62,13 +62,13 @@
         <h2 class="day-label">{{ group.label }}</h2>
         <ul class="notification-list" [attr.aria-label]="'Notificaciones de {group}' | t: { group: group.label.toLowerCase() }">
           @for (notification of group.items; track notification.id) {
-            <li class="notification-item" [class.unread]="!notification.read">
+            <li class="notification-item" [id]="'notification-' + notification.id" [class.unread]="!notification.read">
               @let msg = parts(notification.message, notification.actorUsername);
               <button type="button" class="notification" [class.unread]="!notification.read"
                       (click)="open(notification)">
                 <span class="icon" [class]="kind(notification.type).tone" aria-hidden="true"><app-icon [name]="kind(notification.type).icon" [size]="15" /></span>
                 <span class="body">
-                  <span class="message">@if (msg.actor) {<strong>{{ msg.actor }}</strong>}{{ msg.rest }}</span>
+                  <span class="message" [id]="'notification-message-' + notification.id">@if (msg.actor) {<strong>{{ msg.actor }}</strong>}{{ msg.rest }}</span>
                   <span class="meta">
                     {{ kind(notification.type).label | t }}
                     @if (notification.actorUsername && !msg.actor) {
@@ -76,14 +76,15 @@
                     }
                     · {{ notification.createdAt | timeAgo }}
                     @if (!notification.read) {
-                      <span class="new-badge">{{ 'NUEVO' | t }}</span>
+                      <span class="new-badge">{{ 'Sin leer' | t }}</span>
                     }
                   </span>
                 </span>
               </button>
               <span class="notification-actions">
                 <button type="button" class="notification-remove" (click)="remove(notification, $event)"
-                        [attr.aria-label]="'Eliminar notificación' | t" [attr.title]="'Eliminar' | t">
+                        [attr.aria-label]="'Eliminar notificación' | t" [attr.aria-describedby]="'notification-message-' + notification.id"
+                        [attr.title]="'Eliminar' | t">
                   <app-icon name="close" [size]="14" />
                 </button>
               </span>

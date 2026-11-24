@@ -4,7 +4,16 @@
    con la administración para que ambas consolas no se separen.
    ============================================================ */
 
-@use '../../../styles/console';
+/* The visible section title is also the keyboard landing after paging. */
+.queue-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.75rem;
+
+  h2 { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 1rem; }
+}
 
 /* ---------- Filtros ---------- */
 
@@ -23,37 +32,85 @@
 .select-all {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  color: var(--text-muted);
+  gap: 0.5rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text);
   font-size: 0.83rem;
+  line-height: 1.3;
   cursor: pointer;
 
-  input { accent-color: var(--accent); cursor: pointer; }
+  input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+  &:focus-within { box-shadow: var(--ring); }
 }
 
+/* The whole framed target is touchable, not just the tiny native checkbox. */
+.report-pick {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  cursor: pointer;
+
+  &.checked { border-color: var(--accent); background: var(--accent-soft); }
+  &:focus-within { box-shadow: var(--ring); }
+  .pick { width: 20px; height: 20px; margin: 0; }
+}
+
+/* Stay close to a long queue, but below the site header and its popovers. */
 .bulk-bar {
+  position: sticky;
+  top: var(--report-batch-top, calc(var(--nav-height, 60px) + 0.5rem));
+  z-index: 10;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+  max-height: min(50dvh, calc(100dvh - var(--nav-height, 60px) - var(--dock-h, 0px) - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.55rem 0.75rem;
   margin-bottom: 0.9rem;
   border: 1px solid var(--accent);
+  border-left-width: 3px;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
 
   .bulk-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     font-size: 0.85rem;
     color: var(--text-strong);
 
-    strong { color: var(--accent); }
+    app-icon, strong { color: var(--accent); }
+    strong { font-variant-numeric: tabular-nums; }
+  }
+
+  .bulk-note-field {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: min(12rem, 100%);
+
+    label { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
   }
 
   .bulk-note {
-    flex: 1;
-    min-width: 12rem;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    width: 100%;
+    min-width: 0;
+    background: var(--panel-raised);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     color: var(--text-strong);
     padding: 0.35rem 0.6rem;
@@ -62,6 +119,33 @@
 
     &:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
   }
+
+  .bulk-wait { flex-basis: 100%; color: var(--text-muted); font-size: 0.8rem; }
+}
+
+@media (max-width: 34em) {
+  .report-card { padding: 0.75rem min(0.8rem, 16px); }
+  .bulk-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+    gap: 0.4rem;
+    padding: 0.5rem;
+
+    .bulk-count, .bulk-note-field, .bulk-clear, .bulk-wait { grid-column: 1 / -1; }
+    .bulk-note-field { min-width: 0; }
+    button { min-width: 0; padding-inline: 0.35rem; white-space: normal; }
+  }
+}
+
+/* Space for the sticky toolbar is added only while it exists; keyboard and
+   fragment navigation can then reveal a focused control below it. */
+.report-card :is(button, input, a) { scroll-margin-block-start: var(--report-batch-scroll-margin, 0px); }
+.report-card :is(.reason, .target, header .meta) { min-width: 0; overflow-wrap: anywhere; }
+
+/* A very short window has no room for both toolbar and queue. Keep the
+   controls in the document rather than obscuring the focused report. */
+@media (max-height: 16em), (max-width: 45em) and (max-height: 23em) {
+  .bulk-bar { position: static; max-height: none; overflow: visible; box-shadow: none; }
 }
 
 .chip {
@@ -95,11 +179,31 @@
 /* ---------- Tarjetas de resumen ---------- */
 
 /* El botón de refresco cierra la fila de cifras sin competir con ellas. */
-.console-stats .refresh-overview {
-  margin-left: 0.25rem;
-  display: inline-flex;
+.console-summary-actions {
+  display: flex;
   align-items: center;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.refresh-overview { display: inline-flex; align-items: center; gap: 0.3rem; }
+.reveal-report { margin-top: 0.4rem; }
+
+.sanction-pending {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text-strong);
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  app-icon { flex: none; margin-top: 0.15rem; }
 }
 
 .overview-failed { margin-bottom: 1rem; }
@@ -157,113 +261,7 @@ button.stat-card {
 
 /* ---------- Tarjetas de denuncia / apelación ---------- */
 
-.report-card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--danger);
-  border-radius: var(--radius-sm);
-  padding: 1rem 1.2rem;
-  margin-bottom: 0.8rem;
 
-  &.resolved {
-    opacity: 0.85;
-    border-left-color: var(--line);
-  }
-
-  &.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    margin-bottom: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .pick {
-    accent-color: var(--accent);
-    cursor: pointer;
-    flex: 0 0 auto;
-  }
-
-  .meta {
-    color: var(--text-faint);
-    font-size: 0.8rem;
-  }
-
-  /* El contenido denunciado, legible sin salir de la cola. */
-  .reported {
-    margin: 0.1rem 0 0.6rem;
-    padding: 0.55rem 0.75rem;
-    border-left: 2px solid var(--line-strong);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    background: var(--panel-raised);
-
-    .reported-text {
-      margin: 0;
-      color: var(--text-strong);
-      font-size: 0.9rem;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-
-    footer {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.4rem;
-      font-size: 0.78rem;
-      color: var(--text-faint);
-    }
-
-    a.username-link { color: var(--accent); font-weight: 600; }
-  }
-
-  .sensitive-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 1px 7px;
-    border-radius: var(--radius-sm);
-    background: var(--orange-soft);
-    color: var(--orange);
-    font-size: 0.7rem;
-    font-weight: 600;
-  }
-
-  .reason {
-    margin: 0.2rem 0;
-    color: var(--text-strong);
-    font-size: 1rem;
-  }
-
-  .target {
-    margin: 0.2rem 0 0.6rem;
-    color: var(--text-muted);
-    font-size: 0.88rem;
-
-    a { color: var(--accent); }
-
-    .jump {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 1.5rem; /* 24 px: en móvil baja de línea y queda pegado al título (2.5.8, U-59) */
-      margin-left: 0.5rem;
-      font-size: 0.8rem;
-    }
-  }
-
-  .handled {
-    margin: 0.4rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-  }
-}
 
 /* ---------- Ficha del autor ---------- */
 
@@ -291,9 +289,16 @@ button.stat-card {
   border-radius: var(--radius-sm);
   background: var(--panel-raised);
 
+  .row-action {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
   dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
     gap: 0.4rem 1rem;
     margin: 0;
 
@@ -333,16 +338,8 @@ button.stat-card {
 
     &.danger { background: var(--danger-soft); color: var(--danger-text); }
     &.warning { background: var(--warn-soft); color: var(--warn); }
-    &.calm { background: var(--brand-soft); color: var(--brand); }
+    &.calm { background: var(--brand-soft); color: var(--accent); }
 
-    &.link {
-      background: transparent;
-      border: 1px solid var(--line);
-      color: var(--accent);
-      text-decoration: none;
-
-      &:hover { border-color: var(--accent); }
-    }
   }
 
   .related-block {
@@ -388,40 +385,7 @@ button.stat-card {
   }
 }
 
-.status-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-sm);
-  padding: 0.18rem 0.5rem;
 
-  &.open {
-    background: rgb(231 76 60 / 0.16);
-    color: var(--danger-text);
-  }
-
-  &.resolved {
-    background: rgb(46 168 134 / 0.16);
-    color: var(--brand);
-  }
-
-  &.dismissed {
-    background: rgb(140 150 165 / 0.16);
-    color: var(--text-muted);
-  }
-
-  /* Cuarentena: retenido a la espera de veredicto. */
-  &.pending {
-    background: var(--orange-soft);
-    color: var(--orange);
-  }
-
-  &.sensitive {
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
-}
 
 /* Cabecera de la denuncia: categoría y tipo de contenido como chapas
    discretas, con el tono del registro (normas = peligro, spam = aviso,
@@ -466,7 +430,7 @@ button.stat-card {
 
   input {
     flex: 1;
-    min-width: 14rem;
+    min-width: min(14rem, 100%);
   }
 }
 
@@ -502,8 +466,6 @@ button.stat-card {
   font-weight: 600;
 }
 
-tr.inactive td { opacity: 0.62; }
-
 .points-badge {
   background: var(--warn-soft);
   color: var(--warn);
@@ -516,7 +478,7 @@ tr.inactive td { opacity: 0.62; }
 .warn-panel {
   margin-top: 1.2rem;
 
-  h3 {
+  h2 {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -553,27 +515,7 @@ tr.inactive td { opacity: 0.62; }
 
 /* ---------- Estados vacíos ---------- */
 
-.empty-state {
-  text-align: center;
-  color: var(--text-muted);
-  background: var(--panel);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-sm);
-  padding: 2.2rem 1rem;
 
-  .empty-icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    margin: 0 auto 0.6rem;
-    border-radius: 50%;
-    background: var(--brand-soft);
-    color: var(--brand);
-  }
-
-  p { margin: 0; }
-}
 
 /* Quarantine queue: first posts of new accounts waiting for review. */
 .quarantine-panel {
@@ -582,25 +524,7 @@ tr.inactive td { opacity: 0.62; }
   gap: 12px;
 }
 
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 
-  h2 {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: 1;
-  }
-
-  p {
-    flex-basis: 100%;
-    margin: 0;
-  }
-}
 
 .empty-note {
   padding: 16px 0;
@@ -666,15 +590,38 @@ app-team-activity { display: block; margin-top: 1.2rem; }
 
   input {
     flex: 1;
-    min-width: 12rem;
+    min-width: min(12rem, 100%);
   }
 }
 
+.inspector-status,
 .inspector-error {
   margin: 0;
-  color: var(--danger-text);
   font-size: 0.84rem;
-  font-weight: 600;
 }
 
+.inspector-status { color: var(--text); }
+.inspector-error { color: var(--danger-text); font-weight: 600; }
+
+.inspector-result h3 {
+  margin: 0 0 0.45rem;
+  color: var(--text-strong);
+  font-size: 0.9rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.context-retry { margin-top: 0.5rem; }
 .inspector-panel .member-context { margin-bottom: 0; }
+
+/* Mobile navigation is one scrollable strip; the active destination is revealed on navigation. */
+@media (max-width: 56.25em) {
+  .moderation-navigation {
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 45em) {
+  .isolation-fields input { width: 100%; }
+}

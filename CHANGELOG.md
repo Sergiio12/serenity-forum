@@ -4,6 +4,240 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.202.0] — 2026-10-27
+
+### Seguridad
+
+- **Diez menciones por mensaje** (S-114, MEDIO, B-149): un mensaje avisa a los diez primeros
+  miembros distintos que cita; el resto queda como texto. Una cuenta ya no puede hacer sonar
+  miles de campanas por hora con un solo texto.
+- **Restaurar una revisión es una edición más** (S-115, MEDIO, B-150): pasa por el filtro de
+  palabras, la cuarentena, el léxico de apoyo y el bloqueo de cuentas en silencio o suspendidas, y
+  ya no deshace una corrección del equipo sin pasar por los mismos controles.
+- Centésima decimoquinta pasada: flujo en vivo y mantenimiento de notificaciones revisados sin más
+  hallazgos.
+
+## [2.201.0] — 2026-10-27
+
+### Seguridad
+
+- **El RSS respeta el aviso de contenido sensible** (S-113, BAJO, B-148): un primer mensaje que su
+  autor marcó como sensible aparece en el canal con el aviso en lugar del extracto, como en el hilo,
+  la búsqueda y «Novedades».
+- Centésima decimocuarta pasada: estadísticas, trofeos y prefijos revisados sin más hallazgos;
+  B-147 anota una instantánea para `GET /stats`.
+
+## [2.200.0] — 2026-10-27
+
+### Seguridad
+
+- **Editar una publicación del muro pasa por el léxico de apoyo** (S-111, MEDIO, B-145): una
+  publicación reescrita como petición de ayuda abre su señal y ofrece al autor la tarjeta de
+  recursos, igual que al publicarla o que al editar un mensaje de hilo.
+- **Techo de 500 miembros ignorados por cuenta** (S-112, BAJO, B-146); dejar de ignorar libera sitio.
+- Centésima decimotercera pasada: señales de apoyo, exportación y diario de ánimo revisados sin más
+  hallazgos.
+
+## [2.199.0] — 2026-10-27
+
+### Seguridad
+
+- **Las conversaciones nuevas tienen presupuesto propio** (S-110, MEDIO, B-144): 10 por cuenta y
+  hora además del de mensajes; responder a las ya abiertas no cambia. Una cuenta recién creada ya no
+  puede hacer sonar la campana de cientos de miembros por hora.
+- Centésima duodécima pasada: conversaciones privadas, presencia y configuración del sitio revisadas
+  sin más hallazgos.
+
+## [2.198.0] — 2026-10-27
+
+### Seguridad
+
+- **Las pestañas de la consola tienen techo** (S-109, BAJO, B-143): avisos y aislamientos muestran
+  los 200 más recientes y la cola de cuarentena los 200 retenidos más antiguos —antes se servían
+  enteras—; el contador del panel sigue siendo el total y la pestaña avisa cuando hay más.
+- Centésima undécima pasada: estructura de foros, denuncias, notas del equipo y registro de
+  moderación revisados sin más hallazgos.
+
+## [2.197.0] — 2026-10-26
+
+### Seguridad
+
+- **El calendario y los recursos dejan rastro** (S-108, BAJO, B-142): publicar, editar o retirar
+  un evento o una página de recursos queda en el registro de seguridad con quién, la referencia y
+  el título (nunca la descripción ni los enlaces), con sus etiquetas en la consola.
+- Centésima décima pasada: iCal público, validación de enlaces y vigilancia de hilos revisados sin
+  más hallazgos.
+
+## [2.196.0] — 2026-10-26
+
+### Seguridad
+
+- **Máximo 100 etiquetas vigiladas por miembro** (S-107, BAJO, B-141): la lista se lee entera en
+  la barra lateral, en «Mis datos» y en cada resumen semanal; el tope evita que crezca sin fin. La
+  página de la etiqueta explica el motivo cuando se alcanza.
+- Centésima novena pasada: búsqueda, encuestas y etiquetas revisadas sin más hallazgos.
+
+## [2.195.0] — 2026-10-26
+
+### Seguridad
+
+- **El Web Push es discreto** (S-106, MEDIO, B-139): un mensaje privado, una publicación o un
+  comentario en el perfil avisan solo de quién y de qué; sanciones, avisos, resoluciones, señales y
+  avisos de seguridad dicen únicamente «Tienes una notificación nueva.». Las respuestas, menciones,
+  gracias, seguimientos, soluciones y etiquetas siguen llegando con nombre y título público. El
+  texto completo espera en la campana, dentro de la sesión.
+- **La auditoría de registros ya no nombra conversaciones privadas** (S-105, BAJO, B-140): una
+  notificación de mensaje descartada se resume como «MESSAGE — conversación privada».
+- Centésima octava pasada: entrega push, retención de notificaciones y resumen semanal por correo
+  revisados sin más hallazgos.
+
+## [2.194.0] — 2026-10-26
+
+### Seguridad
+
+- **Las listas de seguidores y seguidos se paginan** (S-104, MEDIO, B-138): `GET /members/{u}/followers`
+  y `/following` devuelven páginas (`size` ≤ 100, 20 por defecto) en vez de la lista entera; eran las
+  únicas lecturas públicas sin tope. **Cambio de forma de respuesta** (lista → `{items, page, size,
+  totalElements, totalPages}`); la aplicación web se actualiza en la misma versión.
+- Centésima séptima pasada: exportación «Mis datos», ajustes y presencia revisados sin más hallazgos.
+
+### Interfaz
+
+- Diálogo de seguidores/seguidos del perfil: carga de 40 en 40 con «Mostrar más»; la vista previa
+  pide solo los nueve avatares que enseña (U-85).
+
+## [2.193.0] — 2026-10-26
+
+### Seguridad
+
+- **Una invitación de un solo uso ya no puede entrar dos veces** (S-101, MEDIO, B-136): el código
+  se quema bajo bloqueo de fila y se vuelve a juzgar; de dos altas simultáneas una entra y la otra
+  recibe 409 y se deshace.
+- **El modo de acceso se valida de forma estricta** (S-102, BAJO, B-137): un valor que no sea
+  `PUBLIC` o `PRIVATE` devuelve 400 en vez de abrir el foro.
+- **Acuñar una invitación pide reautenticación** (S-103, BAJO, B-137), como cambiar el modo de
+  acceso; la consola repite la llamada tras el diálogo.
+- Centésima sexta pasada: configuración del foro, invitaciones, rastro de auditoría y
+  automoderación revisados sin más hallazgos.
+
+## [2.192.0] — 2026-10-26
+
+### Seguridad
+
+- **El diario de ánimo no guarda versiones de la nota** (S-98, MEDIO, B-134): `mood` y `note` dejan
+  de auditarse; la revisión solo conserva quién y cuándo. Las copias anteriores se retirarían con
+  una migración V58 pendiente de decisión.
+- **El diario se puede borrar** (S-99, MEDIO, B-134): `DELETE /mood/today` y `DELETE /mood`
+  (historial incluido, sin anotación en la auditoría).
+- **La nota de revisión de una señal de apoyo ya no se copia al registro de moderación** (S-100,
+  MEDIO, B-135): el registro guarda el veredicto; la nota queda en la señal, dentro del permiso de
+  señales y de su retención de 180 días.
+- Centésima quinta pasada: perímetro del diario y de las señales revisado sin más hallazgos.
+
+### Interfaz
+
+- Widget de ánimo: «Borrar el de hoy» y «Borrar todo el diario» (con confirmación) (U-84).
+
+### Mantenimiento
+
+- El diario de ánimo pasa a su propio servicio HTTP (`MoodApi`, con su spec de contrato);
+  `ForumApi` vuelve a caber en el límite del guard.
+
+## [2.191.1] — 2026-10-26
+
+### Seguridad
+
+- Centésima cuarta pasada: exportación de datos, baja de cuenta (24 tablas cotejadas) y buscador
+  revisados sin hallazgos; la búsqueda de mensajes excluye además, por defensa en profundidad, los
+  hilos pendientes de revisión.
+
+### Interfaz
+
+- Al retirar del propio muro una publicación ajena (S-95), la confirmación dice quién la escribió.
+
+## [2.191.0] — 2026-10-26
+
+### Seguridad
+
+- **Los dispositivos push retirados se olvidan y registrarlos tiene presupuesto** (S-97, BAJO,
+  B-133): 20 registros por hora y cuenta (`429` después) y borrado nocturno, con revisiones, de las
+  suscripciones retiradas o revocadas hace más de 30 días.
+- Centésima tercera pasada: calendario, recursos y su ICS revisados sin más hallazgos.
+
+### Interfaz
+
+- Pie del muro en móvil: con cinco acciones, «Me gusta · Comentar» bajan a su línea a la derecha en
+  lugar de apretarse (U-83).
+
+## [2.190.0] — 2026-10-26
+
+### Seguridad
+
+- **La dueña del perfil puede retirar lo que otras personas escriben en su muro** (S-95, MEDIO,
+  B-132): borrar sí, editar no; no cuenta como moderación. Hasta ahora solo la autora o el equipo
+  podían hacerlo.
+- **El «me gusta» del muro respeta «ignorar» y el aislamiento** (S-96, BAJO): quien está ignorada
+  por la dueña o la autora, o aislada de la autora, no puede dejarlo (sí retirarlo); el aviso llega
+  a quien escribió la publicación, no a la dueña del muro.
+- Centésima segunda pasada: escritura, comentarios, edición y lectura del muro revisados sin más
+  hallazgos.
+
+### Interfaz
+
+- **Pie de los mensajes reordenado** (U-82): en el hilo, herramientas y reacciones a la izquierda
+  (menú, Solución, Citar, fichas, puntuación, «Quién reaccionó») y acciones principales a la
+  derecha: Gracias · Me gusta · Otras reacciones · Responder. «Me gusta» es ahora un botón directo
+  (antes solo existía dentro del selector). En el muro, «Me gusta» pasa a la derecha junto a
+  «Comentar»; Editar, Eliminar y Denunciar quedan a la izquierda. Verificado en escritorio y móvil.
+
+## [2.189.0] — 2026-10-26
+
+### Seguridad
+
+- **Quien abandona una conversación deja de leerla** (S-93, MEDIO, B-131): la historia que ve se
+  congela en el momento de irse; lo que las demás personas escriban después no le llega ni por la
+  URL ni por un aviso antiguo. La historia previa se conserva.
+- **El aislamiento alcanza a las conversaciones ya abiertas** (S-94, BAJO): la persona aislada no
+  puede seguir respondiendo en una conversación privada anterior a la sanción; recibe la misma
+  frase genérica que «ignorar». La otra parte sí puede contestar.
+- Centésima primera pasada: apertura, pertenencia, políticas de privacidad y tope de mensajes
+  revisados sin más hallazgos.
+
+### Interfaz
+
+- El diálogo de «Abandonar conversación» dice exactamente qué se conserva: lo dicho hasta ahora, no
+  lo que se diga después (es/en).
+
+## [2.188.0] — 2026-10-26
+
+### Seguridad
+
+- **La puerta de sanción ya no nombra a nadie del equipo** (S-91, MEDIO, B-130): `GET /me/sanction`
+  y la copia de la apelación que recibe su autora salen sin `issuedByUsername` ni
+  `assignedToUsername`; la consola del equipo los conserva. Cierra el hueco que S-36 dejó abierto
+  en la pantalla que más lee una persona recién suspendida.
+- **La consulta de cuentas relacionadas firma con quien la hace** (S-92, BAJO): el rastro anota la
+  administradora como actor y la cuenta consultada en el detalle.
+- Centésima pasada: denuncias, permisos delegados, notas de miembro y cuentas relacionadas revisadas
+  sin más hallazgos.
+
+### Interfaz
+
+- Puerta de sanción: «Emitida por: El equipo de moderación» y, con la apelación pendiente, «El
+  equipo la tiene en su cola; te avisaremos con la decisión.» (es/en).
+
+## [2.187.0] — 2026-10-26
+
+### Seguridad
+
+- **El rastro de seguridad deja de guardar la dirección del acceso nuevo** (S-90, BAJO, B-129):
+  `login_new_address` anota la red (`/24` o `/48`) en lugar de la IP completa, que solo llega al
+  titular por campana y correo; el historial de accesos caduca a los 90 días y la baja lo borra,
+  pero el rastro es para siempre. `LoginIpMaintenance` caduca con la misma ventana las filas
+  antiguas que aún la llevaban.
+- Nonagésima novena pasada: exportación de datos, petición y cancelación de baja y tumba revisadas
+  sin más hallazgos.
+
 ## [2.186.1] — 2026-10-26
 
 ### Seguridad

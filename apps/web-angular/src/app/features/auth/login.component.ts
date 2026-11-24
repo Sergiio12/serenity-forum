@@ -11,7 +11,6 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { WebAuthnError, WebAuthnService } from '../../core/webauthn.service';
@@ -26,7 +25,7 @@ import { WebAuthnError, WebAuthnService } from '../../core/webauthn.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent,
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective,
     AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',

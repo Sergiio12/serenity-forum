@@ -18,8 +18,10 @@ export class PagedHistory<T> {
   /** Total reported by the server once a page arrived; null until then. */
   readonly total = signal<number | null>(null);
   private nextPage = 0;
+  private generation = 0;
 
   reset(): void {
+    this.generation++;
     this.items.set([]);
     this.total.set(null);
     this.loading.set(false);
@@ -43,14 +45,16 @@ export class PagedHistory<T> {
     }
     this.loading.set(true);
     const page = this.nextPage;
+    const generation = this.generation;
     fetch(page, PagedHistory.PAGE_SIZE).subscribe({
       next: (result) => {
+        if (generation !== this.generation) { return; }
         this.items.update((previous) => (page === 0 ? result.items : [...previous, ...result.items]));
         this.total.set(result.totalElements);
         this.nextPage = page + 1;
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => { if (generation === this.generation) { this.loading.set(false); } },
     });
   }
 }

@@ -3,6 +3,7 @@ package com.serenity.forum.post;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.moderation.QuarantinedPostDto;
 
 import java.util.List;
@@ -147,7 +148,7 @@ public class PostModerationService {
      */
     @Transactional(readOnly = true)
     public List<QuarantinedPostDto> quarantineQueue() {
-        List<Post> held = postRepository.findByQuarantinedTrueOrderByCreatedAtAsc();
+        List<Post> held = postRepository.findByQuarantinedTrueOrderByCreatedAtAsc(Pagination.staffList());
         // The author cards of the whole queue come from one read of their
         // settings: the queue used to cost one statement per held message.
         Map<Long, MemberCardDto> authors = userMapper.toCards(held.stream().map(Post::getAuthor).toList());

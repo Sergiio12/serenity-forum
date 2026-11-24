@@ -7,6 +7,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { InlineSelection } from '../../shared/inline-mod/inline-selection';
 import { CategoryInlineModComponent } from './category-inline-mod.component';
+import { CategoryModerationView } from './category-moderation-state';
 
 const AUTHOR: MemberCard = {
   username: 'nube_tinta', role: 'MEMBER', title: 'Voz amable', trophyPoints: 1, postCount: 3, likesReceived: 0,
@@ -42,19 +43,25 @@ describe('CategoryInlineModComponent', () => {
     confirm.confirm.mockResolvedValue(true);
     api.moderate.mockReturnValue(of({}));
     api.deleteThread.mockReturnValue(of({}));
+    const controller = new AbortController();
+    const items = [item(1, false, true), item(2, true, false), item(3, false, false)];
+    const token = { slug: 'apoyo', page: 0, session: 'test', signal: controller.signal };
     TestBed.configureTestingModule({
       imports: [CategoryInlineModComponent],
       providers: [
         { provide: ForumApi, useValue: api },
         { provide: FeedbackService, useValue: toast },
         { provide: ConfirmService, useValue: confirm },
+        { provide: CategoryModerationView, useValue: { contextSignal: () => controller.signal,
+          capture: () => token, current: () => true, items: () => items } },
       ],
     });
     selection = new InlineSelection<number>();
     changed = 0;
     fixture = TestBed.createComponent(CategoryInlineModComponent);
-    fixture.componentRef.setInput('threads', [item(1, false, true), item(2, true, false), item(3, false, false)]);
+    fixture.componentRef.setInput('threads', items);
     fixture.componentRef.setInput('selection', selection);
+    fixture.componentRef.setInput('context', controller.signal);
     fixture.componentInstance.changed.subscribe(() => changed++);
     selection.set(1, true);
     selection.set(2, true);

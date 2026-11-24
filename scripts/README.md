@@ -46,9 +46,16 @@ Desde la raíz del repositorio:
 .\scripts\check.ps1
 
 # Día a día
-.\scripts\api-run.ps1          # API en http://localhost:8080  (consola 1)
-.\scripts\web-start.ps1        # SPA en http://localhost:4200  (consola 2)
+.\scripts\dev.ps1              # API en :8080 y SPA en :4200, en dos ventanas
+.\scripts\dev-stop.ps1         # las para y deja libres los dos puertos
 ```
+
+`dev.ps1` comprueba puertos y dependencias antes de abrir nada, espera a que la
+API responda en `/api/health` y la SPA en su raíz, y entonces dice dónde está
+cada mitad. Con `-Consola` las arranca en esta misma consola (Ctrl+C para las
+dos); con `-Navegador` abre la SPA; con `-SoloApi` o `-SoloWeb` arranca una. Si
+prefieres dos consolas propias, `api-run.ps1` y `web-start.ps1` siguen siendo
+los scripts de cada mitad y hacen exactamente lo mismo.
 
 El catálogo completo: `.\scripts\help.ps1`. La ayuda de cada script:
 `Get-Help .\scripts\api-test.ps1 -Detailed`.
@@ -92,6 +99,8 @@ a medias por una herramienta que faltaba.
 | `web-test.ps1` | Jest (395 tests) | Node | `make web-test` |
 | `web-lint.ps1` | ESLint | Node | `make web-lint` |
 | `web-start.ps1` | servidor de desarrollo (4200) | Node | `make web-start` |
+| `dev.ps1` | arranca API y SPA juntas (dos ventanas; `-Consola` para una) | JDK, Maven, Node | `make api-run` + `make web-start` |
+| `dev-stop.ps1` | para las dos mitades y libera 8080/4200 | ninguna | — |
 | `deps-check.ps1` | política de dependencias sobre `npm audit` | Node, Python | `make deps-check` |
 | `tools-test.ps1` | pruebas de los 8 paquetes de `tools/` | Python | `make tools-test` |
 | `tools-lint.ps1` | Ruff sobre `tools/` y `.github/scripts` | Python, Ruff | `make tools-lint` |

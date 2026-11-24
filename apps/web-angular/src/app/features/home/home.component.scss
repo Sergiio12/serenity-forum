@@ -1,196 +1,127 @@
-/* ============================================================
-   Forum index — XenForo structure: slim welcome notice, category
-   blocks with icon/title/stats/last-reply rows and a widget rail.
-   ============================================================ */
+/* An editorial forum index: clear groupings, calm surfaces and room for people. */
+.forum-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 2rem 0 1rem;
+  h2 { margin: 0; color: var(--text-strong); font-size: 1.55rem; font-weight: 600; }
+  p { margin: 0; color: var(--text-faint); font-size: 0.88rem; }
+}
 
 .forum-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-
-  @media (min-width: 61.25em) {
-    grid-template-columns: minmax(0, 1fr) 296px;
-  }
-
-  @media (min-width: 80em) {
-    grid-template-columns: minmax(0, 1fr) 320px;
-  }
+  @media (min-width: 61.25em) { grid-template-columns: minmax(0, 1fr) 296px; }
+  @media (min-width: 87.5em) { grid-template-columns: minmax(0, 1fr) 310px; }
 }
 
-/* ---------- Category panels ---------- */
+.forum-main, .right-rail { min-width: 0; }
 
-.group-card { margin-bottom: 0.5rem; }
-
+.group-card { margin-bottom: 1rem; box-shadow: none; }
 .group-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.7rem 1rem;
-  background: var(--panel-header);
-  border-bottom: 1px solid var(--line);
+  gap: 0.75rem;
+  padding: 1.25rem 1.3rem 0.35rem;
+  background: var(--panel);
   cursor: pointer;
   user-select: none;
-
   h2 {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
+    min-inline-size: 0;
     margin: 0;
     color: var(--text-strong);
-    font-size: 1.12rem;
+    font-size: 1.2rem;
     font-weight: 600;
-
-    /* Una hoja pequeña marca cada sección: la forma de la marca, en verde. */
-    &::before {
-      content: "";
-      width: 0.8rem;
-      height: 0.8rem;
-      border-radius: 100% 0 100% 0;
-      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
-      transform: rotate(-8deg);
-    }
   }
-
   .chevron {
+    flex-shrink: 0;
     color: var(--text-faint);
-    font-size: 1rem;
-    line-height: 1;
     transition: transform 0.2s ease;
-
     &.folded { transform: rotate(180deg); }
   }
-
   &:focus-visible { outline-offset: -3px; }
 }
-
 .group-desc {
   margin: 0;
-  padding: 0.7rem 1rem 0;
-  color: var(--text-faint);
-  font-size: 0.86rem;
-}
-
-/* ---------- Board rows ---------- */
-
-.board-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 0.35rem 0.85rem;
-  padding: 0.8rem 1rem;
-  border-top: 1px solid var(--line);
-  position: relative;
-  transition: background 0.16s ease;
-
-  &:first-of-type { border-top: none; }
-
-  /* Móvil: título, contadores y último mensaje comparten la columna ancha;
-     nada cae en la banda estrecha del icono. Los enlaces («Publicar», «Marcar
-     leído») van a la derecha de los contadores, en su misma fila, y «Ver
-     hilos» no se pinta: el título ya lleva al tablón. La descripción se queda
-     en una línea. */
-  /* Los contadores mandan (max-content); los enlaces toman el resto y, si
-     no caben, «Marcar leído» baja a una segunda línea alineada a la derecha. */
-  grid-template-columns: 44px max-content minmax(0, 1fr);
-
-  .board-icon { grid-column: 1; grid-row: 1; }
-  .board-main { grid-column: 2 / -1; grid-row: 1; }
-  .board-stats { grid-column: 2; grid-row: 2; }
-  .board-links { grid-column: 3; grid-row: 2; align-self: baseline; }
-  .board-latest { grid-column: 2 / -1; grid-row: 3; }
-
-  @media (max-width: 53.74375em) {
-    gap: 0.3rem 0.75rem;
-    padding: 0.7rem 0.85rem;
-
-    /* «Ver hilos» sobra (el título ya enlaza) y «Marcar leído» queda en su
-       icono (título y aria-label conservan el texto): todo cabe en una fila. */
-    .board-links .link-threads,
-    .board-links .btn-mark-read .label { display: none; }
-    .board-links { justify-content: flex-end; flex-wrap: wrap; row-gap: 0; }
-    .board-links .btn-mark-read { min-width: 1.5rem; justify-content: center; }
-
-    .board-desc {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-
-  @media (min-width: 53.75em) {
-    grid-template-columns: 44px minmax(0, 2fr) 150px minmax(0, 1.5fr);
-    row-gap: 0.15rem;
-    align-items: center;
-
-    .board-icon { grid-column: 1; grid-row: 1 / span 2; }
-    .board-main { grid-column: 2; grid-row: 1; align-self: end; }
-    .board-links { grid-column: 2; grid-row: 2; align-self: start; }
-    .board-stats { grid-column: 3; grid-row: 1 / span 2; }
-    .board-latest { grid-column: 4; grid-row: 1 / span 2; }
-  }
-
-  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
-}
-
-.board-icon {
-  width: 42px;
-  height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  border-radius: var(--radius-leaf);
-  background: var(--accent-soft);
-  border: 1px solid transparent;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease,
-    box-shadow 0.18s ease, transform 0.18s var(--ease-out, ease);
-
-  .board-row:hover & {
-    color: #fff;
-    background: linear-gradient(180deg, var(--accent-bright), var(--accent));
-    border-color: transparent;
-    box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 30%, transparent);
-    transform: translateY(-1px);
-  }
-}
-
-.board-name {
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 24;
-  font-weight: 600;
-  font-size: 1.1rem;
-  text-decoration: none;
-
-  &:hover { text-decoration: underline; }
-}
-
-.board-desc {
-  margin: 0.15rem 0 0;
+  padding: 0 1.3rem 1rem;
   color: var(--text-faint);
   font-size: 0.85rem;
 }
 
+.board-row {
+  display: grid;
+  grid-template-columns: 36px max-content minmax(0, 1fr);
+  gap: 0.3rem 0.8rem;
+  padding: 1rem 1.3rem;
+  border-top: 1px solid var(--line);
+  position: relative;
+  transition: background-color 0.16s ease;
+  &:hover { background: var(--panel-raised); }
+  .board-icon { grid-column: 1; grid-row: 1; }
+  .board-main { grid-column: 2 / -1; grid-row: 1; min-width: 0; }
+  .board-stats { grid-column: 2; grid-row: 2; }
+  .board-links { grid-column: 3; grid-row: 2; align-self: baseline; justify-content: flex-end; }
+  .board-latest { grid-column: 2 / -1; grid-row: 3; }
+
+  @media (max-width: 53.74375em) {
+    padding: 0.9rem 1rem;
+    .board-links .link-threads, .board-links .btn-mark-read .label { display: none; }
+    .board-links { flex-wrap: wrap; row-gap: 0; }
+    .board-links .btn-mark-read { min-width: 1.5rem; justify-content: center; }
+  }
+  /* With a narrow viewport or larger browser text, counts and actions need
+     their own lines rather than overlapping in the last two grid tracks. */
+  @media (max-width: 21.25em) {
+    grid-template-columns: 36px minmax(0, 1fr);
+    .board-stats { grid-column: 2; grid-row: 2; flex-wrap: wrap; row-gap: 0.15rem; }
+    .board-links { grid-column: 2; grid-row: 3; justify-content: flex-start; }
+    .board-latest { grid-column: 2; grid-row: 4; }
+  }
+  @media (min-width: 53.75em) {
+    grid-template-columns: 36px minmax(0, 1fr) 108px minmax(0, 150px);
+    gap: 0.2rem 0.9rem;
+    align-items: center;
+    .board-icon { grid-column: 1; grid-row: 1 / span 2; }
+    .board-main { grid-column: 2; grid-row: 1; align-self: end; }
+    .board-links { grid-column: 2; grid-row: 2; align-self: start; justify-content: flex-start; }
+    .board-stats { grid-column: 3; grid-row: 1 / span 2; }
+    .board-latest { grid-column: 4; grid-row: 1 / span 2; }
+  }
+}
+.board-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+.board-name {
+  color: var(--text-strong);
+  font-family: var(--font-text);
+  font-weight: 650;
+  font-size: 1rem;
+  text-decoration: none;
+  &:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+}
+.board-desc { margin: 0.15rem 0 0; color: var(--text-faint); font-size: 0.85rem; }
 .board-links {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.78rem;
-
   a {
-    color: var(--text-faint);
-    text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    min-height: 1.5rem; // objetivo táctil mínimo sin cambiar el aspecto
-
-    &::before { content: "›"; color: var(--accent); }
-
-    &:hover { color: var(--accent); }
+    min-height: 1.5rem;
+    color: var(--text-faint);
+    text-decoration: none;
+    &:hover { color: var(--accent); text-decoration: underline; }
   }
-
   .dot-sep { color: var(--line-strong); }
-
   .btn-mark-read {
     display: inline-flex;
     align-items: center;
@@ -199,97 +130,63 @@
     font-size: inherit;
     padding: 0;
     min-height: 1.5rem;
-
     &:hover:not(:disabled) { color: var(--accent); background: transparent; }
     &:disabled { opacity: 0.55; cursor: default; }
   }
 }
-
-/* Las dos cajas («hilos», «mensajes») miden lo mismo: una rejilla de
-   columnas iguales en vez de dos cajas que crecen cada una con su rótulo. */
 .board-stats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.9rem;
-  justify-content: start;
-
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
   .stat {
-    display: grid;
-    justify-items: center;
-    text-align: center;
-    min-width: 4.5rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--radius-sm);
-    background: var(--panel-raised);
-    border: 1px solid var(--line);
-
-    strong {
-      color: var(--text-strong);
-      font-family: var(--font-display);
-      font-variation-settings: "opsz" 36;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      font-size: 1.15rem;
-      line-height: 1.1;
-    }
-
-    span { font-size: 0.66rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
-  }
-
-  /* Móvil: los contadores son una línea de texto («1 hilo · 3 mensajes») en
-     vez de dos cajas de 4,5 rem; cada tablón ahorra una banda entera y la
-     portada deja de medir siete pantallas. */
-  @media (max-width: 53.74375em) {
-    grid-auto-columns: max-content;
-    gap: 0.35rem;
+    display: inline-flex;
     align-items: baseline;
-
+    gap: 0.25rem;
+    color: var(--text-faint);
+    white-space: nowrap;
+    strong { color: var(--text-soft); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    span { font-size: 0.75rem; }
+    & + .stat::before { content: '·'; margin-right: 0.15rem; }
+  }
+  @media (min-width: 53.75em) {
+    justify-content: space-around;
+    gap: 0.3rem;
     .stat {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.3rem;
-      min-width: 0;
-      padding: 0;
-      background: none;
-      border: none;
-
-      strong { font-size: 0.95rem; }
-      span { font-size: 0.72rem; letter-spacing: 0.03em; text-transform: none; }
-
-      & + .stat::before { content: '·'; color: var(--text-faint); margin-right: 0.35rem; }
+      display: grid;
+      gap: 0.1rem;
+      text-align: center;
+      strong { color: var(--text-strong); font-size: 0.95rem; }
+      span { font-size: 0.7rem; }
+      & + .stat::before { content: none; }
     }
   }
 }
-
 .board-latest {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   min-width: 0;
-
-  .latest-text { display: grid; min-width: 0; }
-
+  .latest-text { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   .latest-title {
     color: var(--text-soft);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     text-decoration: none;
-    line-height: 1.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-
-    &:hover { color: var(--accent); }
+    &:hover { color: var(--accent); text-decoration: underline; }
   }
-
   .username-link {
     color: var(--text-faint);
     text-decoration: none;
-
+    overflow-wrap: anywhere;
     &:hover { color: var(--accent); }
-
-    /* Móvil: 24 px de alto para que el pulgar no acabe en el título de encima (2.5.8). */
     @media (max-width: 47.4375em) { display: inline-block; padding-block: 0.25rem; }
+  }
+  /* A narrow column or enlarged text should reveal the whole linked title,
+     not leave only a few characters visible behind an ellipsis. */
+  @media (max-width: 25em) {
+    .latest-title { overflow: visible; white-space: normal; }
   }
 }
 
@@ -301,9 +198,12 @@
   align-content: start;
   min-width: 0;
 
+  .card-header { flex-wrap: wrap; }
+  .card-header h2 { min-inline-size: 0; }
+
   @media (max-width: 61.24375em) {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 }
 
@@ -362,11 +262,14 @@
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
+
+  @media (max-width: 14em) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .stat {
     display: grid;
+    min-width: 0;
     text-align: center;
     padding: 0.3rem 0;
     border-radius: var(--radius-sm);
@@ -375,7 +278,7 @@
     &:hover { background: var(--panel-raised); }
 
     strong { font-size: 1.15rem; color: var(--text); }
-    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: anywhere; }
   }
 }
 
@@ -470,7 +373,10 @@
   font-size: 0.74rem;
   color: var(--text-faint);
 
+  > * { min-inline-size: 0; max-inline-size: 100%; }
+
   a {
+    overflow-wrap: anywhere;
     color: var(--text-muted);
     font-weight: 600;
     text-decoration: none;
@@ -523,11 +429,14 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     font-size: 0.8125rem;
   }
+
+  a { min-width: 0; overflow-wrap: anywhere; }
 }
 
 .birthday-flag {
@@ -535,89 +444,74 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 0.65625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  white-space: nowrap;
 }
 
-/* ---------- Hero de portada (estilo banner Hypixel) ---------- */
-
-/* ---------- Aviso de bienvenida (franja fina estilo XenForo) ---------- */
-
-/* El hero: una rama a la izquierda, el titular en la serif de la casa con
-   la última palabra en itálica y los botones a la derecha. La hoja grande
-   de la marca es la forma del bloque. */
+/* The welcome is a split editorial surface, with a quiet, decorative image. */
 .notice-banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.1rem 1.25rem 1.1rem 1rem;
-  overflow: hidden;
-  background:
-    radial-gradient(420px 160px at 90% -30%, var(--accent-soft), transparent 70%),
-    radial-gradient(260px 120px at 0% 120%, var(--warm-soft), transparent 70%),
-    linear-gradient(180deg, var(--panel-header), var(--panel));
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  background: var(--panel-raised);
   border: 1px solid var(--line);
-  border-radius: var(--radius-leaf-soft);
-  box-shadow: var(--shadow-soft);
-
-  .notice-art {
-    width: 64px;
-    height: 80px;
-    flex-shrink: 0;
-    color: var(--accent);
-    opacity: 0.9;
-    transform-origin: 50% 100%;
-    animation: sway 9s ease-in-out infinite;
-  }
-
+  border-radius: var(--radius);
+  min-height: 290px;
   .notice-copy {
-    display: grid;
-    gap: 0.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(1.6rem, 3.5vw, 3.3rem);
     min-width: 0;
-    flex: 1 1 0;
-
-    .notice-title {
-      margin: 0;
-      font-size: 1.35rem;
-      font-weight: 500;
-      line-height: 1.2;
-      color: var(--text-strong, var(--text));
-      text-wrap: balance;
-    }
-
-    span { color: var(--text-faint); font-size: 0.88rem; }
   }
-
-  /* Una rejilla, no un flex: todos los botones de una fila miden lo mismo
-     de alto aunque un rótulo se parta, y en pantallas estrechas se reparten
-     en columnas iguales en vez de una fila desigual y un huérfano. */
+  .notice-title {
+    width: 100%;
+    max-width: 23ch;
+    min-width: 0;
+    margin: 0;
+    color: var(--text-strong);
+    font-size: clamp(2.05rem, 3.2vw, 3.2rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .notice-description {
+    max-width: 48ch;
+    margin: 1rem 0 0;
+    color: var(--text-soft);
+    font-size: 0.96rem;
+    line-height: 1.6;
+  }
   .notice-actions {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
-    gap: 0.55rem;
-    justify-content: end;
-    align-items: stretch;
-  }
-
-  @media (max-width: 45em) {
+    display: flex;
     flex-wrap: wrap;
-
-    .notice-actions {
-      width: 100%;
-      grid-auto-flow: row;
-      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-      grid-auto-columns: unset;
-
-      .btn { justify-content: center; }
-    }
+    gap: 0.65rem;
+    align-items: stretch;
+    margin-top: 1.4rem;
+    .btn { min-height: 42px; }
   }
-
-  @media (max-width: 30em) {
-    .notice-actions { grid-template-columns: 1fr; }
+  .notice-art {
+    min-height: 100%;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: url('/assets/brand/serenity-editorial.webp') center 54% / cover no-repeat;
+  }
+  @media (max-width: 45em) {
+    grid-template-columns: 1fr;
+    .notice-copy { padding: 1.6rem 1.4rem; }
+    .notice-title { font-size: clamp(1.9rem, 8vw, 2.5rem); }
+    .notice-art { min-height: 135px; border-radius: 0 0 var(--radius) var(--radius); background-position: center 56%; }
+  }
+  @media (max-width: 25em) {
+    .notice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .notice-actions .btn { min-width: 0; min-height: 44px; padding-inline: 0.5rem; font-size: 0.85rem; }
+    /* Three equal buttons squeeze their labels: keep the primary action legible. */
+    .notice-actions.has-mark-read .btn:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 15em) {
+    /* At very large text sizes even two columns squeeze the action labels. */
+    .notice-actions { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
@@ -664,27 +558,35 @@
 
 /* Registro diario de ánimo: escala 1-5 serena, de azul frío a verde. */
 .mood-widget .card-body { display: flex; flex-direction: column; gap: 0.55rem; }
-/* Escala 1–5: cada número lleva ya su color en el borde y se llena al elegirlo;
-   dos rótulos discretos dicen hacia dónde va la escala. */
+/* A quiet five-step control. The selected value has a clear border and text,
+   not white text on a light mood colour; labels are available to every input mode. */
 .mood-scale { display: flex; justify-content: space-between; gap: 0.35rem; }
-/* Cinco hojas: todas del mismo tamaño (objetivo táctil), cada una con su
-   color; la elegida se llena y gira un poco, como si la hubieran cogido. */
 .mood-btn {
-  --mood: var(--text-faint);
-  width: 36px; height: 36px; border-radius: var(--radius-leaf);
-  border: 2px solid color-mix(in srgb, var(--mood) 55%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 1 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-leaf);
   background: var(--panel);
-  color: var(--text-soft); font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; cursor: pointer;
-  transition: transform 0.18s var(--ease-out, ease), box-shadow 0.15s ease, background-color 0.15s ease,
-    color 0.15s ease, border-color 0.15s ease;
-  &:hover { transform: translateY(-2px) rotate(-6deg); border-color: var(--mood); background: color-mix(in srgb, var(--mood) 14%, var(--panel)); }
-  &:active { transform: scale(0.94); }
-  &.picked { color: #fff; background: var(--mood); border-color: var(--mood); transform: rotate(-6deg); box-shadow: 0 6px 14px color-mix(in srgb, var(--mood) 40%, transparent); }
-  &.mood-1 { --mood: #64748b; }
-  &.mood-2 { --mood: #7d94a8; }
-  &.mood-3 { --mood: #bda369; }
-  &.mood-4 { --mood: #6fae83; }
-  &.mood-5 { --mood: #2e9d5c; }
+  color: var(--text-strong);
+  font-family: var(--font-text);
+  font-weight: 650;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover { border-color: var(--text-faint); background: var(--panel-raised); }
+  &.picked {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft-opaque);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
 }
 .mood-ends {
   display: flex; justify-content: space-between; margin-top: -0.2rem;
@@ -702,6 +604,16 @@
   color: var(--brand); font-weight: 600; font-size: 0.8rem;
 }
 .mood-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.mood-manage {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.2rem;
+}
+.mood-forget {
+  border: none; background: transparent; padding: 0; cursor: pointer;
+  color: var(--text-faint); font-size: 0.75rem; text-decoration: underline; text-underline-offset: 2px;
+  &:hover, &:focus-visible { color: var(--text); }
+  &.danger:hover, &.danger:focus-visible { color: var(--danger); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
 .mood-dot {
   width: 10px; height: 10px; border-radius: 100% 0 100% 0; background: var(--border);
   &.mood-1 { background: #64748b; }
@@ -722,11 +634,4 @@
   font-size: 0.72rem;
   font-weight: 600;
   vertical-align: 2px;
-}
-
-/* La rama del hero se mece muy despacio; reduced-motion y modo calma lo
-   paran (el interruptor global pone la duración a ~0). */
-@keyframes sway {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2.5deg); }
 }

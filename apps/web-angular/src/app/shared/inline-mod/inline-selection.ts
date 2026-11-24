@@ -7,6 +7,9 @@ import { computed, signal } from '@angular/core';
  */
 export class InlineSelection<T> {
   private readonly items = signal<ReadonlySet<T>>(new Set());
+  private readonly generation = signal(0);
+  /** Changes on every real edit, even if the same selection is later restored. */
+  readonly revision = this.generation.asReadonly();
 
   /** How many items are ticked. */
   readonly size = computed(() => this.items().size);
@@ -19,6 +22,7 @@ export class InlineSelection<T> {
 
   /** Ticks or unticks one item. */
   set(id: T, on: boolean): void {
+    if (this.items().has(id) === on) { return; }
     const next = new Set(this.items());
     if (on) {
       next.add(id);
@@ -26,6 +30,7 @@ export class InlineSelection<T> {
       next.delete(id);
     }
     this.items.set(next);
+    this.generation.update((value) => value + 1);
   }
 
   toggle(id: T): void {
@@ -38,12 +43,14 @@ export class InlineSelection<T> {
     const next = new Set(Array.from(this.items()).filter((id) => keep.has(id)));
     if (next.size !== this.items().size) {
       this.items.set(next);
+      this.generation.update((value) => value + 1);
     }
   }
 
   clear(): void {
     if (this.items().size > 0) {
       this.items.set(new Set());
+      this.generation.update((value) => value + 1);
     }
   }
 }

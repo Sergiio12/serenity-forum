@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
@@ -10,6 +10,19 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { guardPendingResult } from '../../shared/busy/guard-pending-result';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
+import { sessionIdentity } from '../../core/session-identity';
+import { SanctionAppealOperations } from './sanction-appeal-operations';
+
+/** Older servers may omit the id; the fallback keeps their drafts separate too. */
+function sanctionKey(view: SanctionView): string {
+  return view.banId != null ? JSON.stringify(['id', view.banId])
+    : JSON.stringify(['legacy', view.createdAt, view.expiresAt, view.reason]);
+}
+
+/** Elapsed time should not change when the device wall clock is corrected. */
+function monotonicNow(): number { return performance.now(); }
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
@@ -48,8 +61,29 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                  [attr.aria-valuenow]="elapsedPercent()" aria-valuemin="0" aria-valuemax="100">
               <span class="cd-fill" [style.width.%]="elapsedPercent()"></span>
             </div>
-            <p class="cd-ends">{{ 'El acceso se restablece el' | t }} <strong>{{ expiryLabel() }}</strong></p>
+            <p class="cd-ends">{{ 'Esta sanción termina el' | t }} <strong>{{ expiryLabel() }}</strong></p>
           </section>
+        }
+
+        @if (hasExpired() || appealUnconfirmed()) {
+          <div class="gate-status-panel" [class.expiry-check]="hasExpired()">
+            @if (hasExpired() || checking() || checkFailed()) {
+              <p id="gate-check-status" role="status" aria-live="polite">
+                @if (checking()) {
+                  {{ 'Comprobando el estado de tu cuenta…' | t }}
+                } @else if (checkFailed()) {
+                  {{ 'No se pudo comprobar el estado. Inténtalo de nuevo.' | t }}
+                } @else {
+                  {{ 'Ha llegado la hora de fin. Comprueba el estado de tu cuenta.' | t }}
+                }
+              </p>
+            }
+            <button type="button" class="btn btn-ghost btn-sm gate-status-check" [appBusy]="checking()"
+                    [attr.aria-describedby]="hasExpired() || checking() || checkFailed() ? 'gate-check-status' : 'appeal-error'"
+                    (click)="expiryReached.emit()">
+              <app-icon name="restore" [size]="14" /> {{ 'Comprobar estado' | t }}
+            </button>
+          </div>
         }
 
         <dl class="gate-facts">
@@ -59,7 +93,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
           </div>
           <div>
             <dt>{{ 'Emitida por' | t }}</dt>
-            <dd>&#64;{{ sanction().issuedByUsername ?? 'equipo' }}</dd>
+            <dd>{{ 'El equipo de moderación' | t }}</dd>
           </div>
           <div>
             <dt>{{ 'Emitida el' | t }}</dt>
@@ -71,6 +105,13 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
           <p class="isolated">
             <app-icon name="users" [size]="13" />
             <span>{{ 'Además, no puedes interactuar con: {names}.' | t: { names: sanction().isolatedFrom.join(', ') } }}</span>
+          </p>
+        }
+
+        @if (changedDecision()) {
+          <p class="decision-notice" role="status">
+            <app-icon name="warn" [size]="14" />
+            {{ 'La sanción cambió. Revisa la nueva decisión y escribe una nueva apelación si lo necesitas.' | t }}
           </p>
         }
 
@@ -91,8 +132,8 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                 </span>
                 <div class="step-body">
                   <strong>{{ appeal.status === 'PENDING' ? ('En revisión' | t) : ('Revisada por el equipo' | t) }}</strong>
-                  @if (appeal.status === 'PENDING' && appeal.assignedToUsername) {
-                    <span class="step-meta">{{ 'La está mirando @{name}' | t: { name: appeal.assignedToUsername } }}</span>
+                  @if (appeal.status === 'PENDING') {
+                    <span class="step-meta">{{ 'El equipo la tiene en su cola; te avisaremos con la decisión.' | t }}</span>
                   }
                 </div>
               </li>
@@ -124,21 +165,25 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
         } @else {
           <section class="gate-appeal" [attr.aria-label]="'Apelar la sanción' | t">
             <h2><app-icon name="reply" [size]="15" /> {{ 'Apelar la sanción' | t }}</h2>
-            <p class="appeal-hint">{{ 'Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste mal o qué compromiso haces. La revisará el equipo que la emitió.' | t }}</p>
+            <p id="appeal-hint" class="appeal-hint">{{ 'Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste mal o qué compromiso haces. La revisará el equipo que la emitió.' | t }}</p>
             <form class="appeal-form" (submit)="$event.preventDefault(); fileAppeal()">
               <label class="sr-only" for="appeal-box">{{ 'Tu apelación' | t }}</label>
               <!-- Sin FormsModule a propósito: la puerta vive en el cascarón y una
                    caja de texto no justifica 54 kB de @angular/forms en el arranque. -->
               <textarea id="appeal-box" rows="5" maxlength="1000" name="appealBox"
-                        [value]="appealBox()" (input)="appealBox.set(appealInput($event))"
+                        [value]="appealBox()" (input)="updateAppeal($event)"
+                        [attr.aria-describedby]="appealError() ? 'appeal-hint appeal-error' : 'appeal-hint'"
                         [attr.placeholder]="'Escribe tu apelación (mínimo 10 caracteres)…' | t"></textarea>
+              @if (appealError(); as error) {
+                <p id="appeal-error" class="appeal-error" role="alert"><app-icon name="warn" [size]="14" /> {{ error }}</p>
+              }
               <div class="appeal-foot">
                 <span class="char-count" [class.warn]="appealBox().length > 900">
                   {{ appealBox().length }}/1000
                 </span>
-                <button class="btn btn-primary" type="submit"
-                        [appBusy]="sending()" [disabled]="appealBox().trim().length < 10">
-                  {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
+                <button class="btn btn-primary" type="submit" [appBusy]="sending()"
+                        [appUnavailable]="hasExpired() || appealBox().trim().length < 10">
+                  <app-icon name="send" [size]="14" /> {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
                 </button>
               </div>
             </form>
@@ -148,7 +193,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
         <footer class="gate-footer">
           <p class="gate-crisis"><app-crisis-line lead="Si necesitas ayuda urgente:" /></p>
           <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
-            {{ 'Cerrar sesión y volver a la entrada' | t }}
+            <app-icon name="logout" [size]="14" /> {{ 'Cerrar sesión y volver a la entrada' | t }}
           </button>
         </footer>
       </div>
@@ -163,13 +208,16 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
         radial-gradient(120% 90% at 50% 0%, var(--brand-soft) 0%, transparent 55%),
         var(--panel-raised);
       display: grid;
-      place-items: center;
+      align-items: safe center;
+      justify-items: center;
       padding: 1.2rem 1rem 2.5rem;
       overflow-y: auto;
     }
 
     .gate {
       width: min(37rem, 100%);
+      min-width: 0;
+      overflow-wrap: anywhere;
       background: var(--panel);
       border: 1px solid var(--line);
       border-top: 3px solid var(--danger-text);
@@ -267,6 +315,22 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
       font-size: 0.84rem;
     }
 
+    .gate-status-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 0 0 0.9rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-raised);
+    }
+
+    .gate-status-panel p { flex: 1 1 12rem; margin: 0; color: var(--text); font-size: 0.84rem; }
+    .gate-status-check { max-width: 100%; }
+
     .gate-permanent {
       display: flex;
       align-items: flex-start;
@@ -323,6 +387,23 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 
     /* ---------- Apelación ---------- */
 
+    .decision-notice, .appeal-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.45rem;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-raised);
+      color: var(--text);
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .decision-notice { margin: 0 0 0.9rem; }
+    .appeal-error { margin: 0.55rem 0 0; border-color: var(--danger-text); color: var(--danger-text); }
+    .decision-notice app-icon, .appeal-error app-icon { margin-top: 0.15rem; }
+
     .gate-appeal {
       border: 1px solid var(--line);
       border-radius: var(--radius);
@@ -347,15 +428,18 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
       line-height: 1.45;
     }
 
-    .appeal-form textarea { width: 100%; }
+    .appeal-form textarea { width: 100%; min-width: 0; }
 
     .appeal-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 0.6rem;
       margin-top: 0.5rem;
     }
+
+    .appeal-foot button { max-width: 100%; }
 
     .char-count {
       color: var(--text-faint);
@@ -485,32 +569,39 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 export class SanctionGateComponent {
 
   readonly sanction = input.required<SanctionView>();
+  readonly checking = input(false);
+  readonly checkFailed = input(false);
   readonly appealed = output<void>();
+  readonly expiryReached = output<void>();
 
   private readonly i18n = inject(I18nService);
-
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly auth = inject(AuthStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly operations = inject(SanctionAppealOperations);
+  private readonly controller = new AbortController();
 
   readonly appealBox = signal('');
+  readonly appealError = signal<string | null>(null);
+  readonly appealUnconfirmed = signal(false);
+  readonly changedDecision = signal(false);
+  readonly sending = computed(() => {
+    const key = this.operationKey();
+    return key !== null && this.operations.pending.busy(key);
+  });
 
-  /** The text of the appeal box as typed (the form has no FormsModule, see the template). */
-  appealInput(event: Event): string {
-    return (event.target as HTMLTextAreaElement).value;
-  }
-  readonly sending = signal(false);
+  private readonly now = signal(monotonicNow());
+  private readonly anchor = signal<{ view: SanctionView; at: number } | null>(null);
+  private readonly ticker = setInterval(() => this.now.set(monotonicNow()), 1000);
+  private scopeOwner: string | null = null;
+  private scopeBan: string | null = null;
+  private notifiedExpiry: string | null = null;
 
-  private readonly now = signal(Date.now());
-  private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
-
+  readonly hasExpired = computed(() => this.secondsAt(this.now()) === 0);
   readonly remainingLabel = computed(() => {
-    const expires = this.sanction().expiresAt;
-    if (!expires || this.sanction().remainingSeconds < 0) {
-      return 'permanente';
-    }
-    let seconds = Math.max(0, Math.floor((new Date(expires).getTime() - this.now()) / 1000));
+    let seconds = this.secondsAt(this.now());
+    if (seconds < 0) { return this.i18n.t('permanente'); }
     const days = Math.floor(seconds / 86_400);
     seconds %= 86_400;
     const hours = Math.floor(seconds / 3_600);
@@ -524,21 +615,74 @@ export class SanctionGateComponent {
 
   /** Share (0–100) of the sanction window already served, for the progress bar. */
   readonly elapsedPercent = computed(() => {
-    const { createdAt, expiresAt, remainingSeconds } = this.sanction();
-    if (!createdAt || !expiresAt || remainingSeconds < 0) {
-      return 0;
-    }
-    const start = new Date(createdAt).getTime();
-    const end = new Date(expiresAt).getTime();
-    if (end <= start) {
-      return 100;
-    }
-    const served = Math.min(Math.max(this.now() - start, 0), end - start);
+    const view = this.sanction();
+    if (!view.createdAt || !view.expiresAt || view.remainingSeconds < 0) { return 0; }
+    const start = new Date(view.createdAt).getTime();
+    const end = new Date(view.expiresAt).getTime();
+    if (end <= start) { return 100; }
+    const remaining = this.remainingMillis(view, this.now());
+    const served = Math.min(Math.max(end - start - remaining, 0), end - start);
     return Math.round((served / (end - start)) * 1000) / 10;
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => clearInterval(this.ticker));
+    // The server's remaining time is authoritative even if this device's wall clock is wrong.
+    effect(() => {
+      const view = this.sanction();
+      const at = monotonicNow();
+      untracked(() => { this.anchor.set({ view, at }); this.now.set(at); });
+    });
+    effect(() => {
+      const owner = sessionIdentity(this.auth);
+      const ban = sanctionKey(this.sanction());
+      untracked(() => this.syncScope(owner, ban));
+    });
+    effect(() => {
+      const ban = JSON.stringify([sessionIdentity(this.auth), sanctionKey(this.sanction())]);
+      if (!this.hasExpired()) { this.notifiedExpiry = null; return; }
+      if (this.notifiedExpiry !== ban) {
+        this.notifiedExpiry = ban;
+        this.expiryReached.emit();
+      }
+    });
+    this.destroyRef.onDestroy(() => { clearInterval(this.ticker); this.controller.abort(); });
+  }
+
+  /** Keep the draft only while both the session and the displayed decision are the same. */
+  private syncScope(owner: string, ban: string): void {
+    const newOwner = this.scopeOwner !== null && this.scopeOwner !== owner;
+    const newBan = this.scopeBan !== null && this.scopeBan !== ban;
+    if (newOwner) { this.changedDecision.set(false); }
+    else if (newBan) { this.changedDecision.set(this.appealBox().trim().length > 0); }
+    if (newOwner || newBan) {
+      this.appealBox.set(''); this.appealError.set(null); this.appealUnconfirmed.set(false);
+    }
+    this.scopeOwner = owner;
+    this.scopeBan = ban;
+  }
+
+  private remainingMillis(view: SanctionView, at: number): number {
+    const anchor = this.anchor();
+    const elapsed = anchor?.view === view ? Math.max(0, at - anchor.at) : 0;
+    return Math.max(0, view.remainingSeconds * 1000 - elapsed);
+  }
+
+  private secondsAt(at: number): number {
+    const view = this.sanction();
+    if (!view.expiresAt || view.remainingSeconds < 0) { return -1; }
+    return Math.ceil(this.remainingMillis(view, at) / 1000);
+  }
+
+  private operationKey(): string | null {
+    const user = this.auth.isAuthenticated() ? this.auth.user() : null;
+    return user && typeof user.id === 'number' ? JSON.stringify(['appeal', user.id, sanctionKey(this.sanction())]) : null;
+  }
+
+  /** The text of the appeal box as typed (the form has no FormsModule). */
+  updateAppeal(event: Event): void {
+    this.appealBox.set((event.target as HTMLTextAreaElement).value);
+    this.appealError.set(null);
+    this.appealUnconfirmed.set(false);
   }
 
   /** Whether the sanction never expires on its own. */
@@ -546,7 +690,7 @@ export class SanctionGateComponent {
     return this.sanction().remainingSeconds < 0 || !this.sanction().expiresAt;
   }
 
-  /** Exact date and time when the access comes back. */
+  /** Exact date and time when this particular sanction is due to end. */
   expiryLabel(): string {
     return this.longDate(this.sanction().expiresAt);
   }
@@ -575,21 +719,44 @@ export class SanctionGateComponent {
 
   fileAppeal(): void {
     const message = this.appealBox().trim();
-    if (message.length < 10 || this.sending()) {
-      return;
-    }
-    this.sending.set(true);
-    this.api.createAppeal(message).subscribe({
-      next: () => {
-        this.sending.set(false);
-        this.toast.info(this.i18n.t('Apelación enviada. El equipo que te sancionó la revisará.'));
-        this.appealed.emit();
-      },
-      error: (error) => {
-        this.sending.set(false);
-        this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo enviar la apelación.'));
-      },
-    });
+    const view = this.sanction();
+    const user = this.auth.isAuthenticated() ? this.auth.user() : null;
+    const key = this.operationKey();
+    if (!user || key === null || message.length < 10 || view.appeal || this.sending()
+        || this.secondsAt(monotonicNow()) === 0) { return; }
+
+    const owner = sessionIdentity(this.auth);
+    const ban = sanctionKey(view);
+    const operations = this.operations;
+    this.appealError.set(null);
+    this.appealUnconfirmed.set(false);
+    operations.pending.run(key, 'appeal', () => this.api.createAppeal(message, view.banId),
+      guardPendingResult([this.controller.signal],
+        () => !this.destroyRef.destroyed && owner === sessionIdentity(this.auth) && ban === sanctionKey(this.sanction()),
+        () => operations.invalidate(user.id), {
+          next: (appeal) => {
+            // A 204 emits null: only an identified appeal confirms the write.
+            if (!appeal || !Number.isSafeInteger(appeal.id) || appeal.id <= 0) {
+              this.unconfirmedAppeal();
+              return;
+            }
+            this.toast.info(this.i18n.t('Apelación enviada. El equipo que te sancionó la revisará.'));
+            this.appealed.emit();
+          },
+          error: (error) => {
+            this.appealError.set(problemMessage(error, this.i18n.t('No se pudo enviar la apelación.')));
+            // A changed or already-ended sanction needs a fresh, authoritative view.
+            if (problemStatus(error) === 400 || problemStatus(error) === 409) { this.appealed.emit(); }
+          },
+          complete: () => this.unconfirmedAppeal(),
+        }));
+  }
+
+  /** No usable response is not an acknowledgement; the write may still have arrived. */
+  private unconfirmedAppeal(): void {
+    this.appealUnconfirmed.set(true);
+    this.appealError.set(this.i18n.t('No se pudo confirmar el envío. Usa «Comprobar estado» arriba antes de volver a intentarlo.'));
+    this.appealed.emit();
   }
 
   /** es-ES rendering with date and time, e.g. «18 de septiembre de 2026, 20:41». */

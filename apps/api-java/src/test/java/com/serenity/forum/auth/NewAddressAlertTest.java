@@ -49,10 +49,13 @@ class NewAddressAlertTest extends BaseIntegrationTest {
         assertThat(outbox.sentTo(address).get(0).subject()).contains("Nuevo inicio de sesión");
         assertThat(outbox.sentTo(address).get(0).text()).contains(ELSEWHERE).contains("UTC")
                 .contains("cierra las demás sesiones desde Ajustes");
-        assertThat(auditTrail.findAll().stream()
+        var trail = auditTrail.findAll().stream()
                 .filter(entry -> "login_new_address".equals(entry.getAction()))
                 .filter(entry -> username.equals(entry.getActor()))
-                .count()).isEqualTo(1);
+                .toList();
+        assertThat(trail).hasSize(1);
+        // The trail outlives the 90-day login history: it keeps the network, not the address (S-90).
+        assertThat(trail.get(0).getDetail()).contains("203.0.113.0/24").doesNotContain(ELSEWHERE);
 
         // The address is now known: coming back from it says nothing more.
         loginFrom(username, ELSEWHERE);

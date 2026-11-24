@@ -1,6 +1,44 @@
-/* Resultados en vivo de la búsqueda de la cabecera (panel de sugerencias al
-   estilo XenForo). Separado de app.component.scss por tamaño (tope de 1000
-   líneas del guard); misma encapsulación, se carga con styleUrls. */
+/* Búsqueda de la cabecera y sus resultados. Separada de app.component.scss
+   por tamaño; conserva la misma encapsulación mediante styleUrls. */
+
+/* La búsqueda abierta, móvil o con sugerencias, queda sobre barras flotantes. */
+.site-header.search-open { z-index: calc(var(--z-pop, 100) + 1); }
+
+/* Con letra grande el formulario puede ser más alto que la ventana. En ese
+   caso la cabecera vuelve al flujo para que el campo y el botón se alcancen
+   desplazando la página, también con Tab. */
+@media (max-width: 44.99375em) and (max-height: 10em) {
+  .site-header.search-open { position: relative; }
+}
+
+.search-bar {
+  padding: 0.5rem var(--page-inline, 1.25rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-raised);
+
+  input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.4rem 0.65rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--field-border);
+    background: var(--panel);
+    color: var(--text);
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent-bright);
+      box-shadow: 0 0 0 3px rgba(79, 174, 131, 0.16);
+    }
+  }
+
+  button { max-width: 100%; white-space: normal; }
+}
+
 .header-search {
   position: relative;
 }
@@ -16,8 +54,13 @@
   border-radius: 5px;
   box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
   padding: 4px;
+  max-height: max(3rem, calc(100dvh - var(--nav-height, 60px) - 0.75rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
+
+  > * { flex-shrink: 0; }
 }
 
 .quick-empty {

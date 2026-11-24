@@ -98,7 +98,7 @@ class IgnoreReachFlowTest extends BaseIntegrationTest {
 
     private List<String> followerNames(String username) throws Exception {
         List<String> names = new ArrayList<>();
-        jsonOf(mockMvc.perform(get("/api/members/" + username + "/followers")))
+        jsonOf(mockMvc.perform(get("/api/members/" + username + "/followers"))).path("items")
                 .forEach(card -> names.add(card.path("username").asText()));
         return names;
     }

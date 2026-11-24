@@ -125,7 +125,7 @@
     &:first-child { margin-top: 0.2rem; }
   }
 
-  button {
+  button, a.console-side-link {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -141,6 +141,7 @@
     padding: 0.45rem 0.6rem;
     cursor: pointer;
     text-align: left;
+    text-decoration: none;
 
     app-icon { color: var(--text-faint); flex-shrink: 0; }
 
@@ -174,7 +175,7 @@
 
     .console-side-group { display: none; }
 
-    button {
+    button, a.console-side-link {
       width: auto;
       white-space: nowrap;
       border-left: none;
@@ -298,12 +299,11 @@
   }
 }
 
-/* ---------- Acciones de fila: icono + texto ligeros ----------
+/* ---------- Acciones de fila: icono + texto y contorno visible ----------
 
-   El patrón de acciones en tablas, fichas y comentarios: un enlace de
-   trabajo discreto (icono + palabra), jamás una pastilla de botón. Solo
-   la variante .danger se colorea, porque sugestiona peligro. La acción
-   primaria de cada pantalla sigue siendo un .btn real, fuera de filas. */
+   Las acciones de tablas y fichas se reconocen también sin hover. La
+   variante .danger distingue las operaciones destructivas y la acción
+   primaria de cada pantalla conserva su jerarquía fuera de las filas. */
 .row-actions {
   display: inline-flex;
   align-items: center;
@@ -316,8 +316,8 @@
   align-items: center;
   gap: 0.3rem;
   background: none;
-  border: none;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-btn);
   color: var(--text-muted);
   font: inherit;
   font-size: 0.8rem;

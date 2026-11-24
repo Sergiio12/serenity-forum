@@ -249,8 +249,9 @@ usa y no por recurso: **`ForumApi`** (lo que ve cualquier miembro: foros, hilos,
 mensajes, perfil, búsqueda, notificaciones, y también lo que un miembro hace hacia el
 equipo —denunciar, apelar, consultar su propia sanción—), **`ModerationApi`** (la
 consola del equipo: denuncias, avisos, expulsiones, silencios, aislamientos, notas,
-permisos, cambio de rol y registro de moderación) y **`SafetyApi`** (señales de
-seguridad y su léxico, ADR 0012). Las tres son `providedIn: 'root'` sin estado; cada
+permisos, cambio de rol y registro de moderación), **`SafetyApi`** (señales de
+seguridad y su léxico, ADR 0012) y **`MoodApi`** (el diario de ánimo, que solo habla
+del propio miembro). Las cuatro son `providedIn: 'root'` sin estado; cada
 una tiene su `*.spec.ts` de contrato HTTP (`HttpClientTestingModule`), así que mover
 un método entre fachadas no cambia la ruta que ve el servidor. Las pruebas que
 simulan la API con un `useValue` para `ForumApi` sirven el mismo objeto a

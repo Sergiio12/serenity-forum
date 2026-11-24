@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Arranca la aplicación completa contra PostgreSQL 16 (el motor de producción).
 #
-# La suite normal corre sobre H2; esto es lo único que comprueba que las 49
-# migraciones del dialecto PostgreSQL se aplican de verdad y que las entidades
-# validan contra ese esquema (`PostgresSmokeTest`), y que las escrituras de la
-# API (`PostgresWriteSmokeTest`) terminan bien ahí. Dos maneras de tener el
+# La suite normal corre sobre H2; esto comprueba que todas las migraciones del
+# dialecto PostgreSQL se aplican de verdad, las entidades validan contra ese
+# esquema (`PostgresSmokeTest`) y las escrituras (`PostgresWriteSmokeTest`) y
+# carreras de sanciones y apelaciones terminan bien ahí. Dos maneras de tener el
 # servidor:
 #
 #   · SERENITY_DB_URL definido → se usa ese servidor tal cual (la CI pasa aquí
@@ -21,7 +21,7 @@
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
-TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest,com.serenity.forum.config.PostgresWriteSmokeTest,com.serenity.forum.config.PostgresConcurrencyTest"
+TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest,com.serenity.forum.config.PostgresWriteSmokeTest,com.serenity.forum.config.PostgresConcurrencyTest,com.serenity.forum.moderation.PostgresBanConcurrencyTest"
 DATA_DIR=""
 PG_BIN=""
 

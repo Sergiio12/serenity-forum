@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ConfirmService } from '../../core/confirm.service';
+import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { Poll } from '../../core/models/api.models';
@@ -23,6 +24,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
 })
 export class PollBoxComponent {
   private readonly api = inject(ForumApi);
+  private readonly auth = inject(AuthStore);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
@@ -41,6 +43,10 @@ export class PollBoxComponent {
   }
 
   vote(optionId: number): void {
+    if (!this.auth.isAuthenticated()) {
+      this.auth.redirectGuestToLogin();
+      return;
+    }
     if (this.busy()) {
       return;
     }

@@ -59,7 +59,7 @@ export class MemberCardService {
 
   readonly popup = signal<MemberCardPopup | null>(null);
 
-  /** Bumped when a pinned card was opened from the keyboard: the outlet moves the focus into it. */
+  /** Bumped when a pinned card requests focus: the outlet moves the focus into it. */
   readonly focusRequest = signal(0);
 
   /**

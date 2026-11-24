@@ -127,6 +127,7 @@ describe('ThreadComponent — herramientas de moderación', () => {
             isAuthenticated: () => true,
             isStaff: () => true,
             canModerateContent: () => true,
+            can: () => true,
             isAdmin: () => false,
             user: () => AUTHOR,
           },

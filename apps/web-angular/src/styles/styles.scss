@@ -2,14 +2,10 @@
 @use 'fonts';
 
 /* ============================================================
-   Serenity — tema global «Jardín»
-   Estructura de foro clásico (bloques con cabecera, separadores finos,
-   tira de navegación) con una identidad propia: serif editorial para lo
-   que se lee despacio (titulares, marca, cifras) y sans humanista para la
-   interfaz; superficies de papel cálido en claro y bosque de noche en
-   oscuro; la «hoja» —esquinas asimétricas— como forma de la marca, los
-   avatares y los bloques señalados; movimiento de respiración, nunca de
-   sobresalto (prefers-reduced-motion y modo calma lo apagan).
+   Serenity — refugio editorial
+   Una interfaz de lectura cálida y despejada: Fraunces para los títulos,
+   Instrument Sans para la conversación, verdes contenidos y superficies
+   tranquilas en claro y oscuro. El modo calma y reduced-motion se conservan.
    Guía: docs/DESIGN.md · decisión: ADR 0032.
    ============================================================ */
 
@@ -59,8 +55,8 @@
   --info-soft: rgba(36, 100, 185, 0.08);
 
   /* Shape & elevation: hairline borders with a breath of shadow. */
-  --radius: 12px;
-  --radius-sm: 7px;
+  --radius: 14px;
+  --radius-sm: 8px;
   --radius-lg: 18px;
   /* La hoja: dos esquinas abiertas y dos casi rectas, en diagonal. Es la
      forma de la marca; la repiten avatares, iconos de foro y los bloques
@@ -68,13 +64,13 @@
   --radius-leaf: 52% 14% 52% 14%;
   --radius-leaf-soft: 1.4rem 0.5rem 1.4rem 0.5rem;
   /* Todos los botones comparten esta hoja pequeña: misma forma, mismo gesto. */
-  --radius-btn: 11px 5px 11px 5px;
+  --radius-btn: 8px;
   /* Acento cálido secundario: ámbar de papel, para el ánimo y los detalles
      que no son «acción» (el verde manda; el ámbar acompaña). */
   --warm: #b8693a;
   --warm-soft: rgba(184, 105, 58, 0.1);
   --shadow: none;
-  --shadow-soft: 0 1px 2px rgba(23, 32, 27, 0.04), 0 2px 10px rgba(23, 32, 27, 0.05);
+  --shadow-soft: none;
   --shadow-lift: 0 2px 4px rgba(23, 32, 27, 0.06), 0 12px 28px rgba(23, 32, 27, 0.1);
   --shadow-pop: 0 4px 12px rgba(12, 16, 20, 0.16), 0 1px 3px rgba(12, 16, 20, 0.1);
   /* Indicador de foco de controles: sólido (nunca tinte translúcido, que no
@@ -102,12 +98,15 @@
   /* Ancho de lectura: por encima el lienzo se centra y los fondos de
      cabecera, tira y pie siguen a sangre. */
   --page-max: 1440px;
-  --page-gutter: 1.25rem;
+  /* La letra ampliada no debe llevarse la mayor parte del ancho del móvil. */
+  --page-gutter: min(1.25rem, 5vw);
   --page-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
 
   @media (min-width: 53.75em) {
     --nav-height: 103px;
   }
+
+  @media (min-width: 74em) { --nav-height: 64px; }
 }
 
 /* ---------- Serene dark (default): graphite with a green calm ---------- */
@@ -151,13 +150,26 @@ html[data-theme='dark'] {
   --info: #76a5e4;
   --info-soft: rgba(118, 165, 228, 0.12);
 
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28), 0 1px 6px rgba(0, 0, 0, 0.18);
+  --shadow-soft: none;
   --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 26px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 4px 14px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.4);
   --text-strong: #e4eae6;
 }
 
 * { box-sizing: border-box; }
+
+/* Texto disponible para lectores de pantalla sin ocupar espacio visual. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
 html { color-scheme: light; }
 html[data-theme='dark'] { color-scheme: dark; }
@@ -167,8 +179,13 @@ html[data-theme='dark'] { color-scheme: dark; }
    de desplazamiento reserva esas franjas en todo desplazamiento programado (foco, anclas,
    scrollIntoView). */
 html {
-  scroll-padding-top: calc(var(--nav-height, 60px) + 0.5rem);
+  scroll-padding-top: max(calc(var(--nav-height, 60px) + 0.5rem), var(--feedback-scroll-top, 0px));
   scroll-padding-bottom: calc(var(--dock-h, 0px) + 0.5rem);
+}
+
+/* En ventanas muy bajas un margen adicional puede dejar menos de un botón entre el aviso y el dock. */
+@media (max-height: 320px) {
+  html { scroll-padding-bottom: var(--dock-h, 0px); }
 }
 
 /* Placas de rango, equipo y administrador: sus tokens viven en un partial (la hoja roza el tope de líneas). */
@@ -177,37 +194,15 @@ html {
 body {
   margin: 0;
   background: var(--bg);
-  /* El lienzo: una luz verde que cae desde la cabecera y un rescoldo ámbar
-     abajo a la derecha, como la luz de una ventana. Ningún panel cambia de
-     color: es el fondo el que respira. */
-  background-image:
-    radial-gradient(110% 42rem at 50% -10rem, var(--accent-soft), transparent 70%),
-    radial-gradient(60% 36rem at 100% 100%, var(--warm-soft), transparent 70%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-text);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-feature-settings: "ss01", "cv05";
 }
-
-/* Grano de papel: una textura SVG diminuta repetida, casi invisible, que
-   quita al fondo el aspecto de pantalla. Va en un pseudo fijo para no
-   repintarla al desplazar; sin modo de fusión (coste cero en móvil). */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-html[data-theme='dark'] body::before { opacity: 0.06; filter: invert(1); }
 
 /* Titulares en la serif de la casa: lo que se lee despacio. El eje óptico
    va con el tamaño (opsz) y el peso es medio: editorial, no pesado. */
@@ -271,8 +266,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
   width: 1.55rem;
   height: 1.55rem;
   border-radius: var(--radius-leaf);
-  background: linear-gradient(145deg, var(--accent-bright), var(--accent) 60%, #175f41);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent);
   position: relative;
   flex: none;
 
@@ -322,18 +316,15 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
   app-icon { flex-shrink: 0; }
 }
 
-/* Primary: the serene green CTA with a breath of gradient. */
+/* One clear primary action; the hue stays in the controls, not the canvas. */
 .btn-primary {
-  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  background: var(--accent-bright);
   color: var(--on-accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: none;
 
   &:hover:not(:disabled) {
-    background: linear-gradient(180deg, var(--accent-bright), var(--accent-bright));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
-      0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent);
-    transform: translateY(-1px);
+    background: var(--accent);
+    box-shadow: none;
   }
 }
 
@@ -347,7 +338,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-ghost {
   background: transparent;
   color: var(--text-soft);
-  border-color: var(--line-strong);
+  border-color: var(--field-border);
   font-weight: 500;
 
   &:hover:not(:disabled) {
@@ -362,7 +353,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-danger {
   background: transparent;
   color: var(--danger-text);
-  border-color: var(--line-strong);
+  border-color: var(--field-border);
   font-weight: 600;
 
   &:hover:not(:disabled) {
@@ -375,7 +366,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-link {
   background: transparent;
-  border-color: transparent;
+  border-color: var(--field-border);
   color: var(--accent);
   font-weight: 500;
   padding-inline: 0.5rem;
@@ -387,12 +378,12 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-sm { padding: 0.2rem 0.65rem; min-height: 28px; font-size: 0.82rem; border-radius: var(--radius-sm); }
 .btn-lg { padding: 0.65rem 1.4rem; min-height: 44px; font-size: 1rem; border-radius: var(--radius-sm); }
 
-/* Icon-only round button. */
+/* Icon-only actions retain the same outlined rectangular shape. */
 .btn-icon {
   padding: 0;
   width: 36px;
   min-height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radius-btn);
 
   &.btn-sm { width: 28px; min-height: 28px; }
 }
@@ -406,7 +397,9 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn.busy {
   color: transparent;
-  pointer-events: none;
+  /* The directive intercepts activation; keep pointer hit-testing so a click
+     cannot fall through to the page or move focus away from this button. */
+  cursor: progress;
   position: relative;
 
   &::after {
@@ -429,6 +422,16 @@ button.busy:not(.btn) {
   opacity: 0.55;
   cursor: progress;
 }
+
+/* A previously available action may expire while it has keyboard focus.
+   Keep its outline and focus, but distinguish it without a false busy spinner. */
+button.unavailable:not(.busy), button.unavailable:not(.busy):hover {
+  color: var(--text-muted);
+  background: var(--panel-raised);
+  border-color: var(--line-strong);
+  cursor: not-allowed;
+}
+button.unavailable:not(.busy) app-icon { color: var(--text-faint); }
 
 .btn app-icon { color: currentColor; }
 .btn-primary app-icon, .btn-brand app-icon { color: var(--on-accent); }
@@ -480,10 +483,10 @@ button.card,
 .card > :last-child:first-child { border-radius: var(--radius); }
 
 .card-header {
-  background: var(--panel-header);
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
-  padding: 0.6rem 0.95rem;
-  min-height: 42px;
+  padding: 0.8rem 1.1rem;
+  min-height: 48px;
   border-radius: inherit;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -495,10 +498,10 @@ button.card,
     margin: 0;
     font-family: var(--font-text);
     font-variation-settings: normal;
-    font-size: 0.76rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
+    font-size: 0.9rem;
+    font-weight: 650;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-soft);
     display: flex;
     align-items: center;
@@ -510,7 +513,7 @@ button.card,
   .spacer { flex: 1; }
 }
 
-.card-body { padding: 0.95rem; }
+.card-body { padding: 1.1rem; }
 
 /* ---------- Forms ---------- */
 
@@ -552,6 +555,12 @@ input[type="text"], input[type="search"], input[type="email"], input[type="passw
     background: var(--panel-raised);
     color: var(--text-faint);
   }
+}
+
+/* Los ejemplos conservan contraste en ambos temas; no sustituyen a la etiqueta. */
+input::placeholder, textarea::placeholder {
+  color: var(--text-soft);
+  opacity: 1;
 }
 
 textarea { min-height: 120px; resize: vertical; }
@@ -635,9 +644,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright)
   gap: 1rem;
   margin-bottom: 1.1rem;
 
+  > div { min-inline-size: 0; max-inline-size: 100%; }
+
   h1 {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     gap: 0.6rem;
     margin: 0;
     font-size: 1.7rem;
@@ -645,14 +658,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright)
     letter-spacing: -0.025em;
     color: var(--text-strong);
 
-    /* El icono del título en una ficha de acento, no suelto junto al texto. */
     > app-icon {
-      display: inline-grid;
-      place-items: center;
-      width: 2.1rem;
-      height: 2.1rem;
-      border-radius: var(--radius-leaf);
-      background: var(--accent-soft);
       color: var(--accent);
       flex: none;
     }
@@ -730,16 +736,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright)
 
   /* Variante compacta: vacíos dentro de tarjetas (búsqueda, listados). */
   &.slim {
-    padding: 1.1rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    text-align: left;
 
     > app-icon {
-      width: 40px;
-      height: 40px;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border: 0;
+      background: transparent;
 
       svg { width: 18px; height: 18px; }
     }
 
-    p { margin: 0.45rem 0 0; }
+    p { max-width: none; margin: 0; }
   }
 
   /* Solo el icono principal (hijo directo): los iconos de botones y enlaces
@@ -861,52 +874,8 @@ textarea {
   textarea { transition: none; }
 }
 
-/* ---------------------------------------------------------------------------
-   Modal dialogs: shared backdrop + sheet used by confirmations and inline
-   dialogs (reports, etc.) so they always render above everything.
---------------------------------------------------------------------------- */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  background: rgba(12, 16, 20, 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  animation: fade-in 0.15s ease-out;
-}
-
-/* Mientras hay un modal abierto la página de debajo no se desplaza (lo pone y
-   quita FocusOnShowDirective en los hosts con aria-modal); la tarjeta conserva
-   su propio desplazamiento y no lo propaga al fondo al llegar al final. */
-body.has-modal { overflow: hidden; }
-
-.modal-card {
-  width: min(34rem, 100%);
-  max-height: calc(100vh - 4rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  padding: 1.25rem 1.4rem;
-  animation: modal-in 0.2s var(--ease-out);
-}
-
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-backdrop { animation: none; }
-}
+/* Hoja y fondo de los diálogos, en este punto para conservar la cascada. */
+@include meta.load-css('modal');
 
 /* ---------------------------------------------------------------------------
    Transición entre rutas: un fundido breve, sin desplazamientos, para que
@@ -950,6 +919,7 @@ html.calm-mode::view-transition-new(*) {
 @include meta.load-css('editor');
 @include meta.load-css('profile-social');
 @include meta.load-css('dock');
+@include meta.load-css('action-controls');
 
 /* Modo calma: para momentos sensibles. Menos movimiento y un acento más
    apagado, pero SIEMPRE legible (AA): cada tema trae su valor — auditoría

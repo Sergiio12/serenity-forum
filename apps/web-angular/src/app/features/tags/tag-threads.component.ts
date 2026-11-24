@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
-import { problemStatus } from '../../core/problem-detail';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { Page, Tag, TagWatchState, ThreadListItem } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -136,10 +136,11 @@ export class TagThreadsComponent implements OnInit {
           ? this.i18n.t('Vigilas esta etiqueta: te avisaremos de los hilos nuevos que la lleven.')
           : this.i18n.t('Ya no vigilas esta etiqueta.'));
       },
-      error: () => {
+      error: (error: unknown) => {
         this.watch.set(current);
         this.watchBusy.set(false);
-        this.toast.error(this.i18n.t('No se pudo cambiar la vigilancia de la etiqueta.'));
+        // The ceiling of watched tags (S-107) explains itself; anything else gets the generic line.
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar la vigilancia de la etiqueta.')));
       },
     });
   }

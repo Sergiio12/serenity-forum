@@ -19,6 +19,17 @@
             {{ t.viewCount }} {{ t.viewCount === 1 ? ('vista' | t) : ('vistas' | t) }}</span>
       <span class="spacer"></span>
       <div class="thread-actions">
+      @if (canReply()) {
+        @if (auth.isAuthenticated()) {
+          <button class="btn btn-primary btn-sm thread-reply" type="button" (click)="focusComposer()">
+            <app-icon name="reply" [size]="14" /> {{ 'Responder' | t }}
+          </button>
+        } @else {
+          <a class="btn btn-primary btn-sm thread-reply" routerLink="/login" [queryParams]="{ returnUrl: returnToThread() }">
+            <app-icon name="reply" [size]="14" /> {{ 'Responder' | t }}
+          </a>
+        }
+      }
       @if (auth.isAuthenticated()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()" [attr.aria-pressed]="t.bookmarked">
           @if (t.bookmarked) {
@@ -43,7 +54,7 @@
     </div>
 
     @if (auth.canModerateContent()) {
-      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload($event)" />
+      <app-thread-staff-tools [thread]="t" (threadChanged)="patchThread($event)" (reloadRequested)="reload($event)" />
     }
 
     @if (t.tags.length > 0) {
@@ -67,6 +78,47 @@
         <span class="banner-action">{{ 'Actualizar' | t }}</span>
       </button>
     }
+
+    <!-- One permission-aware set of commands is rendered either inline or in the compact menu. -->
+    <ng-template #postActions let-post let-thread="thread" let-inMenu="inMenu">
+      @if (canManage(post) && editingPostId() !== post.id) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" [id]="'post-edit-' + post.id" data-action="edit" (click)="startEdit(post); closePostMenu()">
+          <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
+        </button>
+      }
+      @if (canManage(post) && editingPostId() !== post.id) {
+        <button class="post-action danger" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="delete" (click)="removePost(post)">
+          <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
+        </button>
+      }
+      <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="share" (click)="sharePost(post); closePostMenu()">
+        <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
+      </button>
+      @if (auth.canModerateContent()) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="pin" (click)="togglePin(post); closePostMenu()">
+          <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
+        </button>
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="spam" (click)="flagSpam(post); closePostMenu()">
+          <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
+        </button>
+        @if (thread.bestAnswerPostId === post.id) {
+          <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="clear-solution" (click)="clearSolution(); closePostMenu()">
+            <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
+          </button>
+        }
+      }
+      @if (auth.can('moderation.warnings') && auth.user()?.username !== post.author.username) {
+        <button class="post-action" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="warn" (click)="openWarn(post)">
+          <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
+        </button>
+      }
+      @if (!post.author.staff && auth.user()?.username !== post.author.username) {
+        <button class="post-action danger" [attr.role]="inMenu ? 'menuitem' : null" type="button" data-action="report"
+                [appBusy]="reportBusy(post)" (click)="askReport(post); closePostMenu()">
+          <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
+        </button>
+      }
+    </ng-template>
 
     <section class="posts">
       @for (post of t.posts.items; track post.id; let index = $index) {
@@ -101,7 +153,7 @@
           <div class="post-body">
             <div class="post-head">
               @if (auth.canModerateContent()) {
-                <input type="checkbox" class="mod-pick" [checked]="picked.has(post.id)"
+                <input type="checkbox" class="mod-pick" [id]="'mod-pick-' + post.id" [checked]="picked.has(post.id)"
                        (change)="picked.set(post.id, $any($event.target).checked)"
                        [attr.aria-label]="'Seleccionar el mensaje {n} para moderar' | t: { n: t.posts.page * t.posts.size + index + 1 }" />
               }
@@ -132,8 +184,8 @@
                  [attr.aria-label]="'Enlace al mensaje {n}' | t: { n: t.posts.page * t.posts.size + index + 1 }"
                  [attr.title]="'Enlace permanente a este mensaje' | t">#{{ t.posts.page * t.posts.size + index + 1 }}</a>
               @if (canManage(post) && editingPostId() === post.id) {
-                <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">{{ 'Guardar' | t }}</button>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">{{ 'Cancelar' | t }}</button>
+                <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()"><app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
               }
             </div>
 
@@ -141,10 +193,10 @@
               <div class="ignored-note" role="note">
                 <app-icon name="eye-off" [size]="14" />
                 {{ 'Estás ignorando a {name}, así que has ocultado este mensaje.' | t: { name: post.author.username } }}
-                <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">{{ 'Mostrar igualmente' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar igualmente' | t }}</button>
               </div>
             } @else if (editingPostId() === post.id) {
-              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-menu-' + post.id">
+              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-edit-' + post.id + ', #post-menu-' + post.id">
               <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()"
                                [label]="'Texto del mensaje' | t" />
               <input class="edit-reason" type="text" maxlength="200" [attr.aria-label]="'Motivo de la edición' | t"
@@ -155,7 +207,7 @@
               <div class="cw-cover">
                 <app-icon name="warn" [size]="16" />
                 <p>{{ 'Este mensaje contiene contenido que algunas personas pueden encontrar difícil.' | t }}</p>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="reveal(post.id)">{{ 'Mostrar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="reveal(post.id)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar' | t }}</button>
               </div>
             } @else {
               <div class="content rich-text" [innerHTML]="renderRichText(post.content)"></div>
@@ -177,137 +229,119 @@
             }
 
             <div class="post-foot">
-              <div class="reaction-zone">
-                @for (reaction of post.reactions; track reaction.type) {
-                  <button class="reaction-chip" type="button"
-                          [class]="'reaction-chip r-' + reaction.type"
-                          [class.mine]="post.myReaction === reaction.type"
-                          [attr.aria-label]="(labelOf(reaction.type) | t) + ': ' + reaction.count"
-                          [attr.aria-pressed]="post.myReaction === reaction.type"
-                          [title]="labelOf(reaction.type) | t"
-                          (click)="react(post, reaction.type)">
-                    <app-icon [name]="iconOf(reaction.type)" [size]="13" />
-                    {{ reaction.count }}
-                  </button>
-                }
-                @if (post.reactions.length > 0) {
-                  <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
-                }
-                @if (auth.isAuthenticated()) {
-                  <button class="thanks-btn" type="button" [class.thanked]="post.thankedByMe === true"
-                          [attr.aria-pressed]="post.thankedByMe === true"
-                          [attr.aria-label]="post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)"
-                          [title]="post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)"
-                          (click)="toggleThanks(post)">
-                    <app-icon name="star" [size]="13" />
-                    {{ post.thankedByMe ? ('Gracias' | t) : ('Dar las gracias' | t) }}
-                    @if ((post.thanksCount ?? 0) > 0) {
-                      <span>{{ post.thanksCount }}</span>
-                    }
-                  </button>
-                } @else if ((post.thanksCount ?? 0) > 0) {
-                  <span class="thanks-summary" [attr.title]="'Agradecimientos recibidos' | t">
-                    <app-icon name="star" [size]="13" /> {{ '{n} gracias' | t: { n: post.thanksCount } }}
-                  </span>
-                }
-                @if (post.reactions.length > 0) {
-                  <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
-                          [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t"
-                          [attr.aria-label]="'Quién reaccionó' | t">
-                    <app-icon name="users" [size]="13" /> <span class="hide-mobile">{{ 'Quién reaccionó' | t }}</span>
-                  </button>
-                }
-                @if (auth.isAuthenticated()) {
-                  <span class="picker-anchor">
-                    <button class="picker-btn" type="button" (click)="togglePicker(post)"
-                            [attr.aria-expanded]="reactionPickerFor() === post.id"
-                            [attr.aria-label]="'Añadir reacción' | t">
-                      <app-icon name="smile-plus" [size]="15" />
-                    </button>
-                    @if (reactionPickerFor() === post.id) {
-                      <span class="picker" appKeepOnScreen>
-                        @for (kind of reactionKinds; track kind) {
-                          <button type="button" class="picker-option"
-                                  [class.mine]="post.myReaction === kind"
-                                  [attr.aria-pressed]="post.myReaction === kind"
-                                  (click)="react(post, kind)">
-                            <app-icon [name]="iconOf(kind)" [size]="14" />
-                            <span>{{ labelOf(kind) | t }}</span>
-                          </button>
-                        }
-                      </span>
-                    }
-                  </span>
-                }
-              </div>
-              @if (canSolve(post)) {
-                <button class="post-action solve" type="button" (click)="markSolution(post)"
-                        [attr.title]="'Marcar como solución' | t">
-                  <app-icon name="check" [size]="14" />
-                  <span class="hide-mobile">{{ 'Solución' | t }}</span>
-                </button>
-              }
-              @if (auth.isAuthenticated()) {
-                <button class="post-action" type="button" (click)="quotePost(post)" [attr.title]="'Citar mensaje' | t">
-                  <app-icon name="quote" [size]="14" />
-                </button>
-                <button class="post-action" type="button" (click)="toggleQuoted(post)"
-                        [class.active]="multiQuote.has(post.id)"
-                        [title]="multiQuote.has(post.id) ? ('Quitar de la cita múltiple' | t) : ('Añadir a cita múltiple' | t)"
-                        [attr.aria-pressed]="multiQuote.has(post.id)">
-                  <app-icon name="plus" [size]="14" />
-                </button>
-                <button class="post-action" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
-                  <app-icon name="reply" [size]="14" />
-                </button>
-                <span class="menu-anchor">
-                  <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
-                          [class.active]="menuFor() === post.id"
-                          [attr.aria-expanded]="menuFor() === post.id"
-                          aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
-                    <app-icon name="ellipsis" [size]="15" />
-                  </button>
-                  @if (menuFor() === post.id) {
-                    <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
-                      @if (canManage(post) && editingPostId() !== post.id) {
-                        <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
-                          <app-icon name="edit" [size]="14" /> {{ 'Editar' | t }}
-                        </button>
-                      }
-                      @if (canManage(post) && editingPostId() !== post.id) {
-                        <button role="menuitem" type="button" class="danger" (click)="removePost(post)">
-                          <app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}
-                        </button>
-                      }
-                      <button role="menuitem" type="button" (click)="sharePost(post); closePostMenu()">
-                        <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
+              <!-- Izquierda: herramientas y moderación; derecha: gracias, me gusta y responder. -->
+              <div class="post-tools">
+                <span class="post-overflow-actions" appResponsiveActions data-responsive-actions>
+                  @if (actionLayout.expanded()) {
+                    <span class="actions-direct post-expanded-actions">
+                      <ng-container [ngTemplateOutlet]="postActions"
+                                    [ngTemplateOutletContext]="{ $implicit: post, thread: t, inMenu: false }" />
+                    </span>
+                  } @else {
+                    <span class="menu-anchor" [attr.data-escape-layer]="menuFor() === post.id ? 'popover' : null">
+                      <button class="post-action actions-trigger" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
+                              [class.active]="menuFor() === post.id" [attr.aria-expanded]="menuFor() === post.id"
+                              aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
+                        <app-icon name="ellipsis" [size]="15" />
                       </button>
-                      @if (auth.canModerateContent()) {
-                        <button role="menuitem" type="button" (click)="togglePin(post); closePostMenu()">
-                          <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
-                        </button>
-                        <button role="menuitem" type="button" (click)="openWarn(post)">
-                          <app-icon name="warn" [size]="14" /> {{ 'Advertir a {name}' | t: { name: post.author.username } }}
-                        </button>
-                        <button role="menuitem" type="button" (click)="flagSpam(post); closePostMenu()">
-                          <app-icon name="megaphone" [size]="14" /> {{ 'Marcar spam' | t }}
-                        </button>
-                        @if (t.bestAnswerPostId !== null) {
-                          <button role="menuitem" type="button" (click)="clearSolution(); closePostMenu()">
-                            <app-icon name="restore" [size]="14" /> {{ 'Quitar solución' | t }}
-                          </button>
-                        }
+                      @if (menuFor() === post.id) {
+                        <span class="post-menu" role="menu" appFocusOnShow appMenuKeys [attr.aria-label]="'Acciones del mensaje' | t">
+                          <ng-container [ngTemplateOutlet]="postActions"
+                                        [ngTemplateOutletContext]="{ $implicit: post, thread: t, inMenu: true }" />
+                        </span>
                       }
-                      @if (reportingPostId() !== post.id && !post.author.staff
-                           && auth.user()?.username !== post.author.username) {
-                        <button role="menuitem" type="button" class="danger" (click)="askReport(post); closePostMenu()">
-                          <app-icon name="flag" [size]="14" /> {{ 'Denunciar' | t }}
+                    </span>
+                  }
+                </span>
+                @if (canSolve(post)) {
+                  <button class="post-action solve" type="button" (click)="markSolution(post)"
+                          [attr.title]="'Marcar como solución' | t">
+                    <app-icon name="check" [size]="14" />
+                    <span class="hide-mobile">{{ 'Solución' | t }}</span>
+                  </button>
+                }
+                @if (auth.isAuthenticated() && canReply()) {
+                  <button class="post-action" type="button" (click)="quotePost(post)" [attr.title]="'Citar mensaje' | t">
+                    <app-icon name="quote" [size]="14" />
+                  </button>
+                  <button class="post-action" type="button" data-action="multi-quote" (click)="toggleQuoted(post)"
+                          [class.active]="multiQuote.has(post.id)"
+                          [title]="multiQuote.has(post.id) ? ('Quitar de la cita múltiple' | t) : ('Añadir a cita múltiple' | t)"
+                          [attr.aria-pressed]="multiQuote.has(post.id)">
+                    <app-icon name="plus" [size]="14" />
+                  </button>
+                }
+                <div class="reaction-zone">
+                  @for (reaction of post.reactions; track reaction.type) {
+                    <button class="reaction-chip" type="button" [appBusy]="auth.isAuthenticated() && postState.busy(post.id, 'reaction')"
+                            [class]="'reaction-chip r-' + reaction.type"
+                            [class.mine]="auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === reaction.type"
+                            [attr.aria-label]="(labelOf(reaction.type) | t) + ': ' + reaction.count"
+                            [attr.aria-pressed]="auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === reaction.type"
+                            [title]="labelOf(reaction.type) | t"
+                            (click)="react(post, reaction.type)">
+                      <app-icon [name]="iconOf(reaction.type)" [size]="13" />
+                      {{ reaction.count }}
+                    </button>
+                  }
+                  @if (post.reactions.length > 0) {
+                    <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
+                    <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
+                            [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t"
+                            [attr.aria-label]="'Quién reaccionó' | t">
+                      <app-icon name="users" [size]="13" /> <span class="hide-mobile">{{ 'Quién reaccionó' | t }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="post-primary">
+                <button class="thanks-btn" type="button" [appBusy]="auth.isAuthenticated() && postState.busy(post.id, 'thanks')"
+                        [class.thanked]="auth.isAuthenticated() && postState.viewerCurrent() && post.thankedByMe === true"
+                        [attr.aria-pressed]="auth.isAuthenticated() && postState.viewerCurrent() && post.thankedByMe === true"
+                        [attr.aria-label]="(auth.isAuthenticated() && postState.viewerCurrent() && post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)) + ((post.thanksCount ?? 0) > 0 ? ': ' + ('{n} gracias' | t: { n: post.thanksCount }) : '')"
+                        [title]="auth.isAuthenticated() && postState.viewerCurrent() && post.thankedByMe ? ('Retirar agradecimiento' | t) : ('Dar las gracias' | t)"
+                        (click)="toggleThanks(post)">
+                  <app-icon name="star" [size]="13" />
+                  <span class="hide-mobile">{{ auth.isAuthenticated() && postState.viewerCurrent() && post.thankedByMe ? ('Gracias' | t) : ('Dar las gracias' | t) }}</span>
+                  @if ((post.thanksCount ?? 0) > 0) {
+                    <span [attr.title]="'Agradecimientos recibidos' | t">{{ post.thanksCount }}</span>
+                  }
+                </button>
+                <span class="picker-anchor" [attr.data-escape-layer]="reactionPickerFor() === post.id ? 'popover' : null">
+                  <button class="like-btn" type="button" [appBusy]="auth.isAuthenticated() && postState.busy(post.id, 'reaction')"
+                          [class.mine]="auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === 'LIKE'"
+                          [attr.aria-pressed]="auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === 'LIKE'"
+                          [title]="auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === 'LIKE' ? ('Retirar el me gusta' | t) : ('Me gusta' | t)"
+                          (click)="react(post, 'LIKE')">
+                    <app-icon name="thumb-up" [size]="14" />
+                    <span>{{ auth.isAuthenticated() && postState.viewerCurrent() && post.myReaction === 'LIKE' ? ('Te gusta' | t) : ('Me gusta' | t) }}</span>
+                  </button>
+                  <button class="picker-btn" type="button" [appBusy]="auth.isAuthenticated() && postState.busy(post.id, 'reaction')" (click)="togglePicker(post)"
+                          [attr.aria-expanded]="reactionPickerFor() === post.id"
+                          [attr.aria-label]="'Añadir reacción' | t" [attr.title]="'Otras reacciones' | t">
+                    <app-icon name="smile-plus" [size]="15" />
+                  </button>
+                  @if (reactionPickerFor() === post.id) {
+                    <span class="picker" appKeepOnScreen>
+                      @for (kind of reactionKinds; track kind) {
+                        <button type="button" class="picker-option"
+                                [class.mine]="post.myReaction === kind"
+                                [attr.aria-pressed]="post.myReaction === kind"
+                                (click)="react(post, kind)">
+                          <app-icon [name]="iconOf(kind)" [size]="14" />
+                          <span>{{ labelOf(kind) | t }}</span>
                         </button>
                       }
                     </span>
                   }
                 </span>
-              }
+                @if (canReply()) {
+                  <button class="post-action reply-btn" type="button" (click)="focusComposer()" [attr.title]="'Responder al hilo' | t">
+                    <app-icon name="reply" [size]="14" />
+                    <span>{{ 'Responder' | t }}</span>
+                  </button>
+                }
+              </div>
             </div>
           </div>
         </article>
@@ -319,7 +353,7 @@
 
     @if (similar().length > 0) {
       <section class="similar-threads" [attr.aria-label]="'Hilos similares' | t">
-        <h3><app-icon name="search" [size]="14" /> {{ 'Hilos similares' | t }}</h3>
+        <h2><app-icon name="search" [size]="14" /> {{ 'Hilos similares' | t }}</h2>
         <ul>
           @for (item of similar(); track item.id) {
             <li>
@@ -371,7 +405,7 @@
               <app-icon name="quote" [size]="14" />
               <strong>{{ multiQuote.count() }}</strong> {{ multiQuote.count() === 1 ? ('mensaje seleccionado para citar.' | t) : ('mensajes seleccionados para citar.' | t) }}
               <span class="spacer"></span>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()">{{ 'Quitar selección' | t }}</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()"><app-icon name="close" [size]="14" /> {{ 'Quitar selección' | t }}</button>
               <button class="btn btn-primary btn-sm" type="button" (click)="insertQuotes()">
                 <app-icon name="reply" [size]="12" /> {{ 'Insertar citas' | t }}
               </button>
@@ -392,7 +426,7 @@
             <span class="muted">{{ 'Sé amable. Si alguien está en crisis, recomienda' | t }} <app-crisis-line variant="number" />. {{ 'Ctrl+Enter para publicar' | t }}</span>
             <span class="spacer"></span>
             <button class="btn btn-brand" type="button" [appBusy]="sending()" [disabled]="!replyBox().trim() || replyTooLong()" (click)="sendReply()">
-              {{ 'Publicar respuesta' | t }}
+              <app-icon name="send" [size]="14" /> {{ 'Publicar respuesta' | t }}
             </button>
           </div>
         </div>
@@ -400,7 +434,8 @@
     } @else {
       <div class="card">
         <div class="card-body login-invite">
-          <a routerLink="/login">{{ 'Inicia sesión' | t }}</a> {{ 'o' | t }} <a routerLink="/register">{{ 'crea una cuenta' | t }}</a> {{ 'para participar.' | t }}
+          <a routerLink="/login" [queryParams]="{ returnUrl: returnToThread() }">{{ 'Inicia sesión' | t }}</a> {{ 'o' | t }}
+          <a routerLink="/register" [queryParams]="{ returnUrl: returnToThread() }">{{ 'crea una cuenta' | t }}</a> {{ 'para participar.' | t }}
         </div>
       </div>
     }
@@ -418,7 +453,8 @@
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar mensaje' | t"
                      [intro]="'El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.' | t"
-                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" [serverError]="reportState.error()" (edited)="reportState.clearError()"
+                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }
 
 @if (warningPost(); as warned) {
@@ -438,9 +474,9 @@
                            (restored)="onRevisionRestored($event)" />
 }
 
-@if (auth.canModerateContent()) {
+@if (auth.canModerateContent() && !loading()) {
   @if (thread(); as moderated) {
-    <app-thread-inline-mod [thread]="moderated" [selection]="picked" (changed)="reload()" (threadGone)="leaveDeletedThread()" />
+    <app-thread-inline-mod [thread]="moderated" [selection]="picked" (changed)="reload($event)" (threadGone)="leaveDeletedThread()" />
   }
 }
 

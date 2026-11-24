@@ -92,6 +92,46 @@ describe('StepUpOutletComponent — el diálogo de confirmar la identidad', () =
     expect(el('[role="alert"]')).toBeNull();
   });
 
+  it('al cancelar con el botón no deja la contraseña en el siguiente diálogo', () => {
+    type('Contraseña temporal');
+    const cancel = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.includes('Cancelar'))!;
+    cancel.click();
+    fixture.detectChanges();
+    open.set(true);
+    fixture.detectChanges();
+    expect(el<HTMLInputElement>('#step-up-password')!.value).toBe('');
+    expect(fixture.componentInstance.password()).toBe('');
+  });
+
+  it('borra la contraseña si el servicio cierra el diálogo desde fuera', () => {
+    type('Contraseña temporal');
+    open.set(false);
+    fixture.detectChanges();
+    open.set(true);
+    fixture.detectChanges();
+    expect(el<HTMLInputElement>('#step-up-password')!.value).toBe('');
+  });
+
+  it('no muestra un fallo anterior en un diálogo nuevo', async () => {
+    let rejectOld!: (reason: unknown) => void;
+    passwordAnswer = () => new Promise<void>((_resolve, reject) => { rejectOld = reject; });
+    type('Primera contraseña');
+    el<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const cancel = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.includes('Cancelar'))!;
+    cancel.click();
+    fixture.detectChanges();
+    open.set(true);
+    fixture.detectChanges();
+    type('Segunda contraseña');
+    rejectOld({ status: 401, error: { detail: 'Error de la sesión anterior.' } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el('[role="alert"]')).toBeNull();
+    expect(el<HTMLInputElement>('#step-up-password')!.value).toBe('Segunda contraseña');
+  });
+
   it('Escape y el fondo cancelan', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(cancels).toBe(1);

@@ -84,14 +84,16 @@
             }
 
             @if (!isOwnProfile()) {
-              <div class="menu-anchor">
-                <button class="btn btn-ghost pill content-menu-btn" type="button" (click)="toggleContentMenu()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
-                @if (contentMenuOpen()) {
-                  <div class="dropdown-menu">
-                    <span class="menu-head">{{ 'Encontrar contenido' | t }}</span>
-                    <button type="button" (click)="findContent('hilos')">{{ 'Ver todos sus hilos' | t }}</button>
-                    <button type="button" (click)="findContent('mensajes')">{{ 'Ver todos sus mensajes' | t }}</button>
-                    <a [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }">{{ 'Buscar todo su contenido' | t }}</a>
+              <div class="menu-anchor content-anchor" appResponsiveActions data-responsive-actions>
+                @if (!actionLayout.expanded()) {
+                  <button class="btn btn-ghost pill content-menu-btn actions-trigger" type="button" (click)="toggleContentMenu()" [attr.aria-expanded]="contentMenuOpen()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
+                }
+                @if (actionLayout.expanded() || contentMenuOpen()) {
+                  <div class="dropdown-menu content-actions" [class.actions-direct]="actionLayout.expanded()">
+                    @if (!actionLayout.expanded()) { <span class="menu-head">{{ 'Encontrar contenido' | t }}</span> }
+                    <button class="btn btn-ghost pill" type="button" data-action="threads" (click)="findContent('hilos')"><app-icon name="book" [size]="14" /> {{ 'Ver todos sus hilos' | t }}</button>
+                    <button class="btn btn-ghost pill" type="button" data-action="posts" (click)="findContent('mensajes')"><app-icon name="message" [size]="14" /> {{ 'Ver todos sus mensajes' | t }}</button>
+                    <a class="btn btn-ghost pill" data-action="search" [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }"><app-icon name="search" [size]="14" /> {{ 'Buscar todo su contenido' | t }}</a>
                   </div>
                 }
               </div>
@@ -104,73 +106,119 @@
       @if (canManage()) {
         <div class="mod-strip">
           <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> {{ 'Moderación' | t }}</span>
-          <div class="menu-anchor">
-            <button class="mod-strip-btn" type="button" (click)="toggleModMenu()"
-                    [attr.aria-expanded]="modMenuOpen()">
-              {{ 'Herramientas de moderador' | t }}
-              <app-icon name="chevron-down" [size]="12" />
-            </button>
-            @if (modMenuOpen()) {
-              <div class="dropdown-menu mod-menu">
-                <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
-                <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
-                       [attr.aria-label]="'Motivo (queda en el registro)' | t"
-                       [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+          <div class="menu-anchor mod-anchor" [class.expanded]="actionLayout.expanded()" appResponsiveActions data-responsive-actions>
+            @if (!actionLayout.expanded()) {
+              <button class="mod-strip-btn actions-trigger" type="button" (click)="toggleModMenu()"
+                      [attr.aria-expanded]="modMenuOpen()">
+                <app-icon name="shield" [size]="13" /> {{ 'Herramientas de moderador' | t }}
+                <app-icon name="chevron-down" [size]="12" />
+              </button>
+            }
+            @if (actionLayout.expanded() || modMenuOpen()) {
+              <div class="dropdown-menu mod-menu" [class.actions-direct]="actionLayout.expanded()">
+                @if (canProfile('isolation') || canSanctionTarget()) {
+                  <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
+                  <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
+                         [attr.aria-label]="'Motivo (queda en el registro)' | t"
+                         [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+                }
 
-                <span class="menu-head">{{ 'Contenido del perfil' | t }}</span>
-                <div class="isolate-row">
-                  <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t" [attr.aria-label]="'Perfil que aislar' | t"
-                         [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
-                  <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}</button>
-                </div>
-                <button type="button" (click)="openWarnDialog()">
-                  <app-icon name="warn" [size]="13" /> {{ 'Avisar' | t }}
-                </button>
-                <button type="button" (click)="toggleIsolations()">
-                  <app-icon name="eye-off" [size]="13" /> {{ 'Aislamientos ({n})' | t: { n: isolations().length } }}
-                </button>
-                @if (isolationsOpen()) {
-                  @for (iso of isolations(); track iso.id) {
-                    <button type="button" class="danger subtle"
-                            (click)="liftIsolation(iso.targetUsername)">
-                      <app-icon name="restore" [size]="13" /> {{ 'Retirar aislamiento de {name}' | t: { name: iso.targetUsername } }}
+                @if (canProfile('isolation') || canProfile('warnings')) {
+                  <span class="menu-head">{{ 'Contenido del perfil' | t }}</span>
+                }
+                @if (canProfile('isolation')) {
+                  <div class="isolate-row">
+                    <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t" [attr.aria-label]="'Perfil que aislar' | t"
+                           [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
+                    <button type="button" (click)="isolate()"
+                            [appBusy]="pending.busy(isolationKey(p.member.username, isolateTarget()), 'isolate')"
+                            [disabled]="!isolateTarget().trim() || pending.blocked(isolationKey(p.member.username, isolateTarget()), 'isolate')"><app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}</button>
+                  </div>
+                  <button class="profile-isolation-toggle" type="button" [attr.aria-expanded]="isolationsOpen()" (click)="toggleIsolations()">
+                    <app-icon name="eye-off" [size]="13" /> {{ 'Aislamientos' | t }}
+                  </button>
+                  @if (isolationsOpen()) {
+                    @if (isolationsFailed()) {
+                      <button id="profile-isolation-retry" class="profile-isolation-retry" type="button" [appBusy]="isolationsLoading()" (click)="loadIsolations()"><app-icon name="restore" [size]="14" /> {{ 'No se pudieron cargar los aislamientos. Reintentar' | t }}</button>
+                    }
+                    @if (isolations().length > 0) {
+                      @for (iso of isolations(); track iso.id) {
+                        <button type="button" class="danger subtle profile-isolation-lift" [id]="'profile-isolation-' + iso.id"
+                                (click)="liftIsolation(iso.targetUsername)"
+                                [appBusy]="isolationsLoading() || pending.busy(isolationKey(p.member.username, iso.targetUsername), 'lift')"
+                                [disabled]="isolationsFailed() || pending.blocked(isolationKey(p.member.username, iso.targetUsername), 'lift')">
+                          <app-icon name="restore" [size]="13" /> {{ 'Retirar aislamiento de {name}' | t: { name: iso.targetUsername } }}
+                        </button>
+                      }
+                    }
+                    @if (isolationsLoading() && !isolationsFailed()) {
+                      <span class="warn-line" role="status">{{ 'Cargando…' | t }}</span>
+                    } @else if (!isolationsLoading() && !isolationsFailed() && isolations().length === 0) {
+                      <span class="warn-line">{{ 'No hay aislamientos activos.' | t }}</span>
+                    }
+                  }
+                }
+                @if (canProfile('warnings')) {
+                  <button class="profile-warn-open" type="button" (click)="openWarnDialog()">
+                    <app-icon name="warn" [size]="13" /> {{ 'Avisar' | t }}
+                  </button>
+                  <button class="profile-warnings-toggle" type="button" [attr.aria-expanded]="warningsOpen()" (click)="toggleWarnings()">
+                    <app-icon name="book" [size]="13" /> {{ 'Historial de avisos' | t }}
+                  </button>
+                  @if (warningsOpen()) {
+                    @if (warningsFailed()) {
+                      <button class="profile-warnings-retry" type="button" [appBusy]="warningsLoading()" (click)="loadWarnings()"><app-icon name="restore" [size]="14" /> {{ 'No se pudieron cargar los avisos. Reintentar' | t }}</button>
+                    } @else if (warningsLoading()) {
+                      <span class="warn-line" role="status">{{ 'Cargando…' | t }}</span>
+                    } @else if (warnings().length === 0) {
+                      <span class="warn-line">{{ 'No hay avisos registrados.' | t }}</span>
+                    } @else {
+                      @for (warning of warnings(); track warning.id) {
+                        <span class="warn-line">{{ '+{n} pts' | t: { n: warning.points } }} · {{ warning.reason }}</span>
+                      }
+                    }
+                  }
+                }
+
+                @if (canSanctionTarget()) {
+                  <span class="menu-head">{{ 'Cuenta' | t }}</span>
+                  <span class="menu-subhead">{{ 'Silenciar' | t }}</span>
+                  <div class="mute-row" role="group" [attr.aria-label]="'Silenciar' | t">
+                    @for (option of muteOptions; track option.hours) {
+                      <button type="button" class="mute-chip" (click)="muteFor(option.hours)" [title]="option.label | t" [attr.aria-label]="option.label | t"
+                              [appBusy]="pending.busy(accountKey(p.member.username), muteAction(option.hours))"
+                              [disabled]="pending.blocked(accountKey(p.member.username), muteAction(option.hours))">
+                        <app-icon name="clock" [size]="12" /> {{ option.short }}
+                      </button>
+                    }
+                  </div>
+                  @if (isMutedNow()) {
+                    <button type="button" (click)="unmute(); closeMenus()"
+                            [appBusy]="pending.busy(accountKey(p.member.username), 'unmute')"
+                            [disabled]="pending.blocked(accountKey(p.member.username), 'unmute')">
+                      <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
+                    </button>
+                  }
+                  @if (p.member.banned) {
+                    <button class="profile-unban" type="button" (click)="unban(); closeMenus()"
+                            [appBusy]="pending.busy(accountKey(p.member.username), 'unban')"
+                            [disabled]="pending.blocked(accountKey(p.member.username), 'unban')">
+                      <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
+                    </button>
+                  } @else {
+                    <button type="button" class="danger profile-ban-open" (click)="openBanDialog()"
+                            [appBusy]="pending.busy(accountKey(p.member.username), 'ban')"
+                            [disabled]="pending.blocked(accountKey(p.member.username), 'ban')">
+                      <app-icon name="lock" [size]="13" /> {{ 'Suspender cuenta…' | t }}
                     </button>
                   }
                 }
-                <button type="button" (click)="toggleWarnings()">
-                  <app-icon name="book" [size]="13" /> {{ 'Historial de avisos ({n})' | t: { n: warnings().length } }}
-                </button>
-                @if (warningsOpen()) {
-                  @for (warning of warnings(); track warning.id) {
-                    <span class="warn-line">{{ '+{n} pts' | t: { n: warning.points } }} · {{ warning.reason }}</span>
-                  }
-                }
-
-                <span class="menu-head">{{ 'Cuenta' | t }}</span>
-                <div class="mute-row">
-                  @for (option of muteOptions; track option.hours) {
-                    <button type="button" class="mute-chip" (click)="muteFor(option.hours)" [title]="option.label | t">
-                      <app-icon name="clock" [size]="12" /> {{ option.short }}
-                    </button>
-                  }
-                </div>
-                @if (isMutedNow()) {
-                  <button type="button" (click)="unmute(); closeMenus()">
-                    <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
+                @if (canChangeRole() || canProfile('audit')) {
+                  <button class="profile-staff-panel-toggle" type="button" [attr.aria-expanded]="staffPanelOpen()" (click)="toggleStaffPanel()">
+                    <app-icon name="crown" [size]="13" />
+                    {{ auth.isAdmin() ? ('Rol e historial…' | t) : ('Historial de moderación' | t) }}
                   </button>
                 }
-                @if (p.member.banned) {
-                  <button type="button" (click)="unban(); closeMenus()">
-                    <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
-                  </button>
-                } @else {
-                  <button type="button" class="danger" (click)="openBanDialog()">
-                    <app-icon name="lock" [size]="13" /> {{ 'Suspender cuenta…' | t }}
-                  </button>
-                }
-                <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
-                  <app-icon name="crown" [size]="13" /> {{ 'Rol e historial…' | t }}
-                </button>
               </div>
             }
           </div>
@@ -191,40 +239,35 @@
           <div class="card-header"><h2>{{ 'Herramientas de moderación de {name}' | t: { name: p.member.username } }}</h2></div>
 
           <div class="card-body staff-grid">
+            @if (canChangeRole()) {
             <div class="staff-block">
               <h3>{{ 'Rol' | t }}</h3>
               <p class="muted">{{ 'Solo los administradores pueden cambiarlo.' | t }}</p>
               <div class="staff-row">
-                <select [ngModel]="staffRole()" (ngModelChange)="staffRole.set($event)" [disabled]="!canChangeRole()" [attr.aria-label]="'Rol' | t">
+                <select [ngModel]="staffRole()" (ngModelChange)="staffRole.set($event)" [disabled]="!canChangeRole() || pending.busy(accountKey(p.member.username))" [attr.aria-label]="'Rol' | t">
                   <option value="MEMBER">{{ 'Miembro' | t }}</option>
                   <option value="STAFF">{{ 'Staff' | t }}</option>
                   <option value="ADMIN">{{ 'Administrador' | t }}</option>
                 </select>
-                <button class="btn btn-ghost btn-sm" type="button" [disabled]="!canChangeRole()" (click)="changeRole()">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="changeRole()"
+                        [appBusy]="pending.busy(accountKey(p.member.username), 'role')"
+                        [disabled]="!canChangeRole() || pending.blocked(accountKey(p.member.username), 'role')">
                   <app-icon name="medal" [size]="13" /> {{ 'Aplicar' | t }}
                 </button>
               </div>
             </div>
+            }
 
+            @if (canProfile('audit')) {
             <div class="staff-block">
-              <h3>{{ 'Sanciones' | t }}</h3>
-              <p class="muted">{{ 'Silencios, avisos y suspensiones se aplican desde «Herramientas de moderador», con motivo y duración.' | t }}</p>
+              <h3>{{ 'Inspector de miembros' | t }}</h3>
               <div class="staff-row">
-                @if (p.member.banned) {
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="unban()">
-                    <app-icon name="unlock" [size]="13" /> {{ 'Levantar suspensión' | t }}
-                  </button>
-                }
-                @if (isMutedNow()) {
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="unmute()">
-                    <app-icon name="restore" [size]="13" /> {{ 'Quitar silencio' | t }}
-                  </button>
-                }
                 <a class="btn btn-ghost btn-sm" routerLink="/moderacion" [queryParams]="{ miembro: p.member.username }">
                   <app-icon name="shield" [size]="13" /> {{ 'Ficha en la consola' | t }}
                 </a>
               </div>
             </div>
+            }
           </div>
 
           @if (canInspectAccounts()) {
@@ -235,8 +278,11 @@
               </p>
               <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
                       [appBusy]="relatedLoading()">
-                {{ relatedLoading() ? ('Comprobando…' | t) : ('Comprobar ahora' | t) }}
+                <app-icon name="restore" [size]="14" /> {{ relatedLoading() ? ('Comprobando…' | t) : relatedFailed() ? ('Reintentar' | t) : ('Comprobar ahora' | t) }}
               </button>
+              @if (relatedFailed()) {
+                <p class="muted" role="alert">{{ 'No se pudieron comprobar las cuentas relacionadas.' | t }}</p>
+              }
               @if (related() !== null) {
                 @if (related()!.length === 0) {
                   <p class="muted">{{ 'Sin coincidencias de acceso compartido.' | t }}</p>
@@ -245,7 +291,10 @@
                     @for (candidate of related()!; track candidate.member.username) {
                       <li>
                         <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
-                        <span class="related-hint">{{ 'Posible cuenta relacionada · mismo último acceso' | t }}</span>
+                        <span class="related-hint">{{ candidate.sharesLastAddress
+                          ? ('Posible cuenta relacionada · mismo último acceso' | t)
+                          : candidate.sharedAccesses === 1 ? ('Posible cuenta relacionada · 1 acceso compartido' | t)
+                          : ('Posible cuenta relacionada · {n} accesos compartidos' | t: { n: candidate.sharedAccesses ?? 0 }) }}</span>
                       </li>
                     }
                   </ul>
@@ -254,12 +303,18 @@
               </div>
           }
 
+          @if (canProfile('audit')) {
           <div class="card-body history">
-            <h3>{{ 'Historial de moderación' | t }}</h3>
-            @if (history().length === 0) {
+            <h3 class="profile-history-title">{{ 'Historial de moderación' | t }}</h3>
+            @if (historyFailed()) {
+              <p class="muted" role="alert">{{ 'No se pudo cargar el historial.' | t }}</p>
+              <button class="btn btn-ghost btn-sm profile-history-retry" type="button" [appBusy]="historyLoading()" (click)="loadHistory()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
+            } @else if (historyLoading()) {
+              <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
+            } @else if (history().length === 0) {
               <p class="muted">{{ 'Sin actuaciones registradas sobre este miembro.' | t }}</p>
             }
-            @for (entry of history(); track entry.id) {
+            @for (entry of historyFailed() ? [] : history(); track entry.id) {
               <div class="history-row">
                 <span class="action" [class]="'action tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span>
                 <span class="detail">{{ entry.detail || '—' }}</span>
@@ -267,24 +322,25 @@
               </div>
             }
           </div>
+          }
         </section>
       }
 
-      @if (auth.isStaff() && profile(); as p) {
+      @if (canProfile('warnings') && profile(); as p) {
         <app-staff-notes [username]="p.member.username" />
       }
 
       <nav class="profile-tabs" [attr.aria-label]="'Secciones del perfil' | t">
         <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')"
                 [attr.aria-pressed]="tab() === 'muro'">
-          {{ 'Mensajes del perfil' | t }}
+          <app-icon name="message" [size]="14" /> {{ 'Mensajes del perfil' | t }}
         </button>
         <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')"
-                [attr.aria-pressed]="tab() === 'actividad'">{{ 'Actividad reciente' | t }}</button>
+                [attr.aria-pressed]="tab() === 'actividad'"><app-icon name="clock" [size]="14" /> {{ 'Actividad reciente' | t }}</button>
         <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')"
-                [attr.aria-pressed]="tab() === 'mensajes'">{{ 'Publicaciones' | t }}</button>
+                [attr.aria-pressed]="tab() === 'mensajes'"><app-icon name="book" [size]="14" /> {{ 'Publicaciones' | t }}</button>
         <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')"
-                [attr.aria-pressed]="tab() === 'info'">{{ 'Información' | t }}</button>
+                [attr.aria-pressed]="tab() === 'info'"><app-icon name="user" [size]="14" /> {{ 'Información' | t }}</button>
       </nav>
 
       @switch (tab()) {
@@ -333,7 +389,7 @@
               <div class="card-body history-footer">
                 <button class="btn btn-secondary btn-sm history-more" type="button" [disabled]="activityLoading()"
                         (click)="loadMoreActivity()">
-                  @if (activityLoading()) {
+                  <app-icon name="chevron-right" [size]="14" /> @if (activityLoading()) {
                     {{ 'Cargando…' | t }}
                   } @else {
                     {{ 'Cargar más' | t }}
@@ -349,9 +405,9 @@
               <h2>{{ 'Mensajes de {name}' | t: { name: p.member.username } }}</h2>
               <span class="spacer"></span>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'hilos'"
-                      (click)="activityFilter.set('hilos')">{{ 'Hilos ({n})' | t: { n: p.threadCount } }}</button>
+                      (click)="activityFilter.set('hilos')"><app-icon name="book" [size]="13" /> {{ 'Hilos ({n})' | t: { n: p.threadCount } }}</button>
               <button type="button" class="filter-chip" [class.active]="activityFilter() === 'mensajes'"
-                      (click)="activityFilter.set('mensajes')">{{ 'Mensajes ({n})' | t: { n: p.member.postCount } }}</button>
+                      (click)="activityFilter.set('mensajes')"><app-icon name="message" [size]="13" /> {{ 'Mensajes ({n})' | t: { n: p.member.postCount } }}</button>
             </div>
 
             @if (activityFilter() === 'hilos') {
@@ -404,7 +460,7 @@
                 <button class="btn btn-secondary btn-sm history-more" type="button"
                         [disabled]="activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()"
                         (click)="loadMoreHistory(activityFilter())">
-                  @if (activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()) {
+                  <app-icon name="chevron-right" [size]="14" /> @if (activityFilter() === 'hilos' ? threadHistory.loading() : postHistory.loading()) {
                     {{ 'Cargando…' | t }}
                   } @else {
                     {{ 'Cargar más' | t }}
@@ -419,7 +475,7 @@
                 </span>
               }
               <button class="btn btn-ghost btn-sm" type="button"
-                      (click)="findContent(activityFilter())">{{ 'Ver todo su contenido' | t }}</button>
+                      (click)="findContent(activityFilter())"><app-icon name="search" [size]="14" /> {{ 'Ver todo su contenido' | t }}</button>
             </div>
           </section>
         }
@@ -444,8 +500,8 @@
                          [attr.placeholder]="'Una frase con la que te identifiques…' | t"
                          [ngModel]="editSignature()" (ngModelChange)="editSignature.set($event)" />
                   <div class="edit-actions">
-                    <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()">{{ 'Guardar cambios' | t }}</button>
-                    <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)">{{ 'Cancelar' | t }}</button>
+                    <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()"><app-icon name="check" [size]="14" /> {{ 'Guardar cambios' | t }}</button>
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
                   </div>
                 </div>
               </section>
@@ -468,7 +524,23 @@
           <div><dt>{{ 'Reacciones' | t }}</dt><dd>{{ p.member.likesReceived }}</dd></div>
           <div><dt>{{ 'Puntos de trofeo' | t }}</dt><dd>{{ p.member.trophyPoints }}</dd></div>
           @if (p.warningPoints !== null) {
-            <div><dt>{{ 'Puntos de advertencia' | t }}</dt><dd [class.warn-points]="p.warningPoints > 0">{{ p.warningPoints }}</dd></div>
+            <div class="warning-points-row" [class.points-needs-attention]="warningPointsFailed()">
+              <dt>{{ 'Puntos de advertencia' | t }}</dt>
+              <dd class="profile-warning-points" [class.warn-points]="!warningPointsLoading() && !warningPointsFailed() && p.warningPoints > 0" aria-live="polite">
+                @if (warningPointsFailed()) {
+                  <span>{{ 'No se pudieron actualizar los puntos.' | t }}</span>
+                  <button class="btn btn-ghost btn-sm profile-points-retry" type="button"
+                          [attr.aria-label]="'Reintentar la actualización de los puntos de advertencia' | t"
+                          [appBusy]="warningPointsLoading()" (click)="refreshWarningPoints()">
+                    <app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}
+                  </button>
+                } @else if (warningPointsLoading()) {
+                  {{ 'Actualizando…' | t }}
+                } @else {
+                  {{ p.warningPoints }}
+                }
+              </dd>
+            </div>
           }
         </dl>
       </div>
@@ -498,7 +570,7 @@
       <div class="side-block social-block">
         <header>
           <h2>{{ 'Seguidores' | t }}</h2>
-          <button class="show-all" type="button" (click)="openSocial('followers')">{{ p.followersCount }}</button>
+          <button class="show-all" type="button" (click)="openSocial('followers')"><app-icon name="users" [size]="14" /> {{ p.followersCount }}</button>
         </header>
         @if (followersPreview().length > 0) {
           <div class="avatar-grid">
@@ -506,7 +578,7 @@
               <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="48" [appMemberCard]="member" />
             }
           </div>
-          <button class="show-all wide" type="button" (click)="openSocial('followers')">{{ 'Mostrar todos' | t }}</button>
+          <button class="show-all wide" type="button" (click)="openSocial('followers')"><app-icon name="users" [size]="14" /> {{ 'Mostrar todos' | t }}</button>
         } @else {
           <p class="side-empty">{{ 'Todavía sin seguidores.' | t }}</p>
         }
@@ -560,6 +632,8 @@
       </div>
     </aside>
   </div>
+  } @else {
+    <div class="loading" role="status">{{ 'Cargando perfil…' | t }}</div>
   }
 }
 
@@ -572,14 +646,14 @@
         <app-icon name="users" [size]="15" />
         {{ socialDialog() === 'followers' ? ('Seguidores de {name}' | t: { name: p.member.username }) : ('{name} sigue a' | t: { name: p.member.username }) }}
       </h3>
-      @if (socialLoading()) {
+      @if (socialLoading() && socialMembers().length === 0) {
         <div class="loading">{{ 'Cargando…' | t }}</div>
       } @else if (socialFailed()) {
         <p class="muted empty-hint">
           <app-icon name="warn" [size]="16" />
           {{ 'No se pudo cargar la lista.' | t }}
           <button class="btn btn-ghost btn-sm" type="button"
-                  (click)="loadSocialList(socialDialog()!, p.member.username)">{{ 'Reintentar' | t }}</button>
+                  (click)="loadSocialList(socialDialog()!, p.member.username)"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
         </p>
       } @else if (socialMembers().length === 0) {
         <p class="muted empty-hint">
@@ -591,7 +665,7 @@
           }
         </p>
       }
-      <ul class="social-list">
+      <ul class="social-list" [class.is-refreshing]="socialLoading() && socialMembers().length > 0">
         @for (member of socialMembers(); track member.username) {
           <li>
             <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
@@ -603,13 +677,19 @@
           </li>
         }
       </ul>
+      @if (socialHasMore() && !socialFailed()) {
+        <button class="btn btn-ghost btn-sm social-more" type="button" [appBusy]="socialLoading()"
+                (click)="loadMoreSocial()">
+          <app-icon name="chevron-right" [size]="14" /> {{ 'Mostrar más ({shown} de {total})' | t: { shown: socialMembers().length, total: socialTotal() } }}
+        </button>
+      }
     </div>
     </div>
   }
 }
 
 @if (profile(); as p) {
-  @if (warnDialogOpen()) {
+  @if (warnDialogOpen() && canProfile('warnings') && !isOwnProfile()) {
     <app-warn-dialog [username]="p.member.username"
                      [intro]="'El miembro verá el aviso en sus notificaciones; el punto queda en su historial y en el registro.' | t"
                      [busy]="warnSending()" (submitted)="sendWarn($event)" (cancelled)="warnDialogOpen.set(false)" />
@@ -617,7 +697,7 @@
 }
 
 @if (profile(); as p) {
-  @if (banDialogOpen()) {
+  @if (banDialogOpen() && canSanctionTarget()) {
   <div class="modal-backdrop" role="presentation" (click)="dismissBanDialog($event)"
        (keydown.escape)="banDialogOpen.set(false)">
     <div class="modal-card warn-dialog ban-dialog" role="dialog" appFocusOnShow aria-modal="true" [attr.aria-label]="'Suspender cuenta' | t">
@@ -627,21 +707,24 @@
       </p>
       <textarea rows="3" maxlength="400" [attr.placeholder]="'Motivo de la suspensión (el miembro lo leerá)' | t"
                 [attr.aria-label]="'Motivo de la suspensión' | t"
+                [readonly]="pending.busy(accountKey(p.member.username), 'ban')"
                 [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)"></textarea>
       <div class="warn-points" role="radiogroup" [attr.aria-label]="'Duración de la suspensión' | t">
         <span>{{ 'Duración:' | t }}</span>
         @for (option of banDurations; track option.label) {
           <button type="button" class="choice-chip" role="radio" [class.active]="banSeconds() === option.seconds"
-                  [attr.aria-checked]="banSeconds() === option.seconds"
-                  (click)="banSeconds.set(option.seconds)">{{ option.label | t }}</button>
+                  [attr.aria-checked]="banSeconds() === option.seconds" [disabled]="pending.busy(accountKey(p.member.username))"
+                  (click)="banSeconds.set(option.seconds)"><app-icon name="clock" [size]="12" /> {{ option.label | t }}</button>
         }
       </div>
       @if (banSeconds() === null) {
         <p class="muted ban-hint">{{ 'Una suspensión permanente solo se levanta a mano.' | t }}</p>
       }
       <div class="warn-actions">
-        <button class="btn btn-ghost" type="button" (click)="banDialogOpen.set(false)">{{ 'Cancelar' | t }}</button>
-        <button class="btn btn-danger" type="button" (click)="ban()">
+        <button class="btn btn-ghost" type="button" (click)="banDialogOpen.set(false)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+        <button class="btn btn-danger" type="button" (click)="ban()"
+                [appBusy]="pending.busy(accountKey(p.member.username), 'ban')"
+                [disabled]="pending.blocked(accountKey(p.member.username), 'ban')">
           <app-icon name="lock" [size]="13" /> {{ 'Suspender' | t }}
         </button>
       </div>

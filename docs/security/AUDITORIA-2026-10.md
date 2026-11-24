@@ -1634,10 +1634,318 @@ puede inyectar propiedades ajenas desde título, lugar o descripción; sale con 
 
 Sin tabla de hallazgos: no se abre identificador nuevo.
 
+## Nonagésima novena pasada (2026-10-26, v2.187.0): exportación, baja y lo que sobrevive a la baja
+
+Revisión de `export/*` (`GET /members/me/export`, ADR 0013) y de `user/{AccountDeletionService,
+AccountErasureService, PersonalDataEraser}` (ADR 0018), siguiendo cada dato personal hasta el sitio
+donde se queda.
+
+**Revisado sin hallazgo** en la exportación (solo lo propio: mensajes privados por autor, marcadores
+visibles, denuncias y apelaciones sin la nota del equipo, sin IPs ni push a propósito; tope 5000 por
+sección, 3 descargas al día, `@StepUp`); en la petición de baja (contraseña y segundo factor,
+`checkLogin` contra la fuerza bruta de la contraseña desde una sesión robada, cuentas del equipo
+excluidas, correo al titular); en la cancelación (solo sesión: quedarse debe ser más fácil que irse);
+y en la tumba (V15, sesiones revocadas, las 14 tablas personales y sus `_aud` en SQL nativo, señales
+de bienestar, avatar). El cambio de correo pendiente vive en un token firmado, no en una tabla, así
+que no deja dirección nueva por borrar.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-90 | BAJO | **El rastro guardaba para siempre la dirección del aviso de acceso nuevo.** S-55 (B-84) escribió `login_new_address` con la IP completa en `audit_log`, una tabla sin retención: la dirección sobrevivía a los 90 días de `user_login_ips` (S-17 dejó dicho que la retención debía alcanzar a las copias) y a la baja de la cuenta, que borra `last_ip` y el historial pero no el rastro. Quien revisa el rastro no necesita el host: necesita saber que hubo un acceso desde fuera y, como mucho, desde qué red. | corregido: el aviso anota la red (`ClientIp.network`: `/24` en IPv4, `/48` en IPv6, analizado a mano sin resolver nombres) y nunca la dirección; la dirección completa sigue llegando al titular por campana y correo, que sí caducan. `LoginIpMaintenance` reescribe cada hora las filas anteriores a v2.187.0 que pasen de 90 días («dirección caducada») con la misma ventana que el historial. `ClientIpTest` +1 (once formas de dirección), `NewAddressAlertTest` (el rastro lleva la red y no la dirección), `LoginIpMaintenanceTest` (nuevo: la vieja caduca, la reciente y la nueva redacción quedan, idempotente) |
+
+## Centésima pasada (2026-10-26, v2.188.0): moderación, qué ve cada papel
+
+Revisión de `moderation/*` (denuncias, apelaciones, sanción propia, notas de miembro, contexto,
+cuentas relacionadas) siguiendo cada respuesta hasta el papel que la recibe.
+
+**Revisado sin hallazgo** en la denuncia (exactamente un objetivo; un mensaje solo si quien denuncia
+puede leerlo, `PostVisibility.require`; el muro es público; equipo y propios contenidos no se
+denuncian; `409` por duplicado abierto; presupuesto de 10/h), en las puertas por permiso delegado
+(`REPORTS`, `WARNINGS`, `BANS`, `AUDIT` con `PermissionService.require`), en las notas de miembro
+(solo con `WARNINGS`, nunca en el perfil ni en la exportación del anotado) y en cuentas
+relacionadas (`ADMIN`, sin IP cruda, solo tarjeta pública + conteo de accesos compartidos).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-91 | MEDIO | **La puerta de sanción nombraba a quien sancionó y a quien revisa la apelación.** S-36 quitó el nombre del moderador de los avisos de sanción y veredicto para cortar la cadena de represalia, pero `GET /me/sanction` seguía devolviendo `issuedByUsername` y, como la apelación se asigna de oficio a quien sancionó, `appeal.assignedToUsername`; la SPA los imprimía a la persona suspendida («Emitida por @…», «La está mirando @…»). Una persona enfadada y expulsada tenía el nombre exacto al que dirigirse desde otra cuenta o fuera del foro. | corregido: `sanctionViewFor` responde `issuedByUsername` nulo y la apelación pasa por `AppealDto.forTheMember` (sin asignada); `POST /appeals` devuelve esa misma copia; la consola del equipo conserva ambos nombres. SPA: «Emitida por: El equipo de moderación» y «El equipo la tiene en su cola…». `Moderation2FlowTest` (la persona sancionada no ve nombres; el equipo sí) y `sanction-gate.component.spec` +1 (la puerta nunca imprime «Eva») |
+| S-92 | BAJO | **La consulta de cuentas relacionadas no decía quién la hizo.** `related_accounts_checked` se anotaba con la cuenta consultada como actor y «El equipo consultó…» de detalle: la lectura más intrusiva de la consola (correlación por direcciones de acceso) no dejaba en el rastro qué administradora la ejecutó, y una consulta de una cuenta inexistente firmaba el rastro con un nombre arbitrario de la URL. | corregido: actor = administradora autenticada; detalle «Consultó posibles cuentas relacionadas de {cuenta}» (o «una cuenta inexistente»). `SessionIntegrityFlowTest` comprueba actor y detalle |
+
+## Centésima primera pasada (2026-10-26, v2.189.0): mensajería privada
+
+Revisión de `conversation/*`: apertura, lectura, respuesta, marcado de lectura y abandono, y qué
+alcanza a una conversación ya abierta cuando cambia la relación entre sus personas.
+
+**Revisado sin hallazgo** en la apertura (1–5 destinatarios únicos, sin una misma, sin cuentas
+dadas de baja —`findByUsername` excluye la tumba—, política de mensajes privados e «ignorar» de la
+destinataria, aislamiento, `WriteAccess` para silencio y suspensión), en la pertenencia
+(`requireMembership` → `404` para quien no participa, también en lectura, marcado y abandono), en la
+respuesta tras «ignorar» (S-31: una conversación abierta no es atajo) y en el tope de 200 mensajes
+con `messageCount` real.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-93 | MEDIO | **Quien abandonaba una conversación seguía leyéndola.** «Abandonar» retiraba a la persona de la lista de participantes que ven las demás y le cerraba la escritura, pero `GET /conversations/{id}` seguía entregándole toda la historia, incluida la posterior a su marcha: las demás creían hablar sin ella (la SPA ya no la mostraba) mientras ella podía volver por la URL o el enlace de un aviso antiguo y leer todo. En una comunidad donde la gente se abre en privado, la expectativa de «se ha ido» tiene que cumplirse. | corregido: la lectura de quien abandonó se corta en `leftAt` (`findWindowNewestFirstUntil` y recuento acotado); la historia previa se conserva, como promete la SPA, cuyo diálogo ahora lo dice con precisión («lo dicho hasta ahora, no lo que se diga después»). `ConversationFlowTest` +1 (la que se fue ve 1 mensaje y `messageCount` 1; la que se queda, 2) |
+| S-94 | BAJO | **El aislamiento no alcanzaba a las conversaciones ya abiertas.** El equipo aísla a una persona de otra («no puede interactuar con su perfil»: reacciones, gracias, muro, nuevas conversaciones), pero una conversación privada abierta antes del aislamiento seguía aceptando sus respuestas: la vía más directa quedaba fuera de la sanción. | corregido: `requireStillWelcome` rehúsa la respuesta con la misma frase genérica de «ignorar» cuando el equipo aisló a la autora de cualquier participante que siga dentro; el sentido es el de la sanción (la otra parte sí puede contestar). `ConversationFlowTest` +1 |
+
+## Centésima segunda pasada (2026-10-26, v2.190.0): muro del perfil
+
+Revisión de `profilepost/*`: escritura, edición, borrado, «me gusta» en publicaciones y comentarios,
+menciones y qué alcanza al muro cuando cambia la relación entre sus personas.
+
+**Revisado sin hallazgo** en la escritura (política «quién escribe en mi muro», aislamiento,
+`WriteAccess`, filtro de palabras, presupuesto de 30/h, menciones hacia quien ignora descartadas
+por `notify`), en el comentario (S-35: una frase genérica para aislamiento e «ignorar» de autora o
+dueña), en la edición (solo autora o equipo, filtro de palabras, registro de moderación) y en la
+lectura (muro público, borrados ocultos con sus comentarios, paginación acotada).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-95 | MEDIO | **La dueña del perfil no podía retirar lo que otras personas escribían en su muro.** `DELETE /profile-posts/{id}` solo aceptaba a la autora o al equipo: ante una publicación hiriente en su propio perfil, la persona debía denunciar y esperar, o ignorar a la autora (que no borra lo ya escrito). En una comunidad de salud mental el perfil es el espacio más personal, y el control sobre él no puede depender de un tercero. | corregido: la dueña del muro puede borrar (no editar) cualquier publicación de su perfil; no se anota como moderación (no lo es), sí en `record_deleted`. SPA: «Eliminar» visible en el propio muro; «Editar» sigue siendo de la autora. `ProfilePostFlowTest` +1 (la dueña borra, no edita, el historial de la autora queda vacío); `profile.component.spec` +1 |
+| S-96 | BAJO | **El «me gusta» del muro ignoraba «ignorar» y el aislamiento, y sonaba a quien no era.** Una persona ignorada por la dueña o aislada de la autora podía seguir dejando su nombre bajo las publicaciones («A X le gusta esto») y sonar la campana cada 24 h; además el aviso iba a la dueña del muro aunque las palabras fueran de otra persona (la autora no se enteraba, la dueña recibía «le gusta tu publicación» por algo que no escribió). | corregido: `requireMayLike` rehúsa (una misma frase) cuando la autora o la dueña ignoran a quien reacciona o el equipo la aisló de la autora; retirar un «me gusta» previo sigue permitido; el aviso va a la autora. Mismo guardián para los «me gusta» de comentarios. `ProfilePostFlowTest` +1 |
+
+## Centésima tercera pasada (2026-10-26, v2.191.0): calendario, recursos y dispositivos push
+
+Revisión de `event/*` y `resource/*` (contenido público que publica el equipo) y, de paso, del
+registro de dispositivos push que quedó en cola desde S-76.
+
+**Revisado sin hallazgo** en calendario y recursos: escritura, edición y borrado solo del equipo
+(`requireStaff`), borrado lógico con `@SQLRestriction` (ni `GET /{ref}` ni la edición alcanzan lo
+borrado), historial de revisiones con actor en `/admin/records` (Envers), enlaces de reunión y
+externos limitados a `http(s)://` con host (nada de `javascript:`), tamaños acotados por
+`@Size`, SPA con `rel="noopener noreferrer"`, ICS con escape RFC 5545 (`\`, `;`, `,`, saltos de
+línea → `\n`, sin `\r`) y plegado a 75 octetos respetando UTF-8, tope de 500 eventos y 12 meses.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-97 | BAJO | **Los dispositivos push retirados no se olvidaban y registrarlos no tenía presupuesto.** El techo de 8 por cuenta (S-76) retiraba el más antiguo con borrado lógico, y la revocación hacía lo mismo: cada fila (endpoint del navegador, claves) seguía en `push_subscriptions` y `push_subscriptions_aud` para siempre. Un cliente con guion podía dejar un rastro sin límite de filas con un endpoint inventado por llamada, y una persona que desinstala y reinstala acumulaba identificadores de navegador que nadie volverá a leer (minimización). | corregido: `PostingRateGuard.checkPushSubscription` (20/h por cuenta, `429` con `Retry-After`); `NotificationMaintenance.pruneRetiredDevicesAt` borra a las 04:20 las filas retiradas o revocadas hace más de 30 días con sus revisiones, en SQL nativo como el resto de retenciones. `WebPushFlowTest` +1 (vigésimo primer registro → 429) y ampliación (la fila retirada desaparece con su historial; las vivas quedan; segundo paso en vacío) |
+
+## Centésima cuarta pasada (2026-10-26, v2.191.1): exportación, baja de cuenta y búsqueda
+
+Revisión de `export/*`, `user/AccountErasureService` + `PersonalDataEraser` y `search/*`: qué sale
+en «Mis datos», qué queda tras la baja y qué puede aflorar por el buscador.
+
+**Revisado sin hallazgo.** Exportación: `@StepUp`, 3 al día, `no-store`, `data_exported` en el
+rastro y aviso `SECURITY` al titular; solo texto propio (mensajes privados, apelaciones y denuncias
+sin lo ajeno), seguidos sí y seguidores no, direcciones de acceso y endpoints push fuera (ADR 0013).
+Baja: las 24 tablas con clave a `users` se cotejaron una a una contra `eraseAllOf`; lo personal
+(ánimo, push, resumen por correo, marcadores, seguimientos, seguidos/seguidores, ignorados, avisos,
+trofeos, visitas, direcciones, preferencias, permisos, llaves de acceso, señales de apoyo, avatar
+y textos del perfil, segundo factor) se borra con sus `_aud`; lo que queda es contenido bajo el
+nombre reservado y expediente de moderación (ADR 0018), y el cambio de correo no deja filas
+(ADR 0046). Reacciones, gracias, votos y «me gusta» de la cuenta siguen contándose (B-23): muestran
+el mismo nombre que ya firma sus mensajes, sin dato nuevo. Búsqueda: el índice guarda términos y
+la consulta se une a las tablas vivas con `deleted`, `quarantined` y `awaiting_review`; un hilo
+retenido solo contiene su apertura en cuarentena porque `reply` rehúsa hasta el veredicto, y la
+edición de una apertura con palabra retenida se rechaza en lugar de retenerse.
+
+Endurecimiento sin hallazgo: la consulta de mensajes añade `t.awaiting_review = FALSE` (hoy
+redundante por el invariante anterior; evita que una vía futura aflore un mensaje de un hilo que la
+comunidad aún no puede leer).
+
+## Centésima quinta pasada (2026-10-26, v2.192.0): diario de ánimo y señales de apoyo
+
+Revisión de `mood/*` (el dato más íntimo de la aplicación) y `safety/*` (quién ve las señales,
+qué se copia dónde y cuánto dura).
+
+**Revisado sin hallazgo** en el diario: solo `/mood/me` y `/mood/today` del propio miembro
+(`journalsAreStrictlyPrivate`), fuera de la tarjeta, del perfil, de la búsqueda y de los paneles
+de administración (`RecordEntity` no lo lista), presente en «Mis datos» y borrado con la cuenta
+junto a su `_aud`. En las señales: cola, resumen e historial por miembro tras `moderation.safety`,
+léxico tras `moderation.automod`; el rastro de auditoría anota el hecho sin los términos; la
+campana del equipo no reitera mientras haya una señal abierta; retención de 180 días para las
+revisadas; borrado con la cuenta; equipo exento del cribado.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-98 | MEDIO | **Cada versión de la nota del diario quedaba en `mood_entries_aud`.** `MoodEntry` estaba auditada por completo: reescribir la nota de hoy (por ejemplo para quitar algo que la persona no quiere conservar) dejaba el texto anterior en la tabla de revisiones, que nadie lee y que solo desaparecía con la cuenta. Es el mismo patrón que S-17 en una tabla aún más sensible. | corregido: `mood` y `note` pasan a `@NotAudited`; la revisión conserva quién y cuándo. Las copias ya existentes en `mood_entries_aud.mood/note` solo se eliminan con una migración (V58, decisión del propietario, ver «Pendiente»). `MoodFlowTest` comprueba que las revisiones nuevas llevan la nota a `null` |
+| S-99 | MEDIO | **El diario no se podía borrar sin borrar la cuenta.** `PUT /mood/today` sobrescribía hoy, pero ningún registro de días anteriores podía retirarse y la única vía para vaciar el diario era la baja completa. Para un dato de salud, poder borrarlo es parte de la minimización y del consentimiento. | corregido: `DELETE /mood/today` (hoy, idempotente) y `DELETE /mood` (todo, con `_aud`, por SQL nativo como la baja). Sin anotación en la auditoría a propósito. SPA: «Borrar el de hoy» y «Borrar todo el diario» (confirmación) en el widget. `MoodFlowTest` +1, `home.component.spec` +1 |
+| S-100 | MEDIO | **La nota de la revisora de una señal de apoyo se copiaba al registro de moderación.** `review` escribía «Revisada: VEREDICTO — nota» (hasta 400 caracteres) en `moderation_log`, que se lee con `moderation.audit` —no con `moderation.safety`— y que no caduca: la valoración escrita sobre una persona en crisis salía del perímetro que la protege y sobrevivía a la retención de 180 días de la señal. | corregido: el registro de moderación guarda solo el veredicto; la nota vive en la señal. `SafetySignalFlowTest` comprueba que el registro no contiene la nota y la señal sí |
+
+## Centésima sexta pasada (2026-10-26, v2.193.0): consola de administración (configuración, invitaciones, automoderación)
+
+Revisión de `siteconfig/*`, `access/{AccessAdminController,InviteService,InviteCode}` y
+`automod/WordFilterController`: quién abre y cierra la puerta del foro, y con qué garantías.
+
+**Revisado sin hallazgo**: `GET /site` solo publica lo que la portada necesita (nombre, lema,
+normas, modo, edad mínima, si hay correo y la dirección de contacto del ADR 0037); las tres
+cadenas editables se pintan por interpolación (nunca `innerHTML`); `PUT /admin/site` exige
+`admin.site` y reautenticación y audita el cambio de modo; los textos siguen la regla de parche
+(S-49). Invitaciones: alfabeto de 31 símbolos en 12 posiciones (~59 bits) con `SecureRandom`,
+el registro valida sin quemar, la revocación no toca códigos usados, cada paso queda en el
+rastro. Rastro de auditoría: filtros exactos recortados a 60 caracteres, paginación `limited`,
+exportación con reautenticación. Automoderación: patrones literales (nunca regex), permiso
+`moderation.automod` en las cuatro rutas, ya revisada en S-83/S-84.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-101 | MEDIO | **Dos altas simultáneas podían entrar con la misma invitación de un solo uso.** `requireUsable` decidía sobre una instantánea y `consume` escribía `used_by` sin volver a mirar: en un foro privado, dos registros que llegaran a la vez con el mismo código pasaban los dos (y el segundo pisaba el nombre del primero en la fila). La invitación es la única puerta del modo privado. | corregido: `consume` relee la fila `FOR UPDATE` (`RowLocks`), la juzga de nuevo y, si ya se quemó, lanza 409 «acaba de usarse en otro registro», lo que deshace el alta del que pierde. `AccessFlowTest` reproduce la carrera con una instantánea caducada |
+| S-102 | BAJO | **Un modo de acceso desconocido se guardaba como PUBLIC.** `update` reducía cualquier valor distinto de `PRIVATE` (p. ej. `private` o un error de un cliente) a `PUBLIC`, mientras el rastro de auditoría anotaba el valor pedido: una consola que quisiera cerrar el foro podía dejarlo abierto sin un error visible. | corregido: `@Pattern(PUBLIC|PRIVATE)` en la petición; `SiteConfigFlowTest` comprueba el 400 |
+| S-103 | BAJO | **Acuñar una invitación no pedía reautenticación.** Cambiar el modo de acceso la exige (ADR 0044) pero crear un código —que en modo privado abre la misma puerta a una persona— no: una sesión de administración antigua en un equipo compartido podía fabricar entradas. | corregido: `@StepUp` en `POST /admin/invites` (lista y revocación sin cambio). `AccessFlowTest` comprueba el 403 `step-up-required` con un token viejo; la SPA ya repite la llamada tras el diálogo |
+
+## Centésima séptima pasada (2026-10-26, v2.194.0): exportación, grafo social, ajustes y presencia
+
+Revisión de `export/*` (qué sale en «Mis datos» tras S-98/S-99), `user/{FollowService,SettingsService}`
+y `presence/*`.
+
+**Revisado sin hallazgo**: la exportación sigue sin direcciones, suscripciones push, notas del
+equipo ni señales; cada sección con tope de 5000 y marca de truncado; 3 por día, reautenticación,
+`no-store` y aviso al titular; el diario sale completo (ahora sin versiones, S-98). Seguir: no a
+uno mismo, 409 si ya se sigue (y restricción única `uq_follows_pair` detrás), rechazo genérico si
+la otra persona ignora (S-88), presupuesto social, campana `notifyOnce`; ignorar rompe el seguimiento
+existente. Ajustes: políticas, estilo de portada e idioma por `@Pattern`, pausa de 0 a 30 días;
+el que ignora cierra mensajes y muro digan lo que digan las políticas. Presencia: ventana de 15 min,
+300 filas como máximo, visibilidad por ajuste, sección pasada por el filtro de palabras (S-83) y
+actualizada sin abrir revisión, `limit` acotado como una página.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-104 | MEDIO | **Las listas de seguidores y seguidos se servían enteras.** `GET /members/{u}/followers` y `/following` eran las únicas lecturas públicas sin paginar: un miembro con muchos seguidores convertía cada visita a su perfil (que pedía la lista completa para enseñar nueve avatares) y cada petición anónima en una lectura de toda su tabla con las tarjetas y los ajustes de todos. La regla de la casa es que toda lectura pública pasa por `Pagination.limited`. | corregido: las dos rutas devuelven páginas (`size` ≤ 100, 20 por defecto, lo más reciente primero, consulta de recuento aparte); la exportación usa el mismo tope de sección; la vista previa pide nueve y el diálogo del perfil carga de 40 en 40 con «Mostrar más». `MemberDirectoryFlowTest` cubre orden, páginas y el recorte de `size`; `ListingQueryBudgetTest` admite la consulta de recuento |
+
+## Centésima octava pasada (2026-10-26, v2.195.0): notificaciones, Web Push y correo
+
+Revisión de `notification/*` (qué texto sale por SSE y por Web Push para cada tipo, qué guarda la
+fila y su `_aud`, qué ve la auditoría de registros) y `mail/*` (resumen semanal, recibos, baja).
+
+**Revisado sin hallazgo**: la entrega push corre tras el `commit`, con cola acotada (256) y dos
+hilos, cifrado RFC 8291 de extremo a extremo (el proveedor no lee el cuerpo), 404/410 retiran la
+suscripción; la pausa de bienestar retiene lo social; `notifications_aud` se purga con las filas
+(90/30/365 d); el resumen semanal solo lleva títulos públicos de hilos visibles (ni borrados ni en
+revisión), nunca extractos ni mensajes privados, con baja de un clic firmada (`List-Unsubscribe`
++ `One-Click`); el correo de recibo de cambios de credenciales no incluye direcciones IP completas
+(S-90).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-105 | BAJO | **La auditoría de registros nombraba la conversación privada de una notificación descartada.** La sección «Notificaciones» resumía cada fila como `tipo — thread_title`; en las de tipo `MESSAGE` esa columna guarda el título de la conversación privada, que solo sus participantes conocen (la sección «Mensajes privados» ya dejaba el cuerpo fuera a propósito). | corregido: el resumen de una `MESSAGE` dice «conversación privada». `RecordAuditSectionTest` descarta la notificación de un mensaje y comprueba que ni la lista ni la ficha nombran la conversación |
+| S-106 | MEDIO | **El Web Push repetía en la pantalla de bloqueo lo que escribió otra persona.** El cuerpo del push era el texto de la notificación: el extracto de 90 caracteres de un mensaje privado («{0} te ha escrito: …»), el de una publicación en el perfil, el motivo de un aviso o una suspensión, la señal de apoyo del equipo. Un móvil lo muestra a quien mire —en un foro de salud mental, a menudo a quien menos conviene— y lo guarda en el centro de notificaciones fuera de la sesión. | corregido: `NotificationType.isDiscreetOnDevices()`; los tipos sociales de nombres y títulos públicos viajan igual; mensaje privado, publicación y comentario en perfil dicen solo quién y qué; el resto «Tienes una notificación nueva.». SSE (dentro de la sesión) y campana sin cambio. `DiscreetPushFlowTest` (+2) |
+
+## Centésima novena pasada (2026-10-26, v2.196.0): búsqueda, encuestas y etiquetas
+
+Revisión de `search/*` tras S-104, `poll/*` y `tag/*`.
+
+**Revisado sin hallazgo**: la búsqueda limita 200 caracteres y 12 términos, 10 resultados por
+sección, excluye hilos borrados y en revisión y mensajes en cuarentena (índice y «todo lo de un
+miembro»), trata `%`/`_` literalmente, ignora cuentas borradas y no confirmadas, respeta la
+cobertura de contenido sensible en la SPA; `reindex` con `admin.site` y auditoría; detrás, el
+`limit_req` de nginx (30 r/s por dirección). Encuestas: 2–10 opciones de ≤120 caracteres sin
+repetidos, filtro de palabras, visibilidad del hilo (S-89), recuento agrupado sin nombres de
+votantes, cierre por autor o equipo con registro. Etiquetas: nube y sugerencias con `firstRows`,
+hilos por etiqueta paginados, 5 por hilo, renombrar/alias/fusionar solo equipo con auditoría,
+campana de vigilantes acotada a 200 por hilo.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-107 | BAJO | **Un miembro podía vigilar etiquetas sin límite.** `POST /tags/{slug}/watch` no tenía tope ni presupuesto: la lista se lee entera para la barra lateral, «Mis datos» y cada resumen semanal (`IN (…)` con todos los ids), así que una cuenta podía hacer crecer gratis el coste de su propio digest y de cada recarga. | corregido: máximo 100 etiquetas vigiladas por miembro (400 con el motivo; repetir una ya vigilada sigue siendo idempotente); la página de la etiqueta muestra ese motivo. `TagWatchFlowTest` (+1) |
+
+## Centésima décima pasada (2026-10-26, v2.197.0): calendario, recursos y vigilancia de hilos
+
+Revisión de `event/*` (agenda, iCal público), `resource/*` (páginas de recursos por foro) y
+`watch/*` (vigilancia de hilos, tras S-107).
+
+**Revisado sin hallazgo**: las dos superficies escriben solo con `isStaff()` (sin entrada en el
+catálogo de permisos, como etiquetas), validan `http(s)://` en los enlaces (un `javascript:`
+responde 400, y la SPA además enlaza con `rel="noopener noreferrer"`), pintan descripción y cuerpo
+como texto plano, borran de forma lógica con `@SQLRestriction` y conservan revisiones Envers; el
+iCal escapa `; , \n`, pliega a 75 octetos respetando UTF-8, acota a 500 eventos en 12 meses y no
+lleva nada que la agenda pública no enseñe; mes/año acotados por `@Min/@Max`. Vigilancia de hilos:
+el listado es paginado, el resumen semanal lee 100 vigilancias como mucho y la exportación va con
+tope de sección, así que el número de hilos vigilados no necesita el techo de S-107.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-108 | BAJO | **Publicar, editar o retirar un evento o un recurso no dejaba rastro consultable.** Son escrituras del equipo que ven todos los visitantes (y el iCal suscrito), pero no pasaban ni por `audit_log` ni por `moderation_log`; solo quedaban revisiones Envers en tablas que ningún panel lista (`RecordEntity` no las incluye). Una entrada maliciosa o un enlace de reunión cambiado no se podían atribuir sin consultar la base de datos. | corregido: `event_published`/`event_updated`/`event_deleted` y `resource_published`/`resource_updated`/`resource_deleted` en el registro de seguridad con referencia y título (sin descripción ni enlaces); etiquetas en la consola y paridad i18n. `CommunityEventFlowTest` y `ForumResourceFlowTest` comprueban el rastro y que la descripción no viaja |
+
+## Centésima undécima pasada (2026-10-27, v2.198.0): estructura de foros, denuncias y notas del equipo
+
+Revisión de `category/*` (grupos y foros), el circuito de denuncias (`/reports`, lote, veredictos,
+aviso al denunciante), las notas privadas sobre miembros, el expediente (`/context`), el historial y
+el registro de moderación.
+
+**Revisado sin hallazgo**: estructura solo para administradores y con entrada en `moderation_log`;
+`slug` saneado a `[a-z0-9-]` y único; denuncias con exactamente un contenido, sin denunciar al equipo
+ni a uno mismo, sin duplicados abiertos, presupuesto de 10/h y «lo que no puedes leer no lo puedes
+denunciar» (mensajes en cuarentena); veredicto al denunciante firmado por el equipo, nunca por quien
+lo tecleó (S-36); notas con borrado lógico solo por su autor o un administrador y rastro en ambos
+registros; registro filtrado por igualdad exacta, sin `LIKE`; historial por miembro acotado a 20.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-109 | BAJO | **Tres pestañas de la consola se servían enteras.** `GET /moderation/warnings`, `GET /moderation/isolations` y `GET /moderation/quarantine` devolvían todas las filas de la tabla en una sola respuesta. Las dos primeras crecen con la vida del foro; la cola de cuarentena la alimenta cualquiera que registre cuentas: una oleada de cuentas nuevas con sus primeros mensajes retenidos convertía la pestaña (contenido más tarjeta del autor por fila) en una respuesta de tamaño arbitrario para el equipo que tenía que atenderla. | corregido: `Pagination.STAFF_LIST_LIMIT = 200` (más recientes para avisos y aislamientos; más antiguos para la cola, que se vacía en orden); el contador del panel sigue siendo el total y la pestaña avisa de que muestra los más antiguos. `StaffListCapsTest` |
+
+## Centésima duodécima pasada (2026-10-27, v2.199.0): conversaciones privadas, presencia y configuración del sitio
+
+Segunda vuelta por `conversation/*` (tras S-93/S-94), `presence/*` y `siteconfig/*`.
+
+**Revisado sin hallazgo**: destinatarios únicos, nunca uno mismo, 1–5, cada uno con su política de
+mensajes privados y sin aislamiento; respuesta rechazada si alguien que sigue dentro ignora al autor
+o el equipo los aisló; lectura solo para participantes y congelada en `leftAt`; historial acotado a
+200 mensajes por lectura; cuentas borradas invisibles para `requireUser` (lápida con
+`@SQLRestriction`). Presencia: sección en texto llano por `@Pattern`, filtro de palabras, visible
+solo si el miembro muestra su conexión, 300 filas leídas como mucho y `limit` recortado. Sitio:
+`PUT /admin/site` con permiso `SITE`, `@StepUp`, `accessMode` por `@Pattern`, normas pintadas como
+texto plano y cambios de modo de acceso en el registro de seguridad.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-110 | MEDIO | **Abrir conversaciones nuevas compartía presupuesto con responderlas.** `POST /conversations` solo pasaba por los 120 mensajes por hora; una cuenta recién creada podía iniciar 120 conversaciones por hora con hasta cinco destinatarios cada una: hasta 600 campanas —y móviles— por hora de miembros que nunca eligieron hablar con ella, en un foro donde quien las recibe puede estar en un mal momento. La política de mensajes y el «ignorar» solo actúan después del primer aviso. | corregido: `PostingRateGuard.checkConversation` (10 conversaciones nuevas por cuenta y hora, además del presupuesto de mensajes; `429` con `Retry-After`); las respuestas a conversaciones ya abiertas no cambian. `ConversationBudgetFlowTest` (10 pasan, la 11.ª no, la respuesta sigue) |
+
+## Centésima decimotercera pasada (2026-10-27, v2.200.0): señales de apoyo, exportación, diario de ánimo e ignorados
+
+Revisión de `safety/*` (criba léxica, cola, revisión, léxico administrable, retención), `export/*`
+tras los códigos nuevos S-108…S-110, `mood/*` segunda vuelta e `ignore/*`.
+
+**Revisado sin hallazgo**: la cola y la revisión exigen el permiso `SAFETY` y el léxico `AUTOMOD`;
+el equipo queda exento de la criba; una señal HIGH avisa al equipo una sola vez mientras otra del
+mismo miembro espera; el registro de seguridad guarda el hecho sin los términos; historial por
+miembro acotado a 20; la denuncia «me preocupa esta persona» abre señal HIGH con la nota del
+denunciante truncada a 400; aperturas de hilo, respuestas, ediciones de mensajes y muro cribados.
+Exportación: los códigos nuevos son acciones del equipo y no entran en el archivo; secciones con tope
+y marca de truncado. Diario: 1–5, nota de 500, una entrada por día, borrado propio (S-99), nunca
+auditado (S-98).
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-111 | MEDIO | **Editar una publicación del muro esquivaba el léxico de apoyo.** `PUT /profile-posts/{ref}` pasaba el texto nuevo por el filtro de palabras pero no por la criba de señales, a diferencia de la edición de un mensaje de hilo (`PostService`). Una publicación tranquila convertida después en una petición de ayuda no abría señal ni ofrecía al autor la tarjeta de recursos: justo la vía que usa quien escribe algo y lo reescribe al rato. | corregido: `screenWallPost` en la edición; la tarjeta solo se ofrece cuando edita el autor (nunca a un editor del equipo); una señal abierta del mismo texto no se duplica. `SafetySignalFlowTest` (edición tranquila → petición de ayuda abre señal y ofrece apoyo) |
+| S-112 | BAJO | **La lista de ignorados no tenía techo.** Se lee entera en cada página que pinta el miembro (`ignoredIdsOf`) y viaja en la exportación; el gesto no tenía presupuesto ni límite, y era la última colección por miembro sin tope tras S-107 (etiquetas) y las claves de acceso. | corregido: `IgnoreService.MAX_IGNORED_MEMBERS = 500`, `400` con mensaje; dejar de ignorar libera sitio. `IgnoreFlowTest` (+1) |
+
+## Centésima decimocuarta pasada (2026-10-27, v2.201.0): RSS, estadísticas, trofeos y prefijos
+
+Revisión de `feed/*` (RSS público), `stats/*` (totales del lateral), `trophy/*` (catálogo y
+concesión) y `prefix/*`.
+
+**Revisado sin hallazgo**: el RSS lista solo hilos visibles (`deleted = false`,
+`awaitingReview = false`), 20 como mucho, con escapado XML y sin citar un primer mensaje retenido;
+los totales se calculan sobre miembros confirmados y contenido visible y una cuenta pendiente o
+borrada no aparece como «último miembro»; los trofeos se conceden con la fila del autor bloqueada
+(ADR 0045) y `uq_user_trophy` impide duplicados; catálogos de trofeos, títulos y prefijos son
+lecturas de tablas pequeñas sin entrada del cliente. `GET /stats` cuesta tres `count(*)` por
+visita anónima: aceptable al tamaño previsto, anotado como B-147 (instantánea de 60 s) por si
+crece.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-113 | BAJO | **El RSS citaba mensajes marcados como contenido sensible.** La web cubre esos mensajes en el hilo, en la búsqueda y en «Novedades» hasta que quien lee decide abrirlos; el canal público entregaba los primeros 280 caracteres a cualquier lector de RSS (y a los agregadores que los republican) sin el aviso que el autor puso. | corregido: la descripción conserva el aviso («Su autor marcó el mensaje como contenido sensible…», es/en) en lugar del extracto; título y enlace se mantienen. `RssFeedFlowTest` (hilo sensible: aparece, sin su texto) |
+
+## Centésima decimoquinta pasada (2026-10-27, v2.202.0): menciones, historial de ediciones y flujo en vivo
+
+Revisión de `mention/*`, `edithistory/*` y tercera vuelta por `notification/*` (tickets SSE,
+pestañas, mantenimiento).
+
+**Revisado sin hallazgo**: las menciones respetan el «ignorar» y la preferencia de la cuenta, y
+nunca avisan al propio autor; el historial de ediciones solo lo leen el autor y el equipo, y un
+mensaje inexistente responde lista vacía (sin sondeo de ids); tickets SSE de 60 s, 8 pendientes y
+8 pestañas por cuenta, cierre al revocar sesiones (S-37); purgas de notificaciones por antigüedad.
+
+| ID | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S-114 | MEDIO | **Un mensaje podía mencionar a cientos de miembros.** `MentionService` avisaba a todos los `@nombre` válidos del texto: en 20.000 caracteres caben más de mil, y con 60 respuestas por hora una sola cuenta podía hacer sonar decenas de miles de campanas —y móviles— por hora de miembros que no pidieron nada. La respuesta y el muro ya pasaban por presupuesto, pero el abanico de cada mensaje no tenía techo. | corregido: `MAX_MENTIONS_PER_MESSAGE = 10` (los diez primeros nombres distintos en orden de aparición; el resto queda como texto). `NotificationFlowTest` (doce citados: diez avisados, dos no) |
+| S-115 | MEDIO | **Restaurar una revisión esquivaba todo lo que una edición comprueba.** `POST /posts/{id}/edit-history/{rev}/restore` escribía el texto antiguo directamente: sin filtro de palabras ni retención en cuarentena (S-84), sin léxico de apoyo, sin `WriteAccess` (una cuenta en silencio o suspendida podía seguir cambiando sus mensajes) y, sobre todo, deshacía la corrección que el equipo hubiera hecho —un texto retirado por el equipo volvía con un clic del autor—. | corregido: la restauración pasa por `PostService.edit` con el motivo «Restauración de una edición anterior»; `EditHistoryService.revisionContent` solo autoriza y entrega el texto. `EditHistoryFlowTest` (restauración bloqueada por un filtro `BLOCK` → `400`; miembro en silencio → `403`) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
 | --- | --- | --- |
+| S-98 | Migración **V58** (pendiente de decisión del propietario): `ALTER TABLE mood_entries_aud DROP COLUMN mood, DROP COLUMN note` para retirar las copias de notas anteriores a v2.192.0, como hizo V55 con `users_aud`. Hasta entonces esas copias solo se van con la cuenta o con `DELETE /mood` | `db/migration`, ADR 0034 |
 | B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |

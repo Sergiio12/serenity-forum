@@ -44,11 +44,11 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify' | 'change';
           @if (action() === 'verify') {
             <h1>{{ 'Cuenta activada' | t }}</h1>
             <p>{{ 'Tu dirección queda confirmada y ya has entrado. Bienvenida, bienvenido: cuando quieras, preséntate.' | t }}</p>
-            <p><a class="btn btn-brand" routerLink="/c/presentaciones">{{ 'Ir a presentaciones' | t }}</a></p>
+            <p><a class="btn btn-brand" routerLink="/c/presentaciones"><app-icon name="message" [size]="14" /> {{ 'Ir a presentaciones' | t }}</a></p>
           } @else if (action() === 'change') {
             <h1>{{ 'Dirección de correo actualizada' | t }}</h1>
             <p>{{ 'A partir de ahora los avisos de seguridad y la recuperación de la contraseña van a esta dirección. Si recibías el resumen semanal, vuelve a activarlo desde Ajustes: el permiso era de la dirección anterior.' | t }}</p>
-            <p><a class="btn btn-brand" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }">{{ 'Ir a Ajustes' | t }}</a></p>
+            <p><a class="btn btn-brand" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"><app-icon name="gear" [size]="14" /> {{ 'Ir a Ajustes' | t }}</a></p>
           } @else if (action() === 'confirm') {
             <h1>{{ 'Dirección confirmada' | t }}</h1>
             <p>{{ 'A partir de ahora recibirás el resumen semanal los lunes. Si una semana no hay nada nuevo, no se envía; y cada correo lleva un enlace para dejar de recibirlo.' | t }}</p>

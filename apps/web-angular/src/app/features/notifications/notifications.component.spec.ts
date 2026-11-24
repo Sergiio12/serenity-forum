@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AppNotification, Page } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
 import { NotificationStore } from '../../core/notification-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { NotificationsComponent } from './notifications.component';
@@ -72,7 +73,7 @@ describe('NotificationsComponent', () => {
                 notification(1, { createdAt: new Date().toISOString() }),
                 notification(2, { type: 'MESSAGE', message: 'te envió un mensaje privado',
                   createdAt: new Date(Date.now() - 86_400_000).toISOString() }),
-                notification(3, { read: true, type: 'FOLLOW', threadId: null, message: 'empezó a seguirte',
+                notification(3, { read: true, type: 'PROFILE_REPLY', threadId: null, message: 'empezó a seguirte',
                   createdAt: '2025-03-02T10:00:00Z' }),
               ];
               return of(page(unread ? all.filter((n) => !n.read) : all));
@@ -80,6 +81,7 @@ describe('NotificationsComponent', () => {
           },
         },
         { provide: NotificationStore, useValue: store },
+        { provide: AuthStore, useValue: { user: () => ({ username: 'nube_tinta' }) } },
         { provide: FeedbackService, useValue: { error: (msg: string) => toasts.push(msg), info: () => undefined } },
       ],
     }).compileComponents();
@@ -118,13 +120,14 @@ describe('NotificationsComponent', () => {
     expect(items[0].classList.contains('unread')).toBe(true);
     expect(items[0].querySelector('.new-badge')).not.toBeNull();
     expect(items[2].querySelector('.new-badge')).toBeNull(); // leída: sin NUEVO
+    expect((items[2] as HTMLButtonElement).disabled).toBe(false); // old notices still open their detail
   });
 
   it('abrir una no leída la marca y navega al hilo', () => {
     const component = boot();
     component.open(notification(1));
 
-    expect(store.markRead).toHaveBeenCalledWith(1);
+    expect(store.markRead).toHaveBeenCalledWith(1, expect.objectContaining({ known: expect.objectContaining({ id: 1 }) }));
     expect(router.navigate).toHaveBeenCalledWith(['/t', 42], undefined);
   });
 
@@ -132,17 +135,17 @@ describe('NotificationsComponent', () => {
     const component = boot();
     component.open(notification(1, { threadKey: 'hilo-k', postId: 900, postKey: 'msg-k' }));
 
-    expect(router.navigate).toHaveBeenCalledWith(['/t', 'hilo-k'], { fragment: 'post-msg-k' });
+    expect(router.navigate).toHaveBeenCalledWith(['/t', 'hilo-k'], { fragment: 'post-msg-k', onSameUrlNavigation: 'reload' });
   });
 
   it('abrir un mensaje navega al detalle de mensajes y no remarca lo leído', () => {
     const component = boot();
-    component.open(notification(3, { read: true, type: 'FOLLOW', threadId: null }));
+    component.open(notification(3, { read: true, type: 'PROFILE_REPLY', threadId: null }));
     expect(store.markRead).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/notificaciones', 3], undefined);
 
     component.open(notification(2, { type: 'MESSAGE', threadId: 9 }));
-    expect(store.markRead).toHaveBeenCalledWith(2);
+    expect(store.markRead).toHaveBeenCalledWith(2, expect.objectContaining({ known: expect.objectContaining({ id: 2 }) }));
     expect(router.navigate).toHaveBeenCalledWith(['/mensajes', 9], undefined);
   });
 
@@ -154,11 +157,111 @@ describe('NotificationsComponent', () => {
     component.remove(notification(1), event);
 
     expect(stop).toHaveBeenCalled();
-    expect(store.remove).toHaveBeenCalledWith(1);
+    expect(store.remove).toHaveBeenCalledWith(1, expect.objectContaining({ known: expect.objectContaining({ id: 1 }) }));
     const remaining = component.page()!;
     expect(remaining.items.map((n) => n.id)).toEqual([2, 3]);
     expect(remaining.totalElements).toBe(2);
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('una publicación en tu muro abre tu perfil, no se queda en un aviso sin destino', () => {
+    const component = boot();
+    component.open(notification(1, { type: 'PROFILE_POST', threadId: null }));
+    expect(router.navigate).toHaveBeenCalledWith(['/miembros', 'nube_tinta'], undefined);
+  });
+
+  it('una notificación histórica se marca y abre su detalle al pulsarla', () => {
+    const component = boot();
+    component.open(notification(2, { type: 'PROFILE_REPLY', threadId: null }));
+    fixture.detectChanges();
+
+    expect(component.page()!.items.find((entry) => entry.id === 2)!.read).toBe(true);
+    expect(store.markRead).toHaveBeenCalledWith(2, expect.objectContaining({ known: expect.objectContaining({ id: 2 }) }));
+    expect(router.navigate).toHaveBeenCalledWith(['/notificaciones', 2], undefined);
+  });
+
+  it('al pulsar un aviso de muro abre el perfil real, no el del actor ni el destinatario', () => {
+    const component = boot();
+    component.open(notification(2, { type: 'PROFILE_REPLY', threadId: null, targetProfileUsername: 'otro_muro' }));
+    expect(router.navigate).toHaveBeenCalledWith(['/miembros', 'otro_muro'], undefined);
+  });
+
+  it('si falla una eliminación, vuelve a pedir la página en lugar de dejarla oculta', () => {
+    const component = boot();
+    store.remove.mockImplementation((_id: number, options: { onError?: () => void }) => options.onError?.());
+
+    component.remove(notification(1), new Event('click'));
+    fixture.detectChanges();
+
+    expect(listCalls).toHaveLength(2);
+    expect(component.page()!.items.map((entry) => entry.id)).toEqual([1, 2, 3]);
+  });
+
+  it('al eliminar una fila lleva el foco a la siguiente y relaciona la acción con su texto', () => {
+    jest.useFakeTimers();
+    try {
+      boot();
+      const el = fixture.nativeElement as HTMLElement;
+      const remove = el.querySelector<HTMLButtonElement>('#notification-1 .notification-remove')!;
+      expect(remove.getAttribute('aria-describedby')).toBe('notification-message-1');
+      remove.focus();
+      remove.click();
+      fixture.detectChanges();
+      jest.advanceTimersByTime(60);
+      expect(document.activeElement?.id).toBe('notification-2');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('vuelve a la página anterior si se borra la última fila de una página posterior', () => {
+    const component = boot();
+    component.currentPage.set(2);
+    component.page.set({ ...page([notification(1)]), page: 2, totalElements: 31, totalPages: 3 });
+    store.remove.mockImplementation((_id: number, options: { onSuccess?: () => void }) => options.onSuccess?.());
+
+    component.remove(notification(1), new Event('click'));
+
+    expect(component.currentPage()).toBe(1);
+    expect(listCalls.at(-1)).toEqual({ page: 1, size: 15, unread: false });
+  });
+
+
+  it('ignora respuestas antiguas cuando se cambia rápidamente de filtro', () => {
+    const component = boot();
+    const first = new Subject<Page<AppNotification>>();
+    const second = new Subject<Page<AppNotification>>();
+    jest.spyOn(TestBed.inject(ForumApi), 'notifications')
+      .mockReturnValueOnce(first).mockReturnValueOnce(second);
+
+    component.setUnreadOnly(true);
+    component.setUnreadOnly(false);
+    second.next(page([notification(8, { read: true })]));
+    first.next(page([notification(9)]));
+
+    expect(component.unreadOnly()).toBe(false);
+    expect(component.page()!.items.map((entry) => entry.id)).toEqual([8]);
+    expect(component.loading()).toBe(false);
+  });
+
+  it('vuelve a consultar si se cambió de filtro mientras una eliminación estaba pendiente', () => {
+    const component = boot();
+    const oldPage = new Subject<Page<AppNotification>>();
+    const freshPage = new Subject<Page<AppNotification>>();
+    jest.spyOn(TestBed.inject(ForumApi), 'notifications')
+      .mockReturnValueOnce(oldPage).mockReturnValueOnce(freshPage);
+    let completeWrite: (() => void) | undefined;
+    store.remove.mockImplementation((_id: number, options: { onSuccess?: () => void }) => {
+      completeWrite = options.onSuccess;
+    });
+
+    component.remove(notification(1), new Event('click'));
+    component.setUnreadOnly(true);
+    completeWrite!();
+    freshPage.next(page([notification(2)]));
+    oldPage.next(page([notification(1), notification(2)]));
+
+    expect(component.page()!.items.map((entry) => entry.id)).toEqual([2]);
   });
 
   it('clasifica las tonalidades y conoce un tipo desconocido como Aviso', () => {
@@ -178,7 +281,7 @@ describe('NotificationsComponent', () => {
     expect(component.kind('LO_QUE_SEA').label).toBe('Aviso');
     expect(component.kind('APPEAL_FILED').label).toBe('Apelación');
     // Los dos tipos que la API emitía y la SPA no conocía.
-    expect(component.kind('PROFILE_REPLY').label).toBe('Comentario en tu perfil');
+    expect(component.kind('PROFILE_REPLY').label).toBe('Comentario en el muro');
     expect(component.kind('SOLUTION').icon).toBe('check');
   });
 
@@ -239,6 +342,7 @@ describe('NotificationsComponent', () => {
         provideRouter([]),
         { provide: ForumApi, useValue: { notifications: () => of(page([])) } },
         { provide: NotificationStore, useValue: stub },
+        { provide: AuthStore, useValue: { user: () => ({ username: 'nube_tinta' }) } },
         { provide: FeedbackService, useValue: { error: () => undefined } },
       ],
     }).compileComponents();

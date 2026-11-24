@@ -4,10 +4,10 @@
     {{ 'Qué se borró, quién lo borró y cuándo, y qué se ha modificado en una ventana de tiempo. Es una sección de lectura: desde aquí no se restaura ni se purga nada —la restauración de un hilo sigue en Moderación— y solo la ven los administradores.' | t }}
   </p>
 
-  <div class="records-toolbar">
+  <form class="records-toolbar" appStableImeSubmit [attr.aria-label]="'Auditoría de registros' | t" (ngSubmit)="filterRecords()">
     <label class="records-filter">
       <span>{{ 'Registro||ficha' | t }}</span>
-      <select [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
+      <select name="entity" [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
         @for (option of recordEntities(); track option.entity) {
           <option [value]="option.entity">{{ option.title }}</option>
         }
@@ -16,28 +16,27 @@
 
     <div class="records-mode" role="group" [attr.aria-label]="'Qué mostrar de este registro' | t">
       <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'deleted'"
-              (click)="selectRecordMode('deleted')">{{ 'Borrados' | t }}</button>
+              (click)="selectRecordMode('deleted')"><app-icon name="trash" [size]="14" /> {{ 'Borrados' | t }}</button>
       <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'changes'"
-              (click)="selectRecordMode('changes')">{{ 'Cambios' | t }}</button>
+              (click)="selectRecordMode('changes')"><app-icon name="clock" [size]="14" /> {{ 'Cambios' | t }}</button>
     </div>
 
+    <label class="records-filter">
+      <span>{{ 'Desde' | t }}</span>
+      <input type="date" name="since" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
+    </label>
     @if (recordMode() === 'deleted') {
       <label class="records-filter">
         <span>{{ 'Quién borró' | t }}</span>
-        <input type="text" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
-               (keyup.enter)="filterRecords()" [attr.placeholder]="'nombre de miembro' | t" />
+        <input type="text" name="actor" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
+               [attr.placeholder]="'nombre de miembro' | t" />
       </label>
     }
-    <label class="records-filter">
-      <span>{{ 'Desde' | t }}</span>
-      <input type="date" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
-    </label>
-    <button type="button" class="btn btn-ghost records-refresh" (click)="loadRecords(0)"
-            [appBusy]="recordLoading()">
+    <button type="submit" class="btn btn-ghost records-refresh" [appBusy]="recordLoading()">
       <app-icon name="rss" [size]="13" />
       {{ 'Actualizar' | t }}
     </button>
-  </div>
+  </form>
 
   @if (failed()) {
     <div class="console-failed" role="alert">
@@ -46,7 +45,7 @@
       <strong>{{ 'No pudimos consultar la pista de registros' | t }}</strong>
       <p>{{ 'Nada se ha perdido: la pista se escribe en el servidor y solo falló leerla.' | t }}</p>
     </div>
-    <button class="btn btn-ghost btn-sm" type="button" (click)="retryRecords()">{{ 'Reintentar' | t }}</button>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="retryRecords()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
   </div>
   } @else if (recordLoading()) {
     <div class="loading">{{ 'Consultando la pista de registros…' | t }}</div>
@@ -119,7 +118,7 @@
     @if (recordMode() === 'deleted') {
       <div class="records-pager">
         <button type="button" class="btn btn-ghost" [disabled]="recordPage() === 0" (click)="moveRecordPage(-1)">
-          {{ 'Anteriores' | t }}
+          <app-icon name="chevron-left" [size]="14" /> {{ 'Anteriores' | t }}
         </button>
         <span>{{ 'Página {page} de {total}' | t: { page: recordPage() + 1, total: recordPageCount() } }} · {{ '{n} filas' | t: { n: recordTotal() } }}</span>
         <button type="button" class="btn btn-ghost"

@@ -184,6 +184,19 @@ describe('AdminComponent — seguridad', () => {
     expect(securityLoads).toBe(0);
   });
 
+  it('el filtro de seguridad espera al envío, no al keyup que confirma texto IME', () => {
+    const panel = security(setup());
+    const apply = jest.spyOn(panel, 'applyAuditFilters');
+    const field = fixture.nativeElement.querySelector('.audit-toolbar input[name="actor"]') as HTMLInputElement;
+    const form = field.closest('form')!;
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(apply).not.toHaveBeenCalled();
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+
   it('acuña una invitación con su nota, la enseña y refresca la tabla', async () => {
     const component = security(setup());
     component.inviteNote.set('  Para la cuña de Eva  ');

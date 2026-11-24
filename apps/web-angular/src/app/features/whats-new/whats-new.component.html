@@ -21,7 +21,7 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h3>{{ 'No pudimos cargar las novedades' | t }}</h3>
       <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="load(currentPage())"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (feed().items.length === 0) {
     <div class="empty-state"><h2>{{ 'Todavía tranquilo por aquí' | t }}</h2><p>{{ 'No hay mensajes publicados todavía.' | t }}</p></div>
@@ -33,19 +33,19 @@
           <div class="feed-line">
             <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>
             <span class="muted">{{ item.openingPost ? ('abrió el hilo' | t) : ('respondió en' | t) }}</span>
-            <a [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item)">{{ item.threadTitle }}</a>
           </div>
+          <a class="feed-title" [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item)">{{ item.threadTitle }}</a>
           @if (isIgnored(item)) {
             <p class="excerpt cover ignored" role="note">
               <app-icon name="eye-off" [size]="13" aria-hidden="true" />
               {{ 'Estás ignorando a {name}.' | t: { name: item.post.author.username } }}
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">{{ 'Mostrar igualmente' | t }}</button>
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar igualmente' | t }}</button>
             </p>
           } @else if (isCovered(item)) {
             <p class="excerpt cover sensitive" role="note">
               <app-icon name="warn" [size]="13" aria-hidden="true" />
               {{ 'Contenido que algunas personas pueden encontrar difícil.' | t }}
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">{{ 'Mostrar' | t }}</button>
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)"><app-icon name="eye" [size]="14" /> {{ 'Mostrar' | t }}</button>
             </p>
           } @else {
             <p class="excerpt">{{ plainExcerpt(item.post.content) }}</p>

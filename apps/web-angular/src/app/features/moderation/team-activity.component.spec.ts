@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
+import { AuthStore } from '../../core/auth-store';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { TEAM_ACTIVITY_SIZE, TeamActivityComponent } from './team-activity.component';
 
@@ -12,19 +14,23 @@ const entry = (id: number, action: string, targetType: string, targetLabel: stri
 describe('TeamActivityComponent', () => {
   let fixture: ComponentFixture<TeamActivityComponent>;
   const api = { moderationLog: jest.fn() };
+  let session: ReturnType<typeof signal<number>>;
+  let audit: ReturnType<typeof signal<boolean>>;
 
   const text = (): string => fixture.nativeElement.textContent || '';
 
-  const create = (): void => {
+  const create = (initialSession?: number): void => {
     TestBed.configureTestingModule({
       imports: [TeamActivityComponent],
-      providers: [provideRouter([]), { provide: ModerationApi, useValue: api }],
+      providers: [provideRouter([]), { provide: ModerationApi, useValue: api },
+        { provide: AuthStore, useValue: { sessionEpoch: session, can: () => audit() } }],
     });
+    if (initialSession !== undefined) { session.set(initialSession); }
     fixture = TestBed.createComponent(TeamActivityComponent);
     fixture.detectChanges();
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { api.moderationLog.mockReset(); session = signal(0); audit = signal(true); });
 
   it('asks for the newest page of the log and renders who did what to whom', () => {
     api.moderationLog.mockReturnValue(of({
@@ -63,5 +69,114 @@ describe('TeamActivityComponent', () => {
     (fixture.nativeElement.querySelector('.activity-empty button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(text()).toContain('Aviso emitido');
+  });
+
+  it('mantiene el reintento enfocado durante la carga y lleva el foco al título al recuperarse', () => {
+    const retry = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(throwError(() => new Error('down'))).mockReturnValueOnce(retry);
+    create();
+    const button = fixture.nativeElement.querySelector('.activity-empty button') as HTMLButtonElement;
+    button.focus();
+    button.click();
+    fixture.detectChanges();
+    expect(button.isConnected).toBe(true);
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(api.moderationLog).toHaveBeenCalledTimes(2);
+    retry.next({ items: [entry(1, 'WARN', 'USUARIO', 'nube_tinta', null)] });
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#team-activity-title'));
+  });
+
+  it('conserva la actividad anterior durante una actualización y si esta falla', () => {
+    const refresh = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(of({ items: [entry(1, 'WARN', 'USUARIO', 'nube_tinta', null)] }))
+      .mockReturnValueOnce(refresh);
+    create();
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(text()).toContain('Aviso emitido');
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    fixture.componentInstance.load();
+    expect(api.moderationLog).toHaveBeenCalledTimes(2);
+    refresh.error(new Error('offline'));
+    fixture.detectChanges();
+    expect(text()).toContain('Aviso emitido');
+    expect(text()).toContain('No se pudo actualizar la actividad');
+  });
+
+  it('no mueve el foco si la persona se ha ido del reintento', () => {
+    const retry = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(throwError(() => new Error('down'))).mockReturnValueOnce(retry);
+    create();
+    const button = fixture.nativeElement.querySelector('.activity-empty button') as HTMLButtonElement;
+    const log = fixture.nativeElement.querySelector('.section-head button') as HTMLButtonElement;
+    button.focus();
+    button.click();
+    fixture.detectChanges();
+    log.focus();
+    retry.next({ items: [] });
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(log);
+  });
+
+  it('lleva el foco al título si una actualización retira la fila enfocada', () => {
+    const refresh = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(of({ items: [entry(1, 'WARN', 'USUARIO', 'nube_tinta', null)] }))
+      .mockReturnValueOnce(refresh);
+    create();
+    (fixture.nativeElement.querySelector('.activity-row a') as HTMLAnchorElement).focus();
+    fixture.componentInstance.load();
+    refresh.next({ items: [] });
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#team-activity-title'));
+  });
+
+  it('limpia y cancela la actividad de otra sesión antes de cargar la nueva', () => {
+    const old = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    const fresh = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(old).mockReturnValueOnce(fresh);
+    create(1);
+    expect(old.observed).toBe(true);
+    session.set(2);
+    fixture.detectChanges();
+    expect(old.observed).toBe(false);
+    old.next({ items: [entry(1, 'WARN', 'USUARIO', 'anterior', null)] });
+    expect(text()).not.toContain('anterior');
+    fresh.next({ items: [entry(2, 'WARN', 'USUARIO', 'actual', null)] });
+    fixture.detectChanges();
+    expect(text()).toContain('actual');
+  });
+
+  it('elimina la actividad y la respuesta en vuelo si se revoca auditoría', () => {
+    const pending = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(of({ items: [entry(1, 'WARN', 'USUARIO', 'anterior', null)] }))
+      .mockReturnValueOnce(pending)
+      .mockReturnValueOnce(of({ items: [entry(2, 'WARN', 'USUARIO', 'nueva', null)] }));
+    create();
+    expect(text()).toContain('anterior');
+    fixture.componentInstance.load();
+    audit.set(false);
+    pending.next({ items: [entry(99, 'WARN', 'USUARIO', 'tardía', null)] });
+    fixture.detectChanges();
+    expect(pending.observed).toBe(false);
+    expect(text()).not.toContain('anterior');
+    expect(text()).not.toContain('tardía');
+    expect(fixture.componentInstance.hasSnapshot()).toBe(false);
+    audit.set(true);
+    fixture.detectChanges();
+    expect(text()).toContain('nueva');
+    expect(api.moderationLog).toHaveBeenCalledTimes(3);
+  });
+
+  it('cancela la lectura de actividad al salir de la sección', () => {
+    const request = new Subject<{ items: ReturnType<typeof entry>[] }>();
+    api.moderationLog.mockReturnValueOnce(request);
+    create();
+    expect(request.observed).toBe(true);
+    fixture.destroy();
+    expect(request.observed).toBe(false);
   });
 });

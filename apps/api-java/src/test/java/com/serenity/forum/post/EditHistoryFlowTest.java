@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,6 +59,27 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
         getAs("/api/posts/" + postId + "/edit-history", token)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+
+        // A restoration is an edit (S-115): the word filters read the restored
+        // text, and a silenced member cannot put anything back.
+        String admin = login("admin", "Serenidad2026");
+        long filterId = jsonOf(postAs("/api/admin/word-filters", admin,
+                "{\"pattern\":\"redacción original\",\"action\":\"BLOCK\"}").andExpect(status().isCreated()))
+                .path("id").asLong();
+        try {
+            long latestRevision = jsonOf(getAs("/api/posts/" + postId + "/edit-history", token))
+                    .get(0).path("id").asLong();
+            postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", token, null)
+                    .andExpect(status().isBadRequest());
+            getAs("/api/posts/" + postId + "/edit-history", token).andExpect(jsonPath("$.length()").value(2));
+            assertThat(latestRevision).isPositive();
+        } finally {
+            deleteAs("/api/admin/word-filters/" + filterId, admin).andExpect(status().isNoContent());
+        }
+        postAs("/api/moderation/users/" + author + "/mute", admin, "{\"hours\":1,\"reason\":\"Prueba\"}")
+                .andExpect(status().isNoContent());
+        postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", token, null)
+                .andExpect(status().isForbidden());
 
         // An unknown message simply has no revisions.
         getAs("/api/posts/999999/edit-history", token)

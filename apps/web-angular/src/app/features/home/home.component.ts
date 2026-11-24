@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
+import { MoodApi } from '../../core/mood-api.service';
+import { FeedbackService } from '../../core/feedback.service';
 import { TagService } from '../../core/tag.service';
 import {
   BirthdayEntry,
@@ -18,7 +20,6 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { boardIcon } from '../../core/board-icons';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
@@ -26,23 +27,32 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
- * Forum index with the XenForo structure: slim welcome notice, header panel
- * with search and view tabs, category blocks whose rows show icon, title,
- * message stats and the latest reply, plus a widget rail (talk promo, team
- * online, crisis resources, community stats, birthdays, tags and presence).
+ * Forum index: editorial welcome, category rows and a community widget rail.
  */
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [BusyDirective, TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, IllustrationComponent],
+  imports: [
+    BusyDirective,
+    TPipe,
+    CrisisLineComponent,
+    AppIconComponent,
+    RouterLink,
+    AvatarComponent,
+    RelativeTimePipe,
+    MemberHoverDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
 export class HomeComponent {
   private readonly api = inject(ForumApi);
+  private readonly moodApi = inject(MoodApi);
   readonly auth = inject(AuthStore);
   private readonly i18n = inject(I18nService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(FeedbackService);
 
   private readonly tagService = inject(TagService);
 
@@ -93,7 +103,9 @@ export class HomeComponent {
     this.tagService.cloud(14).subscribe({ next: (tags) => this.tagCloud.set(tags), ...quiet });
     this.api.birthdays(7).subscribe({ next: (entries) => this.birthdays.set(entries), ...quiet });
     if (this.auth.isAuthenticated()) {
-      this.api.moodSummary().subscribe({ next: (summary) => this.applyMood(summary), ...quiet });
+      this.moodApi
+        .moodSummary()
+        .subscribe({ next: (summary) => this.applyMood(summary), ...quiet });
     }
   }
 
@@ -114,6 +126,49 @@ export class HomeComponent {
   }
 
   /** Applies a journal snapshot and pre-fills today's check-in. */
+  /** Unwrites today's check-in; the widget goes back to «how are you today?» (S-99). */
+  forgetMoodToday(): void {
+    if (this.moodBusy()) {
+      return;
+    }
+    this.moodBusy.set(true);
+    this.moodApi.forgetMoodToday().subscribe({
+      next: (summary) => {
+        this.moodBusy.set(false);
+        this.pickedMood.set(null);
+        this.moodNote.set('');
+        this.applyMood(summary);
+      },
+      error: () => this.moodBusy.set(false),
+    });
+  }
+
+  /** Erases the whole journal after a confirmation: the member's words are theirs to unwrite (S-99). */
+  async clearMoodJournal(): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: this.i18n.t('Borrar todo el diario de ánimo'),
+      message: this.i18n.t(
+        'Se borrarán todos tus registros y notas, también su historial. Nadie más los ve ni los verá; esta acción no se puede deshacer.',
+      ),
+      confirmLabel: this.i18n.t('Borrar el diario'),
+      danger: true,
+    });
+    if (!ok || this.moodBusy()) {
+      return;
+    }
+    this.moodBusy.set(true);
+    this.moodApi.clearMoodJournal().subscribe({
+      next: () => {
+        this.moodBusy.set(false);
+        this.pickedMood.set(null);
+        this.moodNote.set('');
+        this.mood.set({ today: null, streak: 0, longest: 0, recent: [] });
+        this.toast.success(this.i18n.t('Diario de ánimo borrado.'));
+      },
+      error: () => this.moodBusy.set(false),
+    });
+  }
+
   private applyMood(summary: MoodSummary): void {
     this.mood.set(summary);
     if (summary.today) {
@@ -138,7 +193,7 @@ export class HomeComponent {
       return;
     }
     this.moodBusy.set(true);
-    this.api.saveMood(value, this.moodNote().trim()).subscribe({
+    this.moodApi.saveMood(value, this.moodNote().trim()).subscribe({
       next: (summary) => {
         this.moodBusy.set(false);
         this.applyMood(summary);
@@ -184,12 +239,14 @@ export class HomeComponent {
     this.api.markForumRead(slug).subscribe({
       next: () => {
         this.setBoardMarking(slug, false);
-        this.groups.update((groups) => groups.map((group) => ({
-          ...group,
-          forums: group.forums.map((forum) => forum.slug === slug
-            ? { ...forum, unread: false, newThreads: 0 }
-            : forum),
-        })));
+        this.groups.update((groups) =>
+          groups.map((group) => ({
+            ...group,
+            forums: group.forums.map((forum) =>
+              forum.slug === slug ? { ...forum, unread: false, newThreads: 0 } : forum,
+            ),
+          })),
+        );
       },
       error: () => this.setBoardMarking(slug, false),
     });
@@ -226,5 +283,4 @@ export class HomeComponent {
   communityOnlineCount(): number {
     return Math.max(this.membersOnlineOnly().length, this.onlineTotal() - this.teamOnline().length);
   }
-
 }

@@ -152,6 +152,8 @@ export interface SanctionAppeal {
 
 export interface SanctionView {
   banned: boolean;
+  /** Identifies the decision shown, so a draft cannot be sent against a later sanction. */
+  banId?: number | null;
   reason: string | null;
   issuedByUsername: string | null;
   createdAt: string | null;

@@ -62,6 +62,12 @@ class ForumResourceFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Referencia actualizada"))
                 .andExpect(jsonPath("$.categorySlug").value("guias"));
         getAs("/api/categories/ansiedad/resources/" + key, null).andExpect(status().isNotFound());
+
+        // Each staff change to a resource page leaves a trace with its reference and title (S-108).
+        assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "EquipoSerenidad".equals(entry.getActor()) && entry.getDetail().contains(key))
+                .map(entry -> entry.getAction()))
+                .contains("resource_published", "resource_updated");
     }
 
     @Test

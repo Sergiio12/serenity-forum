@@ -1,0 +1,187 @@
+/* Shared queue surfaces: Angular scopes component styles, so both the
+   console and its safety-queue child include these rather than relying on
+   a parent selector leaking into the child. */
+@mixin surface {
+
+.report-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.2rem;
+  margin-bottom: 0.8rem;
+
+  &.resolved { border-left-color: var(--line); }
+
+  &.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .pick {
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  .meta {
+    color: var(--text-faint);
+    font-size: 0.8rem;
+  }
+
+  /* El contenido denunciado, legible sin salir de la cola. */
+  .reported {
+    margin: 0.1rem 0 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border-left: 2px solid var(--line-strong);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--panel-raised);
+
+    .reported-text {
+      margin: 0;
+      color: var(--text-strong);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text-faint);
+    }
+
+    a.username-link { color: var(--accent); font-weight: 600; }
+  }
+
+  .sensitive-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: var(--radius-sm);
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .reason {
+    margin: 0.2rem 0;
+    color: var(--text-strong);
+    font-size: 1rem;
+  }
+
+  .target {
+    margin: 0.2rem 0 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+
+    a { color: var(--accent); }
+
+    .jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 1.5rem; /* 24 px: en móvil baja de línea y queda pegado al título (2.5.8, U-59) */
+      margin-left: 0.5rem;
+      font-size: 0.8rem;
+    }
+  }
+
+  .handled {
+    margin: 0.4rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.status-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: var(--radius-sm);
+  padding: 0.18rem 0.5rem;
+
+  &.open {
+    background: rgb(231 76 60 / 0.16);
+    color: var(--danger-text);
+  }
+
+  &.resolved {
+    background: rgb(46 168 134 / 0.10);
+    color: var(--brand);
+  }
+
+  &.dismissed {
+    background: rgb(140 150 165 / 0.16);
+    color: var(--text-muted);
+  }
+
+  /* Cuarentena: retenido a la espera de veredicto. */
+  &.pending {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  &.sensitive {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 2.2rem 1rem;
+
+  .empty-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 0.6rem;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  p { margin: 0; }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+}

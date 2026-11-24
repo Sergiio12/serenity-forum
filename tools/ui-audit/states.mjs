@@ -6,11 +6,13 @@
 //
 // Hallazgos (TSV en stdout: ancho, tema, ruta, estado, control, métrica, valor):
 //   text          texto por debajo de 4.5:1 (3:1 si es grande: ≥ 24 px, o ≥ 18.66 px en negrita)
+//   placeholder   pista visible de un campo por debajo del contraste de texto AA
 //   icon          botón solo-icono con el icono por debajo de 3:1
 //   field-border  campo cuyo borde no llega a 3:1 frente a su entorno y cuyo fondo
 //                 tampoco se distingue (1.4.11: el límite del componente debe verse)
 //   focus         al recibir el foco del teclado no cambia ni el contorno ni la sombra
 //   static-text   texto que no es un control (párrafos, chips, metadatos) por debajo de AA en reposo
+//   clipped       una capa posicionada sale de la pantalla o corta contenido en horizontal
 //
 // Además de lo que hay en pantalla al cargar, abre las capas que solo existen tras un
 // clic (LAYERS: menús de la cabecera, ficha de reacciones, selector, menú del mensaje,
@@ -20,7 +22,7 @@
 //      SERENITY_STATES_PAGES=/ruta,/otra para medir rutas que no están en la lista fija;
 //      SERENITY_STATES_THEMES=light,dark,calm-light,calm-dark para incluir el modo calma)
 
-import { GUEST_ONLY, PAGES, launch, signIn, spanish } from './browser.mjs';
+import { GUEST_ONLY, PAGES, PRIVATE, launch, signIn, spanish } from './browser.mjs';
 
 const base = process.env.SERENITY_BASE ?? 'http://localhost:4200';
 const api = process.env.SERENITY_API ?? 'http://localhost:8080';
@@ -64,23 +66,34 @@ const LAYERS = [
   { path: '/', steps: ['.bell-btn'], scope: '.bell-dropdown' },
   { path: '/', steps: ['.user-btn'], scope: '.account-menu' },
   { path: '/', steps: ['.nav-toggle'], scope: '.main-nav.open', widths: [390] },
+  { path: '/', steps: ['.search-toggle'], scope: '.search-bar', widths: [320, 390, 768] },
+  { path: '/c/ansiedad', steps: ['[id^="category-pick-"]'], scope: '.inline-mod-bar', returnTo: '[id^="category-pick-"]' },
   // La ficha de miembro: el clic en el avatar la deja fijada (en táctil no hay hover).
   { path: '/t/4', steps: ['.postbit app-avatar'], scope: '.hover-layer' },
   { path: '/t/4', steps: ['.reactors-btn'], scope: '.reactors-card' },
   { path: '/t/4', steps: ['.picker-btn'], scope: '.picker' },
-  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu' },
+  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu', layout: 'compact' },
   // Se denuncia el primer mensaje que lo permita: ni los del equipo ni los propios lo ofrecen.
-  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Denunciar'], scope: '.report-dialog' },
-  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Denunciar'], scope: '.report-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="report"]'], scope: '.report-dialog', layout: 'expanded' },
+  { path: '/t/4', steps: ['*[data-action="warn"]'], scope: '.warn-dialog', layout: 'expanded' },
   { path: '/t/4', steps: ['texto=Prefijo y etiquetas'], scope: '.decorate-dialog' },
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu' },
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog' },
+  { path: '/t/4', steps: ['#thread-manage'], scope: '.staff-panel', returnTo: '#thread-manage' },
+  { path: '/t/4', steps: ['.mod-pick'], scope: '.inline-mod-bar', returnTo: '.mod-pick' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu:not(.actions-direct)', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['texto=Avisar'], scope: '.warn-dialog', layout: 'expanded' },
   // Diálogos que preceden a una acción: medirlos no la ejecuta (Escape cancela; nunca se pulsa Enter).
-  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog' },
-  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog' },
-  // Diálogos de las consolas (U-58). «Ficha» solo existe con alguna sanción en el historial
-  // (semilla-demo.py deja una levantada): sin datos se omite.
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog', layout: 'compact' },
+  { path: '/miembros/nube_tinta', steps: ['texto^=Suspender'], scope: '.ban-dialog', layout: 'expanded' },
+  { path: '/miembros/nube_tinta', steps: ['.staff-notes .note-remove'], scope: '.confirm-dialog' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="delete"]'], scope: '.confirm-dialog', layout: 'expanded' },
+  // Diálogos de las consolas: la ficha activa muestra «Levantar», la histórica solo «Cerrar».
+  // Sin datos se omiten; SERENITY_STATES_BANS_FIXTURE las prueba sin escribir en la API.
   { path: '/moderacion?pestana=sanciones', steps: ['texto=Nueva sanción'], scope: '.ban-dialog' },
+  { path: '/moderacion?pestana=sanciones', steps: ['texto=Ficha'], scope: '.ban-detail-dialog' },
   { path: '/moderacion?pestana=sanciones', steps: ['texto=Historial', 'texto=Ficha'], scope: '.ban-detail-dialog' },
   { path: '/admin', steps: ['texto=Permisos'], scope: '.permissions-dialog' },
   // Paneles en línea que sustituyen a su botón (U-59/U-60): se cierran con su «Cancelar»
@@ -89,7 +102,9 @@ const LAYERS = [
   // panel. «Editar perfil» solo existe en el perfil propio (nube_tinta) y «Editar» en el muro solo
   // para el equipo: con la otra cuenta se omiten.
   { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Editar'], scope: '.edit-area', close: 'texto=Cancelar',
-    closeIn: '.post:has(.edit-area)' },
+    closeIn: '.post:has(.edit-area)', layout: 'compact' },
+  { path: '/t/4', steps: ['*[data-action="edit"]'], scope: '.edit-area', close: 'texto=Cancelar',
+    closeIn: '.post:has(.edit-area)', returnTo: '.post-expanded-actions [data-action="edit"]', layout: 'expanded' },
   { path: '/miembros/nube_tinta', steps: ['texto=Editar'], scope: '.wall-edit-area', close: 'texto=Cancelar',
     returnTo: '[id^="wall-edit-"]' },
   { path: '/miembros/nube_tinta', steps: ['texto=Editar perfil'], scope: '.edit-form', close: 'texto=Cancelar', returnTo: '#edit-profile' },
@@ -183,12 +198,24 @@ function measureInPage(index) {
   const large = size >= 24 || (size >= 18.66 && bold);
   const svg = el.querySelector('svg');
   const icon = svg ? parse(getComputedStyle(svg).color) : null;
+  // Un icono puede vivir sobre un fondo propio (p. ej. la perilla blanca de un
+  // interruptor); se contrasta con ese fondo compuesto, no con el de su botón.
+  const iconBg = svg && icon ? backgroundOf(svg, getComputedStyle(svg), icon).bg : bg;
   const border = parse(cs.borderTopColor);
   const hasBorder = cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0 && border[3] > 0;
+  let placeholder = null, placeholderLarge = false;
+  if (el.matches('input:placeholder-shown, textarea:placeholder-shown')) {
+    const hint = getComputedStyle(el, '::placeholder'), color = parse(hint.color);
+    color[3] *= Number(hint.opacity);
+    const hintBg = backgroundOf(el, cs, color).bg;
+    placeholder = ratio(color[3] < 1 ? blend(color, hintBg) : color, hintBg);
+    const hintSize = parseFloat(hint.fontSize);
+    placeholderLarge = hintSize >= 24 || (hintSize >= 18.66 && parseInt(hint.fontWeight, 10) >= 700);
+  }
   return {
     text: text ? ratio(textFg[3] < 1 ? blend(textFg, textBg) : textFg, textBg) : null,
-    large,
-    icon: !text && icon ? ratio(icon[3] < 1 ? blend(icon, bg) : icon, bg) : null,
+    large, placeholder, placeholderLarge,
+    icon: !text && icon ? ratio(icon[3] < 1 ? blend(icon, iconBg) : icon, iconBg) : null,
     border: hasBorder ? ratio(border[3] < 1 ? blend(border, behind) : border, behind) : null,
     surface: ratio(bg, behind),
     outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 ? `${cs.outlineColor} ${cs.outlineWidth}` : '',
@@ -226,6 +253,24 @@ function auditTextInPage(controls, root) {
     const value = ratio(fg[3] < 1 ? blend(fg, bg) : fg, bg);
     const floor = large ? 3 : 4.5;
     if (value < floor) out.push({ label: `${key.split('|')[0]} «${n.nodeValue.trim().slice(0, 18)}»`, value, floor });
+  }
+  return out;
+}
+
+/** Detecta popovers cortados por los lados, incluso si el centro de sus botones sigue visible. */
+function clippedLayerInPage(root) {
+  const el = document.querySelector(root);
+  if (!el) return [];
+  const css = getComputedStyle(el);
+  if (css.position !== 'fixed' && css.position !== 'absolute') return [];
+  const box = el.getBoundingClientRect();
+  const out = [];
+  if (box.left < -1 || box.right > innerWidth + 1) {
+    out.push(`el panel sale de la pantalla (${Math.round(box.left)}–${Math.round(box.right)} de ${innerWidth} px)`);
+  }
+  const excess = el.scrollWidth - el.clientWidth;
+  if (excess > 1 && !/auto|scroll/.test(css.overflowX)) {
+    out.push(`el contenido queda cortado ${excess} px en horizontal`);
   }
   return out;
 }
@@ -309,7 +354,8 @@ function collectInPage(selector, max, root) {
     const host = el.closest('[class*="component"], app-root > *, [ng-version] > *');
     const classes = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => !/^(ng-|cdk-|mat-|active|open|is-)/.test(c)).slice(0, 3).join('.') : '';
     const kind = el.tagName === 'INPUT' ? `input[${el.type}]` : el.tagName.toLowerCase();
-    return `${host ? host.tagName.toLowerCase() + ' ' : ''}${kind}${classes ? '.' + classes : ''}`;
+    const hint = el.matches('input:placeholder-shown, textarea:placeholder-shown') ? '[placeholder]' : '';
+    return `${host ? host.tagName.toLowerCase() + ' ' : ''}${kind}${hint}${classes ? '.' + classes : ''}`;
   };
   const seen = new Map();
   const scoped = root ? selector.split(',').map((part) => `${root} ${part.trim()}`).join(', ') : selector;
@@ -556,6 +602,12 @@ async function auditControls(tab, width, path, root, counters) {
       console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\tstatic-text\t${t.value.toFixed(2)}:1 (suelo ${t.floor})`);
     }
     if (theme === THEMES[0]) {
+      if (root) {
+        for (const detail of await tab.evaluate(clippedLayerInPage, root)) {
+          counters.findings++;
+          console.log(`${width}\t${theme}\t${where}\trest\t${root}\tclipped\t${detail}`);
+        }
+      }
       for (const c of await tab.evaluate(coveredInPage, TARGETS, root ?? null)) {
         counters.findings++;
         console.log(`${width}\t${theme}\t${where}\trest\t${c.label}\tcovered\tel centro lo tapa ${c.by}`);
@@ -598,6 +650,17 @@ async function auditControls(tab, width, path, root, counters) {
       for (const [state, m] of states) {
         const floor = m.large ? 3 : 4.5;
         if (m.text !== null && m.text < floor) report(state, 'text', `${m.text.toFixed(2)}:1 (suelo ${floor})`);
+        const hintFloor = m.placeholderLarge ? 3 : 4.5;
+        if (m.placeholder !== null) {
+          if (!Number.isFinite(m.placeholder)) {
+            report(state, 'placeholder', 'no se pudo calcular el contraste');
+          } else {
+            const samples = m.placeholderLarge ? counters.placeholderLarge : counters.placeholderNormal;
+            samples.count++;
+            samples.minimum = Math.min(samples.minimum, m.placeholder);
+            if (m.placeholder < hintFloor) report(state, 'placeholder', `${m.placeholder.toFixed(2)}:1 (suelo ${hintFloor})`);
+          }
+        }
         if (m.icon !== null && m.icon < 3) report(state, 'icon', `${m.icon.toFixed(2)}:1 (suelo 3)`);
         if (m.field && state !== 'hover' && (m.border === null || m.border < 3) && m.surface < 1.5) {
           report(state, 'field-border', `borde ${m.border === null ? '—' : m.border.toFixed(2) + ':1'}, fondo ${m.surface.toFixed(2)}:1`);
@@ -615,7 +678,46 @@ async function auditControls(tab, width, path, root, counters) {
    para que lo que deja `animation-fill-mode` (p. ej. un transform que crea contexto de
    apilamiento y tapa un menú) siga ahí y la prueba de «cubierto» lo vea. */
 const FREEZE = '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }';
-const counters = { findings: 0, measured: 0, layers: 0 };
+
+/** Optional deterministic fixtures; block every write, including background activity. */
+async function installAuditFixtures(page) {
+  const notes = process.env.SERENITY_STATES_STAFF_NOTES_FIXTURE === '1';
+  const bans = process.env.SERENITY_STATES_BANS_FIXTURE === '1';
+  if (!notes && !bans && process.env.SERENITY_STATES_PROFILE_POINTS_FIXTURE !== '1') return;
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = new URL(request.url()), { pathname } = url;
+    if (notes && request.method() === 'GET' && pathname === '/api/moderation/users/nube_tinta/notes') {
+      void request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify([{
+        id: 9101, authorUsername: user, note: 'Nota de prueba para comprobar la legibilidad.', createdAt: '2026-10-01T10:00:00Z',
+      }]) }).catch(() => {});
+    } else if (bans && request.method() === 'GET' && pathname === '/api/moderation/bans') {
+      const history = url.searchParams.get('filter') === 'history';
+      const item = { id: 9102, username: 'persona_de_prueba', issuedByUsername: 'EquipoSerenidad',
+        reason: 'Motivo de ejemplo para revisar una sanción y la legibilidad de su ficha detallada.',
+        createdAt: '2026-10-01T10:00:00Z', expiresAt: null, remainingSeconds: -1,
+        liftedAt: history ? '2026-10-02T10:00:00Z' : null, liftedByUsername: history ? 'EquipoSerenidad' : null,
+        liftNote: history ? 'Revisión concluida.' : null };
+      const body = { items: [item], page: 0, size: 15, totalElements: 1, totalPages: 1 };
+      void request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
+    } else if (pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+      void request.respond({ status: 503, contentType: 'application/json', body: '{}' }).catch(() => {});
+    } else { void request.continue().catch(() => {}); }
+  });
+}
+
+/** Render the warning-points error without sending a moderation mutation. */
+async function showPointsFailure(page, route) {
+  if (process.env.SERENITY_STATES_PROFILE_POINTS_FIXTURE !== '1' || route !== '/miembros/nube_tinta') return;
+  await page.waitForSelector('.profile-warning-points');
+  await page.evaluate(() => window.ng.getComponent(document.querySelector('app-profile')).warningPointsFailed.set(true));
+  await page.waitForSelector('.profile-points-retry');
+}
+
+const counters = {
+  findings: 0, measured: 0, layers: 0,
+  placeholderNormal: { count: 0, minimum: Infinity }, placeholderLarge: { count: 0, minimum: Infinity },
+};
 for (const width of WIDTHS) {
   const browser = await launch({ width, height: HEIGHT }, { defaultFontSize: FONT });
   try {
@@ -626,6 +728,7 @@ for (const width of WIDTHS) {
     await anonymous.setViewport({ width, height: HEIGHT, deviceScaleFactor: 1 });
     await spanish(anonymous);
     await signIn(page, base, api, user, password);
+    await installAuditFixtures(page);
     for (const path of ROUTES) {
       if (filter && !path.includes(filter)) continue;
       const tab = GUEST_ONLY.includes(path) ? anonymous : page;
@@ -641,10 +744,13 @@ for (const width of WIDTHS) {
       }
       await tab.addStyleTag({ content: FREEZE });
       await tab.evaluate(installHelpers);
+      await showPointsFailure(tab, path);
       await auditControls(tab, width, path, null, counters);
       if (width === WIDTHS[0]) await auditOutline(tab, width, path, counters);
       if (width <= 480) await auditFocusObscured(tab, width, path, counters);
-      for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
+      const expandedActions = await tab.evaluate(() => matchMedia('(min-width: 60em)').matches);
+      for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width))
+        && (!l.layout || l.layout === (expandedActions ? 'expanded' : 'compact')))) {
         // La capa anterior se cerró con Escape o con su «Cancelar»; si algo quedó abierto se recarga la página.
         if (await tab.$(`[role="dialog"], [role="alertdialog"], [role="menu"], ${ANY_LAYER}`) !== null) {
           try {
@@ -684,44 +790,54 @@ for (const [width, fontSize] of REFLOW) {
     await spanish(anonymous);
     for (const tab of [page, anonymous]) await tab.setViewport({ width, height: 800, deviceScaleFactor: 1 });
     await signIn(page, base, api, user, password);
+    await installAuditFixtures(page);
     {
       const rootFont = `${fontSize}px`;
       for (const path of ROUTES) {
         if (filter && !path.includes(filter)) continue;
-        const tab = GUEST_ONLY.includes(path) ? anonymous : page;
-        await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
-        await pause(250);
-        const excess = await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        if (excess <= 1) continue;
-        counters.findings++;
-        // El culpable: el elemento más externo que asoma por la derecha.
-        const culprit = await tab.evaluate(() => {
-          const W = document.documentElement.clientWidth;
-          const name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
-          // Lo que asoma dentro de una tira con desplazamiento propio no empuja la página.
-          const inStrip = (el) => {
-            for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-              if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) return true;
+        const isPrivate = PRIVATE.some((route) => path === route || path.startsWith(route + '?') || path.startsWith(route + '/'));
+        const tabs = GUEST_ONLY.includes(path) ? [[anonymous, 'invitado']]
+          : [[page, 'sesión'], ...(!isPrivate ? [[anonymous, 'invitado']] : [])];
+        for (const [tab, viewer] of tabs) {
+          await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+          await pause(250);
+          const excess = await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          if (excess <= 1) continue;
+          counters.findings++;
+          // El culpable: el elemento más externo que asoma por la derecha.
+          const culprit = await tab.evaluate(() => {
+            const W = document.documentElement.clientWidth;
+            const name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
+            // Lo que asoma dentro de una tira con desplazamiento propio no empuja la página.
+            const inStrip = (el) => {
+              for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+                if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) return true;
+              }
+              return false;
+            };
+            for (const el of document.querySelectorAll('body *')) {
+              const r = el.getBoundingClientRect();
+              const parent = el.parentElement;
+              if (r.right > W + 1 && r.width > 0 && !inStrip(el) && !(parent && parent !== document.body && parent.getBoundingClientRect().right > W + 1)) {
+                return `${name(el)}${parent ? ' en ' + name(parent) : ''}`;
+              }
             }
-            return false;
-          };
-          for (const el of document.querySelectorAll('body *')) {
-            const r = el.getBoundingClientRect();
-            const parent = el.parentElement;
-            if (r.right > W + 1 && r.width > 0 && !inStrip(el) && !(parent && parent !== document.body && parent.getBoundingClientRect().right > W + 1)) {
-              return `${name(el)}${parent ? ' en ' + name(parent) : ''}`;
-            }
-          }
-          return '?';
-        });
-        console.log(`${width}\tletra ${rootFont}\t${path}\trest\t-\treflow\tla página se desplaza ${excess} px en horizontal (${culprit})`);
+            return '?';
+          });
+          console.log(`${width}\tletra ${rootFont}\t${path} (${viewer})\trest\t-\treflow\tla página se desplaza ${excess} px en horizontal (${culprit})`);
+        }
       }
     }
   } finally {
     await browser.close();
   }
 }
+const placeholderSummary = (samples, label) => samples.count
+  ? `${samples.count} ${label}, mínimo ${samples.minimum.toFixed(2)}:1`
+  : `0 ${label}`;
 console.error(`ui-states: ${counters.findings} hallazgo(s) en ${counters.measured} controles medidos `
   + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px, alto ${HEIGHT} px, letra ${FONT} px`
-  + `${REFLOW.length ? ', reflujo ' + REFLOW.map(([w, f]) => `${w} px/letra ${f} px`).join(', ') : ''}).`);
+  + `${REFLOW.length ? ', reflujo ' + REFLOW.map(([w, f]) => `${w} px/letra ${f} px`).join(', ') : ''}).\n`
+  + `Pistas visibles por estado: ${placeholderSummary(counters.placeholderNormal, 'normales')}; `
+  + `${placeholderSummary(counters.placeholderLarge, 'grandes')}.`);
 process.exitCode = 0;

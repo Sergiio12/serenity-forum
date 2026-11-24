@@ -1,0 +1,27 @@
+<app-breadcrumbs [items]="[{ label: ('Notificaciones' | t), link: '/notificaciones' }, { label: ('Notificación' | t) }]" />
+
+@if (loading()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (missing()) {
+  <div class="empty-state">
+    <app-icon name="bell" [size]="26" aria-hidden="true" />
+    <h1>{{ 'Esta notificación ya no está disponible' | t }}</h1>
+    <a class="btn btn-ghost" routerLink="/notificaciones"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver a las notificaciones' | t }}</a>
+  </div>
+} @else if (failed()) {
+  <app-load-error [level]="1" [title]="'No pudimos cargar la notificación' | t" (retry)="load()" />
+  <a class="back-link" routerLink="/notificaciones">{{ 'Volver a las notificaciones' | t }}</a>
+} @else if (notice(); as item) {
+  <div class="page-head">
+    <div>
+      <h1><app-icon [name]="kind(item.type).icon" [size]="18" aria-hidden="true" /> {{ kind(item.type).label | t }}</h1>
+      <p class="subtitle"><time [attr.datetime]="item.createdAt">{{ item.createdAt | timeAgo }}</time></p>
+    </div>
+  </div>
+  <article class="card notice-detail">
+    <p>{{ item.message }}</p>
+  </article>
+  <a class="btn btn-ghost back-link" routerLink="/notificaciones">
+    <app-icon name="chevron-left" [size]="14" aria-hidden="true" /> {{ 'Volver a las notificaciones' | t }}
+  </a>
+}

@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -90,6 +91,23 @@ class NotificationFlowTest extends BaseIntegrationTest {
         var mention = jsonOf(getAs("/api/notifications", mentionedToken)).path("items").get(0);
         assertThat(mention.path("type").asText()).isEqualTo("MENTION");
         assertThat(mention.path("postId").asLong()).isEqualTo(lastPostOf(threadId).path("id").asLong());
+
+        // One message rings ten bells at most (S-114): the first ten names in
+        // order of appearance are notified, the rest stay as text.
+        StringBuilder crowd = new StringBuilder("Convoco a todo el mundo:");
+        String[] called = new String[MentionService.MAX_MENTIONS_PER_MESSAGE + 2];
+        for (int i = 0; i < called.length; i++) {
+            called[i] = registerNamed("multitud" + i);
+            crowd.append(" @").append(called[i]);
+        }
+        postAs("/api/threads/" + threadId + "/posts", writerToken,
+                "{\"content\":\"" + crowd + "\"}").andExpect(status().isCreated());
+        for (int i = 0; i < called.length; i++) {
+            long bells = jsonOf(getAs("/api/notifications", login(called[i], "Serenidad123")))
+                    .path("totalElements").asLong();
+            assertThat(bells).as("member " + i + " of the crowd")
+                    .isEqualTo(i < MentionService.MAX_MENTIONS_PER_MESSAGE ? 1 : 0);
+        }
 
         // a follow happens nowhere in particular: no message, no thread
         postAs("/api/members/" + writer + "/follow", mentionedToken, null).andExpect(status().isCreated());

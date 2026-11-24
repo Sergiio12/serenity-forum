@@ -24,8 +24,8 @@
     z-index: var(--z-nav, 50);
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    height: var(--dock-h);
+    grid-auto-columns: minmax(0, 1fr);
+    min-height: var(--dock-h);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: color-mix(in srgb, var(--panel) 92%, transparent);
     backdrop-filter: blur(10px);
@@ -42,10 +42,12 @@
       justify-items: center;
       align-content: center;
       gap: 0.2rem;
+      min-width: 0;
       min-height: 44px;
       color: var(--text-muted);
-      font-size: 0.68rem;
+      font-size: 0.75rem;
       font-weight: 600;
+      line-height: 1.1;
       letter-spacing: 0.01em;
       text-decoration: none;
       transition: color 0.15s ease;
@@ -54,6 +56,7 @@
       &:focus-visible { outline: none; box-shadow: inset var(--ring); border-radius: var(--radius-sm); }
     }
 
+    a > span:not(.dock-icon) { text-align: center; overflow-wrap: anywhere; }
     .dock-icon { position: relative; display: inline-grid; }
 
     .dock-badge {
@@ -72,6 +75,41 @@
       font-variant-numeric: tabular-nums;
     }
   }
+}
+
+/* En una ventana muy baja reducimos solo el aire de la barra. La reserva
+   sigue creciendo con la letra para que los rótulos partidos no se recorten. */
+@media (max-width: 44.99375em) and (max-height: 320px) {
+  :root { --dock-h: calc(min(3.6rem, max(64px, 3rem)) + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 12.5em) and (max-height: 320px) {
+  :root { --dock-h: calc(min(3.6rem, max(64px, 3.4rem)) + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Con la letra al 200 % cinco columnas dejan unos 60 px y los rótulos se
+   partían letra a letra («Nove/dade/s»). Tres columnas en dos filas conservan
+   las palabras completas y cada acceso sigue midiendo al menos 44 px. La
+   altura real la publica FeedbackPositionDirective en --dock-h. */
+@media (max-width: 12.5em) {
+  .mobile-dock {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0.15rem;
+    padding-block: 0.2rem;
+  }
+
+  .mobile-dock a {
+    font-size: 0.62rem;
+
+    > span:not(.dock-icon) { overflow-wrap: break-word; hyphens: auto; }
+  }
+}
+
+/* En una ventana muy baja la búsqueda ocupa el hueco del dock. Se retira
+   solo mientras está abierta para que campo y botón sigan siendo pulsables. */
+@media (max-width: 44.99375em) and (max-height: 12.5em) {
+  .mobile-dock.search-open { visibility: hidden; pointer-events: none; }
 }
 
 /* ===== Volver arriba ===== */
@@ -100,7 +138,8 @@
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
 
-  &.visible {
+  &.visible,
+  &:focus-visible {
     opacity: 1;
     transform: none;
     pointer-events: auto;
@@ -115,4 +154,23 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-dock,
   .back-to-top { transition: none; }
+}
+
+/* En una ventana muy baja con letra ampliada, el campo enfocado, los avisos
+   y su botón no caben entre la cabecera y el dock. Dejar la barra en el flujo
+   evita que vuelva a cubrir un objetivo durante un clic o al enfocar. Sus
+   accesos siguen al final; al recuperar altura vuelve a quedar fija. */
+@media (max-width: 44.99375em) and (max-height: 10em) {
+  :root { --dock-h: 0px; }
+
+  .mobile-dock { position: static; }
+  .mobile-dock.is-hidden:not(:focus-within) { transform: none; }
+  .mobile-dock.search-open { visibility: visible; pointer-events: auto; }
+
+  .back-to-top {
+    position: static;
+    display: flex;
+    margin: 0.5rem max(0.5rem, env(safe-area-inset-right, 0px))
+      calc(0.5rem + env(safe-area-inset-bottom, 0px)) auto;
+  }
 }

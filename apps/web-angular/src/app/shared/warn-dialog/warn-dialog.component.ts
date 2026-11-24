@@ -63,6 +63,7 @@ export class WarnDialogComponent {
   }
 
   submit(): void {
+    if (this.busy()) { return; }
     const reason = this.reason().trim();
     if (reason.length < WARN_REASON_MIN) {
       this.error.set(`Explica el motivo del aviso con al menos ${WARN_REASON_MIN} caracteres.`);

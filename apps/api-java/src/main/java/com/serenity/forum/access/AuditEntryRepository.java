@@ -3,6 +3,7 @@ package com.serenity.forum.access;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -54,4 +55,17 @@ public interface AuditEntryRepository extends JpaRepository<AuditEntry, Long> {
             order by count(entry) desc, entry.action asc
             """)
     List<Object[]> actionHistogram();
+    /**
+     * Rewrites the detail of the sign-in alerts older than the login-address
+     * retention (S-90): the address those rows kept outlived the history it
+     * came from. Rows already written without an address (the network only)
+     * do not match the {@code ': '} the old wording used.
+     */
+    @Modifying
+    @Query("""
+            update AuditEntry entry set entry.detail = :detail
+            where entry.action = 'login_new_address' and entry.createdAt < :before
+              and entry.detail like '%: %'
+            """)
+    int forgetAddressesBefore(@Param("before") Instant before, @Param("detail") String detail);
 }

@@ -70,6 +70,12 @@ public class NotificationController {
         return notificationService.list(principal.getUsername(), page, size, unread);
     }
 
+    /** One notification of the logged-in member, even when its content was removed. */
+    @GetMapping("/{id}")
+    public NotificationDto detail(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        return notificationService.detail(id, principal.getUsername());
+    }
+
     /**
      * Counts the unread notifications of the logged-in member.
      */

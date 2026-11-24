@@ -33,7 +33,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                 @if (digest.lastSentAt; as sent) { {{ 'Último envío: {date}.' | t: { date: dayLabel(sent) } }} }
               </p>
               <button class="btn btn-ghost" type="button" [appBusy]="busy()" (click)="cancel()">
-                {{ busy() ? ('Un momento…' | t) : ('Dejar de recibirlo' | t) }}
+                <app-icon name="mail" [size]="14" /> {{ busy() ? ('Un momento…' | t) : ('Dejar de recibirlo' | t) }}
               </button>
             }
             @case ('pending') {
@@ -42,9 +42,9 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
               </p>
               <div class="digest-actions">
                 <button class="btn btn-ghost btn-sm" type="button" [appBusy]="busy()" (click)="request()">
-                  {{ busy() ? ('Enviando…' | t) : ('Volver a enviar el enlace' | t) }}
+                  <app-icon name="mail" [size]="14" /> {{ busy() ? ('Enviando…' | t) : ('Volver a enviar el enlace' | t) }}
                 </button>
-                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()">{{ 'Cancelar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
               </div>
             }
             @default {
@@ -52,7 +52,7 @@ import { BusyDirective } from '../../shared/busy/busy.directive';
                 {{ 'Un correo a la semana, en texto plano, con lo que pasó en los hilos y etiquetas que sigues y lo más comentado del foro. Solo contenido público; te pediremos confirmar tu dirección antes del primer envío y cada correo lleva un enlace de baja de un clic.' | t }}
               </p>
               <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="request()">
-                {{ busy() ? ('Enviando…' | t) : ('Quiero recibirlo' | t) }}
+                <app-icon name="mail" [size]="14" /> {{ busy() ? ('Enviando…' | t) : ('Quiero recibirlo' | t) }}
               </button>
             }
           }

@@ -40,9 +40,17 @@ export class FocusOnShowDirective implements AfterViewInit {
   private readonly host = inject(ElementRef<HTMLElement>);
   /** Element focused before the overlay appeared: where the focus returns. */
   private readonly opener: Element | null = typeof document === 'undefined' ? null : document.activeElement;
+  private readonly openerGroup = this.opener?.closest('[data-responsive-actions]') ?? null;
+  private readonly openerAction = this.opener?.getAttribute('data-action') ?? null;
+  private initialFocusTimer: ReturnType<typeof setTimeout> | null = null;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.release());
+    inject(DestroyRef).onDestroy(() => {
+      if (this.initialFocusTimer !== null) { clearTimeout(this.initialFocusTimer); }
+      if (this.focusTimer !== null) { clearTimeout(this.focusTimer); }
+      this.release();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -50,8 +58,20 @@ export class FocusOnShowDirective implements AfterViewInit {
       lockScroll();
     }
     // The dialog enters with a short animation; the timeout lets it mount.
-    setTimeout(() => {
+    this.initialFocusTimer = setTimeout(() => {
+      this.initialFocusTimer = null;
       const element: HTMLElement = this.host.nativeElement;
+      if (!element.isConnected) { return; }
+      const active = document.activeElement;
+      // Do not undo a deliberate choice made inside the layer before this timer ran.
+      if (active && element.contains(active)) { return; }
+      if (!this.isModal()) {
+        // A newly opened modal or a deliberate focus change wins over a queued popover.
+        const blocked = Array.from(document.querySelectorAll('[aria-modal="true"]'))
+          .some((modal) => !modal.contains(element));
+        const moved = active !== null && active !== document.body && active !== this.opener;
+        if (blocked || moved) { return; }
+      }
       if (this.focusSelf()) {
         element.focus();
         return;
@@ -59,6 +79,27 @@ export class FocusOnShowDirective implements AfterViewInit {
       const field = element.querySelector<HTMLElement>(FIRST_FIELD)
         ?? element.querySelector<HTMLElement>(FIRST_BUTTON);
       (field ?? element).focus();
+    });
+  }
+
+  /** Reveal the whole focused control inside a short scrollable dialog, not the page behind it. */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent): void {
+    const target = event.target;
+    const host = this.host.nativeElement;
+    if (!this.isModal() || !(target instanceof HTMLElement) || target === host) { return; }
+    if (this.focusTimer !== null) { clearTimeout(this.focusTimer); }
+    // Wait for the browser's own caret scrolling, then correct only the card.
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      if (document.activeElement !== target || !host.contains(target) || host.scrollHeight <= host.clientHeight) { return; }
+      const bounds = host.getBoundingClientRect();
+      const top = bounds.top + host.clientTop;
+      const bottom = top + host.clientHeight;
+      const control = target.getBoundingClientRect();
+      const shift = control.height > host.clientHeight || control.top < top ? control.top - top
+        : control.bottom > bottom ? control.bottom - bottom : 0;
+      if (shift !== 0) { host.scrollTop += shift; }
     });
   }
 
@@ -93,9 +134,20 @@ export class FocusOnShowDirective implements AfterViewInit {
     const opener = this.opener;
     const active = document.activeElement;
     const focusInside = active === null || active === document.body || this.host.nativeElement.contains(active);
-    if (focusInside && opener instanceof HTMLElement && opener.isConnected) {
+    if (!focusInside) { return; }
+    if (opener instanceof HTMLElement && opener.isConnected) {
       opener.focus();
+      return;
     }
+    // A responsive group can replace the original trigger while a modal is open.
+    // Return to the corresponding inline action, or to the compact menu button.
+    if (!this.openerGroup?.isConnected) { return; }
+    const matching = this.openerAction
+      ? Array.from(this.openerGroup.querySelectorAll<HTMLElement>('[data-action]'))
+        .find((element) => element.dataset['action'] === this.openerAction)
+      : null;
+    const target = matching ?? this.openerGroup.querySelector<HTMLElement>('.actions-trigger, .actions-direct button, .actions-direct a');
+    target?.focus();
   }
 
   private isModal(): boolean {

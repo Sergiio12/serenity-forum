@@ -4,9 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 public interface SafetySignalRepository extends JpaRepository<SafetySignal, Long> {
 
     Optional<SafetySignal> findByPublicKey(String publicKey);
+
+    /** Lock before checking OPEN, so concurrent reviewers cannot both write a verdict. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from SafetySignal s where s.publicKey = :key")
+    Optional<SafetySignal> findByPublicKeyForReview(@Param("key") String publicKey);
 
     /**
      * The queue: open first, the strongest first, the newest first. Two

@@ -40,6 +40,32 @@ class MemberDirectoryFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void followerListsArePagedNewestFirstAndClampedLikeEveryPublicList() throws Exception {
+        String followed = registerNamed("seguida");
+        String first = registerNamed("primera");
+        String second = registerNamed("segunda");
+        String third = registerNamed("tercera");
+        for (String follower : List.of(first, second, third)) {
+            postAs("/api/members/" + followed + "/follow", login(follower, "Serenidad123"), null)
+                    .andExpect(status().isCreated());
+        }
+
+        JsonNode page = jsonOf(getAs("/api/members/" + followed + "/followers?page=0&size=2", null));
+        assertThat(usernames(page)).containsExactly(third, second);
+        assertThat(page.path("totalElements").asInt()).isEqualTo(3);
+        assertThat(page.path("totalPages").asInt()).isEqualTo(2);
+        assertThat(usernames(jsonOf(getAs("/api/members/" + followed + "/followers?page=1&size=2", null))))
+                .containsExactly(first);
+
+        // An absurd size is clamped, never served whole (S-104).
+        JsonNode clamped = jsonOf(getAs("/api/members/" + followed + "/followers?size=100000", null));
+        assertThat(clamped.path("size").asInt()).isEqualTo(100);
+        JsonNode following = jsonOf(getAs("/api/members/" + first + "/following?size=100000", null));
+        assertThat(usernames(following)).containsExactly(followed);
+        assertThat(following.path("size").asInt()).isEqualTo(100);
+    }
+
+    @Test
     void theFilterMatchesAnyPartOfTheUsernameIgnoringCase() throws Exception {
         String suffix = String.valueOf(System.nanoTime() % 1_000_000);
         register("Lirio" + suffix + "x");

@@ -27,8 +27,8 @@
       }
     </div>
     <div class="dialog-actions">
-      <button class="btn btn-ghost" type="button" (click)="close()">{{ 'Cancelar' | t }}</button>
-      <button class="btn btn-primary" type="button" [appBusy]="saving()" (click)="save()">{{ 'Guardar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="close()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+      <button class="btn btn-primary" type="button" [appBusy]="saving()" (click)="save()"><app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}</button>
     </div>
   </div>
 </div>

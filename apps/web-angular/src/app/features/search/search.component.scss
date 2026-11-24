@@ -56,11 +56,18 @@
   }
 }
 
-.page-head .subtitle .btn-link { padding: 0 0.15rem; vertical-align: baseline; }
-
 @media (max-width: 40em) {
   .filter-row { padding-inline: 0.75rem; }
-  .filter-box { flex: 1 1 45%; select { flex: 1; max-width: none; } }
+  /* Native selects size themselves to their longest option; let them fit the
+     available column instead of widening the page at large text sizes. */
+  .filter-box {
+    flex: 1 1 12rem;
+    flex-direction: column;
+    align-items: stretch;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    select { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+  }
   .reset-filters { margin-inline-start: 0; }
 }
 
@@ -112,6 +119,14 @@
 }
 
 section.card { margin-bottom: 1.25rem; }
+
+.search-limit {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0 0 1rem;
+  max-width: 68ch;
+}
 
 /* Etiquetas sugeridas cuando la búsqueda no encuentra nada. */
 .tag-suggestions {

@@ -1,34 +1,53 @@
-@if (loading()) {
-  <div class="skeleton-block" aria-hidden="true"></div>
-} @else if (failed()) {
-  <app-load-error [title]="'No pudimos cargar el registro' | t" (retry)="load()" />
-} @else if (entries(); as page) {
-  @if (page.items.length > 0 || filtering()) {
-    <div class="log-filters">
-      <select (change)="action.set($any($event.target).value)"
-              [attr.aria-label]="'Filtrar por tipo de acción' | t">
-        <!-- `selected` per option: a `[value]` on the select is applied before its options exist. -->
-        @for (option of actions; track option.value) {
-          <option [value]="option.value" [selected]="option.value === action()">{{ option.label | t }}</option>
-        }
-      </select>
-      <input type="text" [attr.placeholder]="'Filtrar por moderador…' | t" maxlength="30"
-             [attr.aria-label]="'Filtrar el registro por moderador' | t"
-             [value]="moderator()" (input)="moderator.set($any($event.target).value)"
-             (keyup.enter)="apply()" />
-      <button class="btn btn-ghost btn-sm" type="button" (click)="apply()">
-        <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
-      </button>
-      @if (filtering()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="clear()">
-          <app-icon name="close" [size]="13" /> {{ 'Quitar filtros' | t }}
-        </button>
-      }
+@if (canShow()) {
+<section class="log-panel" aria-labelledby="moderation-log-title">
+  <header class="log-heading">
+    <div class="log-heading-line">
+      <h2 #logTitle id="moderation-log-title" tabindex="-1"><app-icon name="list" [size]="16" aria-hidden="true" /> {{ 'Registro de moderación' | t }}</h2>
+      <app-queue-page-status [page]="loading() || failed() ? null : entries()" />
     </div>
+    <p>{{ 'Acciones del equipo, de la más reciente a la más antigua.' | t }}</p>
+  </header>
+  @if ((entries()?.items?.length ?? 0) > 0 || filtering()) {
+    <form class="log-filters" appStableImeSubmit [attr.aria-label]="'Registro de moderación' | t" (submit)="apply(); $event.preventDefault()">
+      <label class="log-filter" for="log-action-filter">
+        <span>{{ 'Tipo de acción' | t }}</span>
+        <select id="log-action-filter" name="action" (change)="action.set($any($event.target).value)">
+          <!-- `selected` per option: a `[value]` on the select is applied before its options exist. -->
+          @for (option of actions(); track option.value) {
+            <option [value]="option.value" [selected]="option.value === action()">{{ option.label | t }}</option>
+          }
+        </select>
+      </label>
+      <label class="log-filter" for="log-moderator-filter">
+        <span>{{ 'Moderador' | t }}</span>
+        <input id="log-moderator-filter" type="text" name="moderator" [attr.placeholder]="'Nombre de usuario' | t" maxlength="30"
+               [attr.aria-describedby]="moderatorPending() ? 'log-filter-hint' : null"
+               [value]="moderator()" (input)="moderator.set($any($event.target).value)" />
+      </label>
+      <div class="log-filter-actions">
+        <button class="btn btn-ghost btn-sm" type="submit">
+          <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
+        </button>
+        @if (filtering()) {
+          <button class="btn btn-ghost btn-sm clear-filter" type="button" (click)="clear()">
+            <app-icon name="close" [size]="13" /> {{ 'Quitar filtros' | t }}
+          </button>
+        }
+      </div>
+    </form>
+    @if (moderatorPending()) {
+      <p id="log-filter-hint" class="log-filter-hint" role="status">{{ 'Nombre sin aplicar. Pulsa Filtrar.' | t }}</p>
+    }
   }
+@if (failed()) {
+  <app-load-error [title]="'No pudimos cargar el registro' | t" [busy]="loading()" (retry)="retry()" />
+} @else if (loading()) {
+  <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (entries(); as page) {
   @if (page.items.length === 0) {
     <div class="empty-state">
-      @if (filtering()) {
+      @if (hasAppliedFilters()) {
         <p>{{ 'Ninguna acción coincide con los filtros.' | t }}</p>
       } @else {
         <p>{{ 'Aún no hay acciones registradas.' | t }}</p>
@@ -36,28 +55,30 @@
     </div>
   } @else {
     <div class="table-wrap">
-      <table class="log-table console-table" [attr.aria-label]="'Registro||bitácora' | t">
-        <thead>
-          <tr><th>{{ 'Acción' | t }}</th><th>{{ 'Objetivo' | t }}</th><th>{{ 'Detalle' | t }}</th><th>{{ 'Moderador' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
+      <table role="table" class="log-table console-table mobile-cards" [attr.aria-label]="'Registro||bitácora' | t">
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">{{ 'Acción' | t }}</th><th scope="col" role="columnheader">{{ 'Objetivo' | t }}</th><th scope="col" role="columnheader">{{ 'Detalle' | t }}</th><th scope="col" role="columnheader">{{ 'Moderador' | t }}</th><th scope="col" role="columnheader">{{ 'Cuándo' | t }}</th></tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (entry of page.items; track entry.id) {
-            <tr>
-              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
-              <td>
+            <tr role="row">
+              <td role="cell"><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
+              <td role="cell" [attr.data-label]="'Objetivo' | t">
+                <span>
                 @if (entry.targetType) {
-                  <span class="target-type">{{ entry.targetType | lowercase }}</span>
+                  <span class="target-type">{{ targetTypeLabel(entry.targetType) | t }}</span>
                 }
                 @if (entry.targetType === 'USUARIO') {
                   <a [routerLink]="['/miembros', entry.targetLabel]" [appMemberCard]="entry.targetLabel">{{ entry.targetLabel }}</a>
                 } @else {
                   {{ entry.targetLabel }}
                 }
+                </span>
               </td>
-              <td class="detail">{{ entry.detail || '—' }}</td>
-              <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
+              <td role="cell" class="detail" [attr.data-label]="'Detalle' | t">{{ entry.detail || '—' }}</td>
+              <td role="cell" [attr.data-label]="'Moderador' | t"><a [routerLink]="['/miembros', entry.moderatorUsername]"
                      [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>
-              <td>{{ entry.createdAt | timeAgo }}</td>
+              <td role="cell" [attr.data-label]="'Cuándo' | t"><time [attr.datetime]="entry.createdAt">{{ entry.createdAt | timeAgo }}</time></td>
             </tr>
           }
         </tbody>
@@ -68,4 +89,7 @@
                       (pageSelected)="goToPage($event)" />
     }
   }
+}
+
+</section>
 }

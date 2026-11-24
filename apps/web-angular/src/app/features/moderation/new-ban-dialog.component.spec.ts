@@ -1,40 +1,27 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
 
-import { Ban } from '../../core/models/api.models';
 import { FeedbackService } from '../../core/feedback.service';
-import { ModerationApi } from '../../core/moderation-api.service';
-import { NewBanDialogComponent } from './new-ban-dialog.component';
+import { NewBanDialogComponent, NewBanDraft, NewBanSubmission } from './new-ban-dialog.component';
 
 describe('NewBanDialogComponent', () => {
   let fixture: ComponentFixture<NewBanDialogComponent>;
   let toasts: string[];
-  let calls: Array<{ username: string; reason: string; duration: number | null }>;
-  let answer: () => ReturnType<ModerationApi['banUser']>;
-
-  const ban = { id: 3, username: 'tormenta', reason: 'Spam', remainingSeconds: -1, expiresAt: null } as unknown as Ban;
+  let submitted: NewBanSubmission[];
 
   beforeEach(() => {
     toasts = [];
-    calls = [];
-    answer = () => of(ban);
+    submitted = [];
     TestBed.configureTestingModule({
       imports: [NewBanDialogComponent],
-      providers: [
-        { provide: FeedbackService, useValue: { error: (message: string) => toasts.push(message) } },
-        { provide: ModerationApi, useValue: {
-          banUser: (username: string, reason: string, duration: number | null) => {
-            calls.push({ username, reason, duration });
-            return answer();
-          },
-        } },
-      ],
+      providers: [{ provide: FeedbackService, useValue: { error: (message: string) => toasts.push(message) } }],
     });
     fixture = TestBed.createComponent(NewBanDialogComponent);
+    fixture.componentInstance.submitted.subscribe((value) => submitted.push(value));
   });
 
-  const open = (target = ''): NewBanDialogComponent => {
+  const open = (target = '', draft: NewBanDraft | null = null): NewBanDialogComponent => {
     fixture.componentRef.setInput('initialTarget', target);
+    fixture.componentRef.setInput('initialDraft', draft);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -46,35 +33,64 @@ describe('NewBanDialogComponent', () => {
     expect(dialog.computedDurationSeconds()).toBeNull();
   });
 
-  it('sin usuario o sin motivo no viaja nada y lo dice', () => {
+  it('sin usuario o sin motivo no envía nada y lo dice', () => {
     const dialog = open();
     dialog.create();
-    expect(calls).toEqual([]);
+    expect(submitted).toEqual([]);
     expect(toasts).toEqual(['Indica el usuario y el motivo de la sanción.']);
   });
 
-  it('con duración limitada pero vacía tampoco: una duración en blanco no es «permanente»', () => {
+  it('una duración limitada vacía no se interpreta como permanente', () => {
     const dialog = open('autor1');
     dialog.reason.set('Spam reiterado');
     dialog.permanent.set(false);
     dialog.create();
-    expect(calls).toEqual([]);
+    expect(submitted).toEqual([]);
     expect(toasts).toEqual(['Con duración limitada, indica días, horas, minutos o segundos.']);
   });
 
-  it('un atajo rellena los campos y la sanción viaja con esos segundos; después avisa de que existe', () => {
+  it('entrega los datos y el borrador exacto a la consola, que se ocupa de enviarlos', () => {
     const dialog = open('autor1');
-    const created: Ban[] = [];
-    dialog.created.subscribe((value) => created.push(value));
     dialog.reason.set('  Spam reiterado  ');
     dialog.applyDuration({ label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 });
     dialog.hours.set(2);
-
     dialog.create();
+    expect(submitted).toEqual([{
+      target: 'autor1', reason: 'Spam reiterado', duration: 86_400 + 7_200,
+      draft: { target: 'autor1', reason: '  Spam reiterado  ', permanent: false, days: 1, hours: 2, minutes: 0, seconds: 0 },
+    }]);
+  });
 
-    expect(calls).toEqual([{ username: 'autor1', reason: 'Spam reiterado', duration: 86_400 + 7_200 }]);
-    expect(created).toEqual([ban]);
-    expect(dialog.banning()).toBe(false);
+  it('bloquea el envío y protege los campos mientras la consola espera al servidor', async () => {
+    const dialog = open('autor1');
+    dialog.reason.set('Spam');
+    dialog.permanent.set(false);
+    fixture.componentRef.setInput('banning', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    dialog.create();
+    dialog.applyDuration({ label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 });
+    expect(submitted).toEqual([]);
+    expect(dialog.days()).toBe(0);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector<HTMLInputElement>('#ban-target')!.readOnly).toBe(true);
+    expect(root.querySelector<HTMLTextAreaElement>('#ban-reason')!.readOnly).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBe(true);
+    expect(Array.from(root.querySelectorAll<HTMLInputElement>('.duration-row input')).every((field) => field.readOnly)).toBe(true);
+    expect(Array.from(root.querySelectorAll<HTMLButtonElement>('.duration-presets button')).every((button) => button.disabled)).toBe(true);
+    expect(root.querySelector('[role="status"]')?.textContent).toContain('no cancela la solicitud');
+    expect(root.querySelector('.ban-actions .btn-ghost')?.textContent).toContain('Cerrar');
+  });
+
+  it('recupera un borrador enviado que falló después de cerrar el diálogo', () => {
+    const draft = { target: ' autor1 ', reason: 'texto privado', permanent: false, days: 1, hours: 2, minutes: 3, seconds: 4 };
+    const dialog = open('', draft);
+    expect(dialog.target()).toBe(' autor1 ');
+    expect(dialog.reason()).toBe('texto privado');
+    expect(dialog.computedDurationSeconds()).toBe(93_784);
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent)
+      .toContain('Revísalos antes de volver a enviar');
   });
 
   it('los campos numéricos leen el número que escribe el moderador', () => {
@@ -87,15 +103,6 @@ describe('NewBanDialogComponent', () => {
     fixture.detectChanges();
     expect(dialog.days()).toBe(3);
     expect(dialog.computedDurationSeconds()).toBe(3 * 86_400);
-  });
-
-  it('si la API rechaza la sanción, el diálogo sigue abierto con su mensaje', () => {
-    const dialog = open('autor1');
-    answer = () => throwError(() => ({ error: { message: 'Ese miembro ya está sancionado.' } }));
-    dialog.reason.set('Spam');
-    dialog.create();
-    expect(toasts).toEqual(['Ese miembro ya está sancionado.']);
-    expect(dialog.banning()).toBe(false);
   });
 
   it('cancelar y pulsar la sombra avisan a la consola; un clic dentro de la tarjeta no', () => {

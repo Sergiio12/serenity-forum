@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnChanges, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Observable, forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, defaultIfEmpty, map } from 'rxjs/operators';
 
 import { Post, ThreadDetail } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
@@ -10,55 +10,62 @@ import { ModerationApi } from '../../core/moderation-api.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
+import { guardPendingResult } from '../../shared/busy/guard-pending-result';
 import { InlineModBarComponent } from '../../shared/inline-mod/inline-mod-bar.component';
 import { InlineSelection } from '../../shared/inline-mod/inline-selection';
+import { ThreadModerationOperations, ThreadModerationToken, ThreadModerationView, threadModerationKey } from './thread-moderation-state';
 
 /** Outcome of a batch: how many calls succeeded and how many did not. */
-export interface BatchOutcome {
-  done: number;
-  failed: number;
-}
+export interface BatchOutcome { done: number; failed: number }
+type BatchAction = 'delete' | 'spam';
 
-/**
- * Inline moderation of a thread page: the floating bar that acts on the
- * messages the team ticked. Two batch actions, each confirmed once:
- * delete (one audited deletion per message) and mark as spam (one report
- * per message, as the per-message menu does). The parent owns the
- * selection and hears `changed` when the page must be fetched again, or
- * `threadGone` when the last message left with the thread.
- */
+/** Batch writes survive navigation; the question, selection and result belong to one page and moderator. */
 @Component({
   selector: 'app-thread-inline-mod',
-  imports: [TPipe, AppIconComponent, InlineModBarComponent],
+  imports: [TPipe, AppIconComponent, BusyDirective, InlineModBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-inline-mod-bar [count]="selection().size()" [busy]="busy()" (cleared)="selection().clear()"
+    <app-inline-mod-bar [count]="selection().size()" [busy]="busy()" (cleared)="clearSelection()"
                         [noun]="selection().size() === 1 ? ('mensaje seleccionado' | t) : ('mensajes seleccionados' | t)">
-      <button type="button" (click)="spamSelected()">
+      <button type="button" id="thread-batch-spam" [appBusy]="busy()" (click)="spamSelected()">
         <app-icon name="megaphone" [size]="13" aria-hidden="true" /> {{ 'Marcar spam' | t }}
       </button>
-      <button type="button" class="danger" (click)="deleteSelected()">
+      <button type="button" id="thread-batch-delete" class="danger" [appBusy]="busy()" (click)="deleteSelected()">
         <app-icon name="trash" [size]="13" aria-hidden="true" /> {{ 'Eliminar' | t }}
       </button>
     </app-inline-mod-bar>
   `,
 })
-export class ThreadInlineModComponent {
-
+export class ThreadInlineModComponent implements OnChanges {
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
+  private readonly view = inject(ThreadModerationView);
+  private mountedContext = this.view.contextSignal();
+  private readonly operations = inject(ThreadModerationOperations);
+  private readonly destroy = inject(DestroyRef);
+  private readonly lifetime = new AbortController();
+  private readonly question = signal<{ controller: AbortController; valid: () => boolean } | null>(null);
 
   readonly thread = input.required<ThreadDetail>();
   readonly selection = input.required<InlineSelection<number>>();
-  /** The page must be fetched again (something was deleted or flagged). */
-  readonly changed = output<void>();
-  /** Every message of the thread is gone; the parent leaves the page. */
+  readonly changed = output<string | null>();
   readonly threadGone = output<void>();
+  readonly busy = computed(() => this.operations.busy(this.thread().id));
 
-  readonly busy = signal(false);
+  constructor() {
+    effect(() => {
+      const question = this.question();
+      if (question && !question.valid()) { untracked(() => question.controller.abort()); }
+    });
+    this.destroy.onDestroy(() => this.lifetime.abort());
+  }
+
+  /** Rebind only when the new thread input is rendered, never while an old view is still on screen. */
+  ngOnChanges(): void { this.mountedContext = this.view.contextSignal(); }
 
   /** The ticked messages that are still on the page, in page order. */
   picked(): Post[] {
@@ -66,68 +73,106 @@ export class ThreadInlineModComponent {
     return this.thread().posts.items.filter((post) => selection.has(post.id));
   }
 
-  async deleteSelected(): Promise<void> {
-    const posts = this.picked();
-    if (posts.length === 0 || this.busy()) {
-      return;
+  deleteSelected(): Promise<void> { return this.ask('delete'); }
+  spamSelected(): Promise<void> { return this.ask('spam'); }
+
+  clearSelection(): void {
+    const token = this.capture();
+    if (!token) { return; }
+    const first = this.picked()[0]?.id;
+    const fromBar = !!document.activeElement?.closest('.inline-mod-bar');
+    this.selection().clear();
+    if (first !== undefined && fromBar) {
+      setTimeout(() => {
+        const focused = document.activeElement;
+        if (this.current(token) && (focused === document.body || !focused?.isConnected)) {
+          document.getElementById(`mod-pick-${first}`)?.focus();
+        }
+      });
     }
-    const wholeThread = posts.length >= this.thread().posts.totalElements;
-    const confirmed = await this.confirm.confirm({
-      title: this.i18n.t('Eliminar {n} mensajes', { n: posts.length }),
-      message: wholeThread
-          ? this.i18n.t('Son todos los mensajes del hilo: el hilo completo se eliminará con ellos.')
-          : this.i18n.t('Los mensajes dejarán de verse en el hilo. Cada eliminación se registra.'),
-      confirmLabel: this.i18n.t('Eliminar'),
-      danger: true,
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.run(posts.map((post) => this.api.deletePost(post.publicKey || post.id)), (outcome) => {
-      if (outcome.failed === 0) {
-        this.toast.info(this.i18n.t('{n} mensajes eliminados.', { n: outcome.done }));
-      } else {
-        this.toast.error(this.i18n.t('{done} mensajes eliminados; {failed} no se pudieron eliminar.', { ...outcome }));
-      }
-      if (wholeThread && outcome.failed === 0) {
-        this.threadGone.emit();
-      } else {
-        this.changed.emit();
-      }
-    });
   }
 
-  async spamSelected(): Promise<void> {
-    const posts = this.picked();
-    if (posts.length === 0 || this.busy()) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: this.i18n.t('Marcar {n} mensajes como spam', { n: posts.length }),
-      message: this.i18n.t('Se abrirá una denuncia automática por cada mensaje y quedarán señalados para el equipo.'),
-      confirmLabel: this.i18n.t('Marcar spam'),
-      danger: true,
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.run(posts.map((post) => this.moderationApi.flagPostAsSpam(post.id)), (outcome) => {
-      if (outcome.failed === 0) {
-        this.toast.info(this.i18n.t('{n} mensajes marcados como spam y enviados a la cola de revisión.', { n: outcome.done }));
-      } else {
-        this.toast.error(this.i18n.t('{done} mensajes marcados; {failed} no se pudieron marcar.', { ...outcome }));
+  private async ask(action: BatchAction): Promise<void> {
+    const token = this.capture();
+    const current = this.view.thread();
+    const selection = this.selection();
+    const posts = current?.posts.items.filter((post) => selection.has(post.id)) ?? [];
+    if (!token || !current || !posts.length || this.busy() || this.question()) { return; }
+    const revision = selection.revision();
+    const total = current.posts.totalElements;
+    const wholeThread = posts.length === total;
+    const sameSelection = () => this.selection() === selection && selection.revision() === revision;
+    const valid = () => this.current(token) && sameSelection() && this.view.thread()?.posts.totalElements === total
+      && posts.every((post) => this.view.thread()?.posts.items.some((item) => item.id === post.id && item.publicKey === post.publicKey));
+    const controller = new AbortController();
+    this.question.set({ controller, valid });
+    const options = action === 'delete'
+      ? {
+        title: posts.length === 1 ? this.i18n.t('Eliminar mensaje') : this.i18n.t('Eliminar {n} mensajes', { n: posts.length }),
+        message: wholeThread
+          ? (posts.length === 1 ? this.i18n.t('Es el único mensaje del hilo: el hilo completo se eliminará con él.')
+            : this.i18n.t('Son todos los mensajes del hilo: el hilo completo se eliminará con ellos.'))
+          : (posts.length === 1 ? this.i18n.t('El mensaje dejará de verse en el hilo. Esta acción se registra.')
+            : this.i18n.t('Los mensajes dejarán de verse en el hilo. Cada eliminación se registra.')),
+        confirmLabel: this.i18n.t('Eliminar'), danger: true,
       }
-      this.changed.emit();
-    });
+      : {
+        title: posts.length === 1 ? this.i18n.t('Marcar como spam') : this.i18n.t('Marcar {n} mensajes como spam', { n: posts.length }),
+        message: posts.length === 1 ? this.i18n.t('Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.')
+          : this.i18n.t('Se abrirá una denuncia automática por cada mensaje y quedarán señalados para el equipo.'),
+        confirmLabel: this.i18n.t('Marcar spam'), danger: true,
+      };
+    const operations = this.operations;
+    try {
+      await operations.pending.confirm(threadModerationKey(token.id), action,
+        () => this.confirm.confirm(options, this.view.confirmation(token, valid, [this.lifetime.signal, controller.signal])), valid,
+        () => forkJoin(posts.map((post) => this.call(action, post)
+          .pipe(map(() => true), defaultIfEmpty(false), catchError(() => of(false))))),
+        guardPendingResult([token.signal, this.lifetime.signal], () => this.current(token),
+          () => operations.invalidate(token.id), {
+            next: (results) => {
+              const focusId = document.activeElement?.closest('.inline-mod-bar') ? `thread-batch-${action}` : null;
+              // If the person changed the selection in flight, it is their new work, not ours to clear.
+              if (sameSelection()) { posts.forEach((post, index) => { if (results[index]) { selection.set(post.id, false); } }); }
+              const outcome = { done: results.filter(Boolean).length, failed: results.filter((ok) => !ok).length };
+              if (action === 'delete' && wholeThread && outcome.failed === 0
+                  && this.view.thread()?.posts.totalElements === total) {
+                this.threadGone.emit();
+              } else {
+                this.announce(action, outcome); this.changed.emit(focusId);
+              }
+            },
+          }));
+    } finally {
+      if (this.question()?.controller === controller) { this.question.set(null); }
+    }
   }
 
-  /** Fires every call, tallies failures without aborting the rest, then clears the selection. */
-  private run(calls: Array<Observable<unknown>>, after: (outcome: BatchOutcome) => void): void {
-    this.busy.set(true);
-    forkJoin(calls.map((call) => call.pipe(map(() => true), catchError(() => of(false))))).subscribe((results) => {
-      this.busy.set(false);
-      this.selection().clear();
-      after({ done: results.filter(Boolean).length, failed: results.filter((ok) => !ok).length });
-    });
+  private call(action: BatchAction, post: Post): Observable<unknown> {
+    return action === 'delete' ? this.api.deletePost(post.publicKey || post.id) : this.moderationApi.flagPostAsSpam(post.id);
+  }
+
+  private capture(): ThreadModerationToken | null {
+    const token = this.view.capture();
+    return token && this.current(token) ? token : null;
+  }
+
+  private current(token: ThreadModerationToken): boolean {
+    return token.signal === this.mountedContext && !this.lifetime.signal.aborted && this.view.current(token)
+      && this.thread().id === token.id && this.thread().posts.page === token.page;
+  }
+
+  private announce(action: BatchAction, outcome: BatchOutcome): void {
+    if (action === 'delete') {
+      if (outcome.failed) { this.toast.error(this.i18n.t('Eliminados: {done}. Sin eliminar: {failed}.', { ...outcome })); }
+      else if (outcome.done === 1) { this.toast.info(this.i18n.t('Mensaje eliminado.')); }
+      else { this.toast.info(this.i18n.t('{n} mensajes eliminados.', { n: outcome.done })); }
+    } else if (outcome.failed) {
+      this.toast.error(this.i18n.t('Marcados: {done}. Sin marcar: {failed}.', { ...outcome }));
+    } else if (outcome.done === 1) {
+      this.toast.info(this.i18n.t('Mensaje marcado como spam y enviado a la cola de revisión.'));
+    } else {
+      this.toast.info(this.i18n.t('{n} mensajes marcados como spam y enviados a la cola de revisión.', { n: outcome.done }));
+    }
   }
 }

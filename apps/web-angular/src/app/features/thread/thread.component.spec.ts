@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, Event as RouterEvent, NavigationEnd, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { Subject, of } from 'rxjs';
 
 import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
@@ -81,10 +81,11 @@ describe('ThreadComponent', () => {
   let fixture: ComponentFixture<ThreadComponent>;
 
   /** Route stub: `/t/7` plus whatever query string a case needs. */
-  const route = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) } };
+  const route = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}), fragment: null as string | null } };
 
   beforeEach(async () => {
     route.snapshot.queryParamMap = convertToParamMap({});
+    route.snapshot.fragment = null;
     window.location.hash = '';
     await TestBed.configureTestingModule({
       imports: [ThreadComponent, HttpClientTestingModule],
@@ -262,6 +263,44 @@ describe('ThreadComponent', () => {
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     expect(fixture.componentInstance.currentPage()).toBe(1);
+  });
+
+  it('a notification for another page of this same thread opens the newer target and cancels an older lookup', () => {
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events);
+    const component = create();
+
+    route.snapshot.fragment = 'post-older';
+    events.next(new NavigationEnd(1, '/t/7#post-older', '/t/7#post-older'));
+    const older = http.expectOne('/api/posts/older/location?size=15');
+    route.snapshot.fragment = 'post-newer';
+    events.next(new NavigationEnd(2, '/t/7#post-newer', '/t/7#post-newer'));
+    expect(older.cancelled).toBe(true);
+    http.expectOne('/api/posts/newer/location?size=15').flush({ page: 2 });
+    http.expectOne('/api/threads/7?page=2&size=15').flush(detail());
+    expect(component.currentPage()).toBe(2);
+  });
+
+  it('reopens the same notification and resolves numeric push anchors to the rendered public key', () => {
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events);
+    const component = create();
+    const thread = component.thread()!;
+    component.thread.set({ ...thread, posts: { ...thread.posts, items: [
+      post(5, 'Primera línea.', { publicKey: 'clave-cinco' }), thread.posts.items[1],
+    ] } });
+    fixture.detectChanges();
+    const target = document.getElementById('post-clave-cinco')!;
+    target.scrollIntoView = jest.fn();
+    jest.useFakeTimers();
+    route.snapshot.fragment = 'post-5';
+    events.next(new NavigationEnd(1, '/t/7#post-5', '/t/7#post-5'));
+    jest.advanceTimersByTime(200);
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
+    events.next(new NavigationEnd(2, '/t/7#post-5', '/t/7#post-5'));
+    jest.advanceTimersByTime(200);
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
   });
 
   it('jumpToPost scrolls to a message of this page, or loads the page that holds it first', () => {

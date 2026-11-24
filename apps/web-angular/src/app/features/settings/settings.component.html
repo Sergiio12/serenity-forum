@@ -45,7 +45,7 @@
                 <input type="password" autocomplete="new-password" [(ngModel)]="repeatedPassword" />
               </label>
               <button class="btn btn-primary" type="button" [appBusy]="savingPassword()" [disabled]="!currentPassword() || !newPassword()"
-                      (click)="savePassword()">{{ 'Actualizar contraseña' | t }}</button>
+                      (click)="savePassword()"><app-icon name="shield" [size]="14" /> {{ 'Actualizar contraseña' | t }}</button>
             </div>
 
             <div class="settings-block" id="email-block">
@@ -63,7 +63,7 @@
                 <input type="password" autocomplete="current-password" [(ngModel)]="emailPassword" />
               </label>
               <button class="btn btn-primary" type="button" [appBusy]="savingEmail()" [disabled]="!emailPassword() || !newEmail()"
-                      (click)="saveEmail()">{{ 'Enviar enlace de confirmación' | t }}</button>
+                      (click)="saveEmail()"><app-icon name="mail" [size]="14" /> {{ 'Enviar enlace de confirmación' | t }}</button>
             </div>
 
             <div class="settings-block">
@@ -71,9 +71,9 @@
               <p class="muted">{{ 'Si crees que tu cuenta quedó abierta en algún equipo que no controlas (o desapareció un dispositivo), puedes cerrar las demás sesiones y seguir en esta —te pediremos la contraseña o la llave si llevas un rato— o cerrarlas todas, incluida esta.' | t }}</p>
               <div class="actions-row">
                 <button class="btn btn-primary" type="button" [appBusy]="closingOthers()"
-                        (click)="closeOtherSessions()">{{ 'Cerrar las demás sesiones' | t }}</button>
+                        (click)="closeOtherSessions()"><app-icon name="lock" [size]="14" /> {{ 'Cerrar las demás sesiones' | t }}</button>
                 <button class="btn btn-danger" type="button" [appBusy]="closingSessions()"
-                        (click)="closeAllSessions()">{{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
+                        (click)="closeAllSessions()"><app-icon name="lock" [size]="14" /> {{ 'Cerrar sesión en todos los dispositivos' | t }}</button>
               </div>
             </div>
 
@@ -90,7 +90,7 @@
                          [(ngModel)]="totpDisableCode" name="totpDisable" />
                 </label>
                 <button class="btn btn-danger" type="button" [appBusy]="savingTotp()"
-                        (click)="disableTotp()">{{ 'Desactivar verificación' | t }}</button>
+                        (click)="disableTotp()"><app-icon name="shield" [size]="14" /> {{ 'Desactivar verificación' | t }}</button>
                 <p class="muted small">{{ 'Si pierdes la app de autenticación, escribe al equipo desde la página de ayuda: comprobarán que eres tú y la restablecerán; entonces podrás entrar con tu contraseña.' | t }}</p>
               } @else if (totpSetup()) {
                 <div class="totp-setup" appFocusOnShow focusSelf appReturnFocus="#totp-start, #totp-block">
@@ -114,13 +114,13 @@
                 </label>
                 <div class="btn-row">
                   <button class="btn btn-primary" type="button" [appBusy]="savingTotp()"
-                          (click)="confirmTotp()">{{ 'Activar' | t }}</button>
-                  <button class="btn btn-ghost" type="button" (click)="totpSetup.set(null)">{{ 'Cancelar' | t }}</button>
+                          (click)="confirmTotp()"><app-icon name="check" [size]="14" /> {{ 'Activar' | t }}</button>
+                  <button class="btn btn-ghost" type="button" (click)="totpSetup.set(null)"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
                 </div>
                 </div>
               } @else {
                 <p class="muted">{{ 'Añade una segunda barrera: además de tu contraseña se pedirá un código que cambia cada 30 segundos. Funciona sin cámara ni QR: solo necesitas la clave.' | t }}</p>
-                <button class="btn btn-primary" id="totp-start" type="button" (click)="startTotpSetup()">{{ 'Configurar ahora' | t }}</button>
+                <button class="btn btn-primary" id="totp-start" type="button" (click)="startTotpSetup()"><app-icon name="gear" [size]="14" /> {{ 'Configurar ahora' | t }}</button>
               }
             </div>
 
@@ -143,11 +143,11 @@
                            (change)="selectAvatar($event)" />
                     <button class="btn btn-primary" type="button" [appBusy]="avatarSaving() && !avatarDeleting()"
                             (click)="avatarFile.click()">
-                      {{ avatarSaving() ? ('Guardando…' | t) : ('Elegir imagen' | t) }}
+                      <app-icon name="image" [size]="14" /> {{ avatarSaving() ? ('Guardando…' | t) : ('Elegir imagen' | t) }}
                     </button>
                     @if (auth.user()?.avatarUrl) {
                       <button class="btn btn-ghost" type="button" [appBusy]="avatarDeleting()"
-                              (click)="deleteAvatar()">{{ 'Eliminar' | t }}</button>
+                              (click)="deleteAvatar()"><app-icon name="trash" [size]="14" /> {{ 'Eliminar' | t }}</button>
                     }
                   </div>
                 </div>
@@ -202,12 +202,12 @@
                         aria-labelledby="signature-switch-label" aria-describedby="signature-switch-hint"
                         [attr.aria-checked]="s.signatureEnabled"
                         [class.on]="s.signatureEnabled" (click)="toggle('signatureEnabled')">
-                  <span class="knob"></span>
+                  <span class="knob" aria-hidden="true"><app-icon [name]="s.signatureEnabled ? 'check' : 'close'" [size]="11" /></span>
                 </button>
               </div>
             </div>
             <button class="btn btn-primary" type="button" (click)="saveProfile()"
-                    [appBusy]="savingProfile()">{{ 'Guardar perfil' | t }}</button>
+                    [appBusy]="savingProfile()"><app-icon name="check" [size]="14" /> {{ 'Guardar perfil' | t }}</button>
           }
 
           @case ('notificaciones') {
@@ -225,7 +225,7 @@
                         [attr.aria-labelledby]="option.key + '-switch-label'" [attr.aria-describedby]="option.key + '-switch-hint'"
                         [attr.aria-checked]="s[option.key]"
                         [class.on]="s[option.key]" (click)="toggle(option.key)">
-                  <span class="knob"></span>
+                  <span class="knob" aria-hidden="true"><app-icon [name]="s[option.key] ? 'check' : 'close'" [size]="11" /></span>
                 </button>
               </div>
             }
@@ -236,7 +236,7 @@
                   {{ 'Estás en pausa hasta el' | t }} <strong>{{ pauseUntilLabel() }}</strong>{{ '. Las respuestas, menciones, reacciones y mensajes se guardan sin avisarte y el foro esconde los contadores; los avisos del equipo siguen llegando. Puedes terminarla cuando quieras: no se pierde nada.' | t }}
                 </p>
                 <button class="btn btn-ghost" type="button" [appBusy]="pauseSaving()" (click)="endPause()">
-                  {{ pauseSaving() ? ('Un momento…' | t) : ('Terminar la pausa ahora' | t) }}
+                  <app-icon name="restore" [size]="14" /> {{ pauseSaving() ? ('Un momento…' | t) : ('Terminar la pausa ahora' | t) }}
                 </button>
               } @else {
                 <p class="muted">
@@ -247,12 +247,12 @@
                     @for (days of pauseOptions; track days) {
                       <button type="button" class="chip" [class.active]="pauseDays() === days"
                               [attr.aria-pressed]="pauseDays() === days" (click)="pauseDays.set(days)">
-                        {{ '{n} días' | t: { n: days } }}
+                        <app-icon name="calendar" [size]="12" /> {{ '{n} días' | t: { n: days } }}
                       </button>
                     }
                   </div>
                   <button class="btn btn-primary" type="button" [appBusy]="pauseSaving()" (click)="startPause()">
-                    {{ pauseSaving() ? ('Activando…' | t) : ('Empezar la pausa' | t) }}
+                    <app-icon name="leaf" [size]="14" /> {{ pauseSaving() ? ('Activando…' | t) : ('Empezar la pausa' | t) }}
                   </button>
                 </div>
               }
@@ -272,11 +272,11 @@
                   </span>
                   @if (push.subscribed()) {
                     <button class="btn btn-ghost" type="button" [appBusy]="push.loading()" (click)="disablePush()">
-                      {{ push.loading() ? ('Desactivando…' | t) : ('Desactivar' | t) }}
+                      <app-icon name="bell" [size]="14" /> {{ push.loading() ? ('Desactivando…' | t) : ('Desactivar' | t) }}
                     </button>
                   } @else {
                     <button class="btn btn-primary" type="button" [appBusy]="push.loading()" (click)="enablePush()">
-                      {{ push.loading() ? ('Activando…' | t) : ('Activar notificaciones' | t) }}
+                      <app-icon name="bell" [size]="14" /> {{ push.loading() ? ('Activando…' | t) : ('Activar notificaciones' | t) }}
                     </button>
                   }
                 </div>
@@ -303,7 +303,7 @@
                   <strong>{{ member.username }}</strong>
                   <span class="spacer"></span>
                   <button class="btn btn-ghost btn-sm" type="button" (click)="unignore(member.username)">
-                    {{ 'Dejar de ignorar' | t }}
+                    <app-icon name="eye" [size]="14" /> {{ 'Dejar de ignorar' | t }}
                   </button>
                 </div>
               }
@@ -316,7 +316,7 @@
               <button class="switch" type="button" role="switch"
                       aria-labelledby="birthday-switch-label" aria-describedby="birthday-switch-hint"
                       [attr.aria-checked]="s.showBirthday" [class.on]="s.showBirthday" (click)="toggle('showBirthday')">
-                <span class="knob"></span>
+                <span class="knob" aria-hidden="true"><app-icon [name]="s.showBirthday ? 'check' : 'close'" [size]="11" /></span>
               </button>
             </div>
             <div class="setting-row">
@@ -327,7 +327,7 @@
               <button class="switch" type="button" role="switch"
                       aria-labelledby="online-switch-label" aria-describedby="online-switch-hint"
                       [attr.aria-checked]="s.showOnline" [class.on]="s.showOnline" (click)="toggle('showOnline')">
-                <span class="knob"></span>
+                <span class="knob" aria-hidden="true"><app-icon [name]="s.showOnline ? 'check' : 'close'" [size]="11" /></span>
               </button>
             </div>
             <div class="settings-block">
@@ -350,7 +350,7 @@
                 <button class="policy" type="button" (click)="setPolicy('dmPolicy', option.value)"
                         [class.selected]="s.dmPolicy === option.value"
                         [attr.aria-pressed]="s.dmPolicy === option.value">
-                  <strong>{{ option.label | t }}</strong>
+                  <strong><app-icon [name]="option.value === 'EVERYONE' ? 'users' : option.value === 'FOLLOWING' ? 'user' : 'lock'" [size]="13" /> {{ option.label | t }}</strong>
                   <span class="muted">{{ option.hint | t }}</span>
                 </button>
               }
@@ -361,7 +361,7 @@
                 <button class="policy" type="button" (click)="setPolicy('wallPolicy', option.value)"
                         [class.selected]="s.wallPolicy === option.value"
                         [attr.aria-pressed]="s.wallPolicy === option.value">
-                  <strong>{{ option.label | t }}</strong>
+                  <strong><app-icon [name]="option.value === 'EVERYONE' ? 'users' : option.value === 'FOLLOWING' ? 'user' : 'lock'" [size]="13" /> {{ option.label | t }}</strong>
                   <span class="muted">{{ option.hint | t }}</span>
                 </button>
               }
@@ -390,7 +390,7 @@
                 @for (option of languages; track option.code) {
                   <button type="button" [class.selected]="i18n.lang() === option.code" (click)="languagePreference.choose(option.code)"
                     [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code">
-                    {{ option.label }}
+                    <app-icon name="globe" [size]="14" /> {{ option.label }}
                   </button>
                 }
               </div>
@@ -404,7 +404,7 @@
                 </div>
                 <button class="switch" type="button" role="switch" [attr.aria-label]="'Modo calma' | t"
                         [attr.aria-checked]="calm.calm()" [class.on]="calm.calm()" (click)="calm.toggle()">
-                  <span class="knob"></span>
+                  <span class="knob" aria-hidden="true"><app-icon [name]="calm.calm() ? 'check' : 'close'" [size]="11" /></span>
                 </button>
               </div>
             </div>
@@ -417,7 +417,7 @@
                           [class.selected]="s.coverStyle === option.value"
                           (click)="pickCover(option.value)" [attr.aria-label]="option.label | t"
                           [attr.aria-pressed]="s.coverStyle === option.value">
-                    <span>{{ option.label | t }}</span>
+                    <span><app-icon name="image" [size]="13" /> {{ option.label | t }}</span>
                   </button>
                 }
               </div>

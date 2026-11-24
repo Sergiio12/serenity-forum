@@ -28,6 +28,29 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
     List<ConversationMessage> findWindowNewestFirst(@Param("conversationId") Long conversationId, Pageable pageable);
 
     /**
+     * The same window cut at an instant: what a participant who left can
+     * still read (S-93), the history as it was when they walked out.
+     */
+    @Query("select m from ConversationMessage m join fetch m.author where m.conversation.id = :conversationId "
+            + "and m.createdAt <= :until order by m.id desc")
+    List<ConversationMessage> findWindowNewestFirstUntil(@Param("conversationId") Long conversationId,
+            @Param("until") Instant until, Pageable pageable);
+
+    /** Older messages before a stable cursor, even while new messages arrive. */
+    @Query("select m from ConversationMessage m join fetch m.author where m.conversation.id = :conversationId "
+            + "and m.id < :before order by m.id desc")
+    List<ConversationMessage> findOlder(@Param("conversationId") Long conversationId,
+            @Param("before") Long before, Pageable pageable);
+
+    /** An ex-participant can page only through the history visible when they left. */
+    @Query("select m from ConversationMessage m join fetch m.author where m.conversation.id = :conversationId "
+            + "and m.id < :before and m.createdAt <= :until order by m.id desc")
+    List<ConversationMessage> findOlderUntil(@Param("conversationId") Long conversationId,
+            @Param("before") Long before, @Param("until") Instant until, Pageable pageable);
+
+    long countByConversationIdAndCreatedAtLessThanEqual(Long conversationId, Instant until);
+
+    /**
      * The newest message of each of the given conversations, author loaded:
      * the previews of a whole inbox page in one read.
      */

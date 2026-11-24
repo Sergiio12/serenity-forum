@@ -1,139 +1,175 @@
-<section class="card wall-card" id="profile-wall" [attr.aria-label]="'Muro de {name}' | t: { name: username() }">
-  @if (auth.isAuthenticated()) {
-    <div class="wall-composer">
-      <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
-      <app-post-editor [(value)]="composer" [rows]="2" [maxLength]="1000"
-                       [label]="'Mensaje para el perfil de {name}' | t: { name: username() }"
-                       [placeholder]="'Escribe algo en el perfil de {name}…' | t: { name: username() }" />
-      <button class="btn btn-primary btn-sm" type="button"
-              [appBusy]="sending()" [disabled]="composer().trim().length === 0" (click)="publish()">
-        {{ sending() ? ('Publicando…' | t) : ('Publicar' | t) }}
-      </button>
-    </div>
-  } @else {
-    <div class="card-body muted"><a routerLink="/login">{{ 'Inicia sesión' | t }}</a> {{ 'para escribir en este perfil.' | t }}</div>
-  }
-
-  @for (post of posts(); track post.id) {
-    <article class="wall-post" [id]="'wall-post-' + post.id">
-      <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="44" [appMemberCard]="post.author" />
-      <div class="wall-main">
-        <header>
-          <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
-             [appMemberCard]="post.author">{{ post.author.username }}</a>
-          <app-rank-badge [title]="post.author.title" [points]="post.author.trophyPoints" [isStaff]="post.author.staff" [role]="post.author.role" />
-          <span class="when head-when">{{ xenDate(post.createdAt) }}</span>
-        </header>
-
-        @if (editingPostId() === post.id) {
-          <div class="wall-edit-area" appFocusOnShow [appReturnFocus]="'#wall-edit-' + post.id">
-          <textarea class="wall-edit" rows="3" maxlength="1000" [attr.aria-label]="'Texto del mensaje' | t"
-                    [value]="editDraft()" (input)="editDraft.set($any($event.target).value)"></textarea>
-          <div class="wall-edit-actions">
-            <button class="btn btn-primary btn-sm" type="button"
-                    [disabled]="editDraft().trim().length === 0" (click)="savePostEdit(post)">{{ 'Guardar' | t }}</button>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="cancelPostEdit()">{{ 'Cancelar' | t }}</button>
-          </div>
-          </div>
-        } @else {
-          <p class="wall-body rich-text" [innerHTML]="renderRichText(post.body)"></p>
-        }
-
-        @if (post.likeCount > 0) {
-          <div class="likes-strip">
-            <app-icon name="heart" [size]="11" /> {{ likeSummary(post.likesUsernames, post.likeCount) }}
-          </div>
-        }
-
-        <footer class="wall-foot">
-          <div class="foot-left">
-            <span class="when">{{ xenDate(post.createdAt) }}</span>
-            <button class="foot-action" type="button" [class.liked]="post.likedByMe" (click)="like(post)">
-              <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
-            </button>
-            @if (canEdit(post) && editingPostId() !== post.id) {
-              <button class="foot-action" type="button" [id]="'wall-edit-' + post.id" (click)="startPostEdit(post)">
-                <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
-              </button>
-            }
-            @if (canDelete(post)) {
-              <button class="foot-action danger" type="button" (click)="remove(post)">
-                <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
-              </button>
-            }
-            @if (canReport(post)) {
-              <button class="foot-action" type="button" (click)="openReport(post)">
-                <app-icon name="flag" [size]="12" /> {{ 'Denunciar' | t }}
-              </button>
-            }
-          </div>
-          <button class="foot-action" type="button" (click)="openComment(post)">
-            <app-icon name="reply" [size]="12" /> {{ 'Comentar' | t }}
-          </button>
-        </footer>
-
-        @if (hiddenComments(post) > 0) {
-          <button class="comments-more" type="button" (click)="toggleComments(post)">
-            {{ 'Ver comentarios anteriores ({n})' | t: { n: hiddenComments(post) } }}
-          </button>
-        }
-
-        @if (post.comments.length > 0) {
-          <ul class="comment-list">
-            @for (comment of visibleComments(post); track comment.id) {
-              <li>
-                <app-avatar [username]="comment.author.username" [avatarUrl]="comment.author.avatarUrl" [size]="28" [appMemberCard]="comment.author" />
-                <div class="comment-main">
-                  <header>
-                    <a class="comment-author" [routerLink]="['/miembros', comment.author.username]"
-                       [appMemberCard]="comment.author">{{ comment.author.username }}</a>
-                    <span class="when">{{ xenDate(comment.createdAt) }}</span>
-                  </header>
-                  <p class="comment-body rich-text" [innerHTML]="renderRichText(comment.body)"></p>
-                  @if (comment.likeCount > 0) {
-                    <div class="likes-strip mini">
-                      <app-icon name="heart" [size]="10" /> {{ likeSummary(comment.likesUsernames, comment.likeCount) }}
-                    </div>
-                  }
-                  <button class="action-btn mini" type="button" [class.liked]="comment.likedByMe"
-                          (click)="likeComment(post, comment)">
-                    <app-icon name="heart" [size]="10" /> {{ 'Me gusta' | t }}
-                  </button>
-                </div>
-              </li>
-            }
-          </ul>
-        }
-
-        @if (commentingOn() === post.id) {
-          <div class="comment-composer">
-            @if (auth.user(); as viewer) {
-              <app-avatar [username]="viewer.username" [avatarUrl]="viewer.avatarUrl" [size]="28" />
-            }
-            <input type="text" maxlength="500" [attr.placeholder]="'Escribe un comentario…' | t" [attr.aria-label]="'Tu comentario' | t"
-                   [(ngModel)]="commentDraft" (keyup.enter)="submitComment(post)" />
-            <button class="btn btn-primary btn-sm" type="button"
-                    [disabled]="commentDraft().trim().length === 0" (click)="submitComment(post)">
-              {{ 'Comentar' | t }}
-            </button>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="commentingOn.set(null)">{{ 'Cancelar' | t }}</button>
-          </div>
-        }
+<section class="card wall-card" id="profile-wall" tabindex="-1" [attr.aria-label]="'Muro de {name}' | t: { name: username() }">
+  @if (canShow()) {
+    @if (auth.isAuthenticated()) {
+      <div class="wall-composer" appStableImeSubmit #wallIme="stableImeSubmit">
+        <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
+        <div class="wall-compose-main">
+          <app-post-editor [value]="composer()" (valueChange)="writeComposer($event)" (saveShortcut)="publish()"
+                           [rows]="2" [maxLength]="1000"
+                           [label]="'Mensaje para el perfil de {name}' | t: { name: username() }"
+                           [placeholder]="'Escribe algo en el perfil de {name}…' | t: { name: username() }" />
+          @if (draftFailed()) {
+            <p class="wall-compose-error" role="alert">{{ publishError() ?? ('No se pudo publicar en el muro.' | t) }}</p>
+          }
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-ime-submit
+                [appBusy]="sending()" [disabled]="!wallIme.composing() && composer().trim().length === 0" (click)="publish()">
+          <app-icon name="send" [size]="14" /> {{ sending() ? ('Publicando…' | t) : ('Publicar' | t) }}
+        </button>
       </div>
-    </article>
-  } @empty {
-    <div class="card-body muted">{{ 'Nadie ha escrito aquí todavía. ¡Estrena el muro!' | t }}</div>
-  }
+    } @else {
+      <div class="card-body muted"><a routerLink="/login" [queryParams]="{ returnUrl: returnToWall() }">{{ 'Inicia sesión' | t }}</a> {{ 'para escribir en este perfil.' | t }}</div>
+    }
 
-  @if (!complete() && posts().length > 0) {
-    <div class="wall-more">
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load(false)">{{ 'Cargar más' | t }}</button>
-    </div>
+    @if (!loaded() && loading() && !failed()) {
+      <div class="card-body muted wall-loading" role="status">{{ 'Cargando el muro…' | t }}</div>
+    }
+
+    @for (post of posts(); track post.id) {
+      <article class="wall-post" [id]="'wall-post-' + post.id" tabindex="-1">
+        <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="44" [appMemberCard]="post.author" />
+        <div class="wall-main">
+          <header>
+            <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
+               [appMemberCard]="post.author">{{ post.author.username }}</a>
+            <app-rank-badge [title]="post.author.title" [points]="post.author.trophyPoints" [isStaff]="post.author.staff" [role]="post.author.role" />
+            <span class="when head-when">{{ xenDate(post.createdAt) }}</span>
+          </header>
+
+          @if (editingPostId() === post.id) {
+            <div class="wall-edit-area" appFocusOnShow [appReturnFocus]="'#wall-edit-' + post.id + ', #wall-post-' + post.id">
+              <textarea class="wall-edit" rows="3" maxlength="1000" [attr.aria-label]="'Texto del mensaje' | t"
+                        [value]="editDraft()" (input)="editDraft.set($any($event.target).value)"></textarea>
+              <div class="wall-edit-actions">
+                <button class="btn btn-primary btn-sm" type="button" [appBusy]="postBusy(post, 'edit')"
+                        [disabled]="editDraft().trim().length === 0 || postBlocked(post, 'edit')" (click)="savePostEdit(post)">
+                  <app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}
+                </button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelPostEdit()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+              </div>
+            </div>
+          } @else {
+            <p class="wall-body rich-text" [innerHTML]="renderRichText(post.body)"></p>
+          }
+
+          @if (post.likeCount > 0) {
+            <div class="likes-strip">
+              <app-icon name="heart" [size]="11" /> {{ likeSummary(post.likesUsernames, post.likeCount) }}
+            </div>
+          }
+
+          <footer class="wall-foot">
+            <!-- Izquierda: edición, borrado y denuncia; derecha: «Me gusta» junto a «Comentar». -->
+            <div class="foot-left">
+              <span class="when">{{ xenDate(post.createdAt) }}</span>
+              @if (canEdit(post) && editingPostId() !== post.id) {
+                <button class="foot-action" type="button" [id]="'wall-edit-' + post.id" [disabled]="postBusy(post)" (click)="startPostEdit(post)">
+                  <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
+                </button>
+              }
+              @if (canDelete(post)) {
+                <button class="foot-action danger" type="button" [appBusy]="postBusy(post, 'delete')"
+                        [disabled]="postBlocked(post, 'delete')" (click)="remove(post)">
+                  <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
+                </button>
+              }
+              @if (canReport(post)) {
+                <button class="foot-action" type="button" [appBusy]="reportBusy(post)" (click)="openReport(post)">
+                  <app-icon name="flag" [size]="12" /> {{ 'Denunciar' | t }}
+                </button>
+              }
+            </div>
+            <div class="foot-right">
+              <button class="foot-action" type="button" [class.liked]="post.likedByMe" [attr.aria-pressed]="post.likedByMe"
+                      [appBusy]="postBusy(post, 'like')" [disabled]="postBlocked(post, 'like')" (click)="like(post)">
+                <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
+              </button>
+              <button class="foot-action" type="button" [id]="'wall-comment-' + post.id"
+                      [attr.aria-expanded]="commentingOn() === post.id" (click)="openComment(post)">
+                <app-icon name="reply" [size]="12" /> {{ 'Comentar' | t }}
+              </button>
+            </div>
+          </footer>
+
+          @if (hiddenComments(post) > 0) {
+            <button class="comments-more" type="button" [class.expanded]="expandedPosts().has(post.id)"
+                    [attr.aria-expanded]="expandedPosts().has(post.id)" [attr.aria-controls]="'wall-comments-' + post.id"
+                    (click)="toggleComments(post)">
+              <app-icon name="chevron-down" [size]="14" />
+              @if (expandedPosts().has(post.id)) { {{ 'Ocultar comentarios anteriores' | t }} }
+              @else { {{ 'Ver comentarios anteriores ({n})' | t: { n: hiddenComments(post) } }} }
+            </button>
+          }
+
+          @if (post.comments.length > 0) {
+            <ul class="comment-list" [id]="'wall-comments-' + post.id">
+              @for (comment of visibleComments(post); track comment.id) {
+                <li>
+                  <app-avatar [username]="comment.author.username" [avatarUrl]="comment.author.avatarUrl" [size]="28" [appMemberCard]="comment.author" />
+                  <div class="comment-main">
+                    <header>
+                      <a class="comment-author" [routerLink]="['/miembros', comment.author.username]"
+                         [appMemberCard]="comment.author">{{ comment.author.username }}</a>
+                      <span class="when">{{ xenDate(comment.createdAt) }}</span>
+                    </header>
+                    <p class="comment-body rich-text" [innerHTML]="renderRichText(comment.body)"></p>
+                    @if (comment.likeCount > 0) {
+                      <div class="likes-strip mini">
+                        <app-icon name="heart" [size]="10" /> {{ likeSummary(comment.likesUsernames, comment.likeCount) }}
+                      </div>
+                    }
+                    <button class="action-btn mini" type="button" [class.liked]="comment.likedByMe" [attr.aria-pressed]="comment.likedByMe"
+                            [appBusy]="postBusy(post, commentLikeAction(comment))" [disabled]="postBlocked(post, commentLikeAction(comment))"
+                            (click)="likeComment(post, comment)">
+                      <app-icon name="heart" [size]="10" /> {{ comment.likedByMe ? ('Te gusta' | t) : ('Me gusta' | t) }}
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (commentingOn() === post.id) {
+            <form class="comment-composer" appStableImeSubmit #commentIme="stableImeSubmit" appFocusOnShow
+                  [appReturnFocus]="'#wall-comment-' + post.id + ', #wall-post-' + post.id" (ngSubmit)="submitComment(post)">
+              @if (auth.user(); as viewer) {
+                <app-avatar [username]="viewer.username" [avatarUrl]="viewer.avatarUrl" [size]="28" />
+              }
+              <input type="text" name="comment" maxlength="500" [attr.placeholder]="'Escribe un comentario…' | t" [attr.aria-label]="'Tu comentario' | t"
+                     [(ngModel)]="commentDraft" />
+              <button class="btn btn-primary btn-sm" type="submit" [appBusy]="postBusy(post, 'comment')"
+                      [disabled]="(!commentIme.composing() && commentDraft().trim().length === 0) || postBlocked(post, 'comment')">
+                <app-icon name="send" [size]="14" /> {{ 'Comentar' | t }}
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="cancelComment()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+            </form>
+          }
+        </div>
+      </article>
+    }
+
+    @if (failed()) {
+      <div class="wall-error" role="alert">
+        <span>{{ 'No se pudo cargar el muro.' | t }}</span>
+        <button class="btn btn-ghost btn-sm wall-retry" type="button" [appBusy]="loading()" (click)="retry()">
+          <app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}
+        </button>
+      </div>
+    } @else if (loaded() && posts().length === 0) {
+      <div class="card-body muted">{{ 'Nadie ha escrito aquí todavía. ¡Estrena el muro!' | t }}</div>
+    } @else if (!complete() && posts().length > 0) {
+      <div class="wall-more">
+        <button class="btn btn-ghost btn-sm" type="button" [appBusy]="loading()" (click)="load(false)"><app-icon name="chevron-right" [size]="14" /> {{ 'Cargar más' | t }}</button>
+      </div>
+    }
+  } @else {
+    <div class="card-body muted wall-loading" role="status">{{ 'Cargando el muro…' | t }}</div>
   }
 </section>
 
 @if (reportingPostId() !== null) {
   <app-report-dialog [title]="'Denunciar publicación del muro' | t"
                      intro="El equipo de moderación revisará esta publicación. Tu nombre no se muestra al autor."
-                     [busy]="reportSending()" (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
+                     [busy]="reportSending()" [serverError]="reportError()" (edited)="reportError.set(null)"
+                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }

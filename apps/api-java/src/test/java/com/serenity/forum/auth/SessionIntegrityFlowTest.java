@@ -110,6 +110,11 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
         // Con el historial completo de accesos, el vecino sigue detectado.
         org.assertj.core.api.Assertions.assertThat(related).contains("\"username\":\"" + neighbour + "\"");
         org.assertj.core.api.Assertions.assertThat(related).contains("sharedAccesses");
+        // The trail names who looked and whom they looked up (S-92).
+        org.assertj.core.api.Assertions.assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "related_accounts_checked".equals(entry.getAction()))
+                .filter(entry -> admin.equals(entry.getActor()) && entry.getDetail().contains("de " + admin))
+                .count()).isEqualTo(1);
 
         // A plain member gets nothing: the tool is administration-only.
         mockMvc.perform(get("/api/moderation/related/" + admin)

@@ -100,11 +100,32 @@
   }
 }
 
-.older-note {
-  margin: 0 0 4px;
+.older-history {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   text-align: center;
-  color: var(--text-faint);
-  font-size: 0.78rem;
+}
+
+.older-note, .older-error {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.older-note { color: var(--text-muted); }
+.older-error { color: var(--danger-text); }
+
+/* A live reply must not pull somebody away from older messages. */
+.new-message-banner {
+  position: sticky;
+  top: calc(var(--nav-height) + 0.5rem);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
 }
 
 .left-note {
@@ -122,6 +143,12 @@
     width: 100%;
     resize: vertical;
   }
+}
+
+.draft-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .composer-foot {

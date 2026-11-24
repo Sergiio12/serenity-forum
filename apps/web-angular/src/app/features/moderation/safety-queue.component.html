@@ -1,10 +1,14 @@
+@if (canShow()) {
 <section class="panel safety-panel">
   <header class="section-head">
-    <h2><app-icon name="heart" [size]="16" /> {{ 'Señales de apoyo' | t }}</h2>
+    <h2 #safetyTitle id="moderation-safety-title" tabindex="-1"><app-icon name="heart" [size]="16" /> {{ 'Señales de apoyo' | t }}</h2>
+    <app-queue-page-status [page]="loading() || failed() ? null : page()" />
     <p class="muted">
       {{ 'Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se oculta: aquí se decide quién se acerca a la persona y se deja constancia.' | t }}
     </p>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [appBusy]="loading()">{{ 'Refrescar' | t }}</button>
+    @if (!failed()) {
+      <button #queueRefresh type="button" class="btn btn-ghost btn-sm" (click)="reload()" [appBusy]="loading()"><app-icon name="restore" [size]="14" /> {{ 'Refrescar' | t }}</button>
+    }
   </header>
 
   @if (overview(); as counters) {
@@ -15,27 +19,45 @@
     </div>
   }
 
-  <div class="filter-row" role="tablist" [attr.aria-label]="'Estado de las señales' | t">
-    <button type="button" class="chip" [class.active]="status() === 'OPEN'" (click)="setStatus('OPEN')">{{ 'Abiertas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">{{ 'Revisadas' | t }}</button>
-    <button type="button" class="chip" [class.active]="status() === null" (click)="setStatus(null)">{{ 'Todas' | t }}</button>
+  @if (staleOutsidePage() && !loading() && !failed()) {
+    <p class="review-pending" role="status"><app-icon name="restore" [size]="14" aria-hidden="true" />
+      {{ 'La revisión anterior terminó. Actualiza la cola para ver su estado.' | t }}
+    </p>
+  }
+
+  <div class="filter-row" role="group" [attr.aria-label]="'Estado de las señales' | t">
+    <button type="button" class="chip" [class.active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="setStatus('OPEN')"><app-icon name="heart" [size]="12" /> {{ 'Abiertas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" [attr.aria-pressed]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')"><app-icon name="check" [size]="12" /> {{ 'Revisadas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === null" [attr.aria-pressed]="status() === null" (click)="setStatus(null)"><app-icon name="list" [size]="12" /> {{ 'Todas' | t }}</button>
   </div>
 
+  @if (saving() && !reviewing()) {
+    <p class="review-pending" role="status"><app-icon name="clock" [size]="14" aria-hidden="true" />
+      {{ 'Se está registrando una revisión. Cambiar de sección no cancela la solicitud.' | t }}
+    </p>
+  }
+
   @if (failed()) {
-    <div class="empty-state" role="alert">
+    <div class="empty-state queue-failed" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
       <p>{{ 'No pudimos cargar la cola. Comprueba la conexión y vuelve a intentarlo.' | t }}</p>
-      <button type="button" class="btn btn-ghost btn-sm" (click)="load(0)">{{ 'Reintentar' | t }}</button>
+      <button #queueRetry type="button" class="btn btn-ghost btn-sm" (click)="reload()" [appBusy]="loading()">
+        <app-icon name="restore" [size]="14" /> {{ loading() ? ('Reintentando…' | t) : ('Reintentar' | t) }}
+      </button>
     </div>
-  } @else if (!loading() && items().length === 0) {
+  } @else if (loading()) {
+    <p class="muted" role="status">{{ 'Cargando…' | t }}</p>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (items().length === 0) {
     <div class="empty-state">
       <span class="empty-icon"><app-icon name="check" [size]="20" /></span>
       <p>{{ status() === 'OPEN' ? ('Nadie espera ahora mismo.' | t) : ('No hay señales que mostrar.' | t) }}</p>
     </div>
   }
 
+  @if (!failed() && !loading()) {
   @for (signal of items(); track signal.key) {
-    <article class="report-card safety-card" [class.high]="signal.severity === 'HIGH'" [class.resolved]="signal.status === 'REVIEWED'">
+    <article class="report-card safety-card" [id]="'safety-' + signal.key" [class.high]="signal.severity === 'HIGH'" [class.resolved]="signal.status === 'REVIEWED'">
       <header class="report-head">
         <span class="status-badge" [class.open]="signal.status === 'OPEN'" [class.resolved]="signal.status === 'REVIEWED'">
           {{ signal.status === 'OPEN' ? ('Abierta' | t) : ('Revisada' | t) }}
@@ -93,25 +115,31 @@
         </p>
       }
 
-      <button type="button" class="context-toggle" [attr.aria-expanded]="historyOf() === signal.member.username"
-              (click)="toggleHistory(signal.member.username)">
-        <app-icon [name]="historyOf() === signal.member.username ? 'close' : 'clock'" [size]="12" />
-        {{ historyOf() === signal.member.username ? ('Ocultar señales anteriores' | t) : ('Señales anteriores de {name}' | t: { name: signal.member.username }) }}
+      <button type="button" class="context-toggle" [attr.aria-expanded]="historyOf() === signal.key"
+              [attr.aria-controls]="historyOf() === signal.key ? 'safety-history-' + signal.key : null"
+              (click)="toggleHistory(signal)">
+        <app-icon [name]="historyOf() === signal.key ? 'close' : 'clock'" [size]="12" />
+        {{ historyOf() === signal.key ? ('Ocultar señales anteriores' | t) : ('Señales anteriores de {name}' | t: { name: signal.member.username }) }}
       </button>
-      @if (historyOf() === signal.member.username) {
-        <ul class="history-list">
-          @if (historyLoading()) {
-            <li class="muted">{{ 'Cargando…' | t }}</li>
+      @if (historyOf() === signal.key) {
+        <ul class="history-list" [id]="'safety-history-' + signal.key">
+          @if (historyFailed()) {
+            <li class="history-error" role="alert">
+              <span>{{ 'No se pudo cargar el historial.' | t }}</span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="retryHistory(signal)" [appBusy]="historyLoading()">
+                <app-icon name="restore" [size]="14" /> {{ historyLoading() ? ('Reintentando…' | t) : ('Reintentar' | t) }}
+              </button>
+            </li>
+          } @else if (historyLoading()) {
+            <li class="muted" role="status">{{ 'Cargando…' | t }}</li>
           } @else {
-            @for (past of history(); track past.key) {
-              @if (past.key !== signal.key) {
-                <li>
-                  <span class="meta">{{ past.createdAt | timeAgo }}</span>
-                  <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}</span>
-                  {{ past.status === 'REVIEWED' ? (outcomeLabel(past.outcome) | t) : ('Abierta' | t) }}
-                  @if (past.reviewedByUsername) { <span class="meta">· {{ past.reviewedByUsername }}</span> }
-                </li>
-              }
+            @for (past of previousHistory(); track past.key) {
+              <li>
+                <span class="meta">{{ past.createdAt | timeAgo }}</span>
+                <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}</span>
+                {{ past.status === 'REVIEWED' ? (outcomeLabel(past.outcome) | t) : ('Abierta' | t) }}
+                @if (past.reviewedByUsername) { <span class="meta">· {{ past.reviewedByUsername }}</span> }
+              </li>
             } @empty {
               <li class="muted">{{ 'Es la primera señal sobre esta persona.' | t }}</li>
             }
@@ -128,13 +156,22 @@
             <span> — {{ signal.reviewNote }}</span>
           }
         </p>
+      } @else if (needsRefresh(signal.key)) {
+        <p class="review-pending" role="status"><app-icon name="restore" [size]="14" aria-hidden="true" />
+          {{ 'La revisión anterior terminó. Actualiza la cola para ver su estado.' | t }}
+        </p>
+      } @else if (reviewPending(signal.key) && reviewing() !== signal.key) {
+        <p class="review-pending" role="status"><app-icon name="clock" [size]="14" aria-hidden="true" />
+          {{ 'Revisión de esta señal en curso.' | t }}
+        </p>
       } @else if (reviewing() === signal.key) {
         <form class="review-form" (ngSubmit)="submitReview(signal)">
-          <fieldset>
+          <fieldset [disabled]="saving()">
             <legend>{{ '¿Qué se ha hecho?' | t }}</legend>
             @for (option of outcomes; track option.value) {
               <label class="outcome-option" [class.selected]="outcome() === option.value">
-                <input type="radio" name="outcome" [value]="option.value" [checked]="outcome() === option.value"
+                <input type="radio" name="outcome" [id]="'safety-outcome-' + signal.key + '-' + option.value"
+                       [value]="option.value" [checked]="outcome() === option.value"
                        (change)="outcome.set(option.value)" />
                 <span><strong>{{ option.label | t }}</strong><small>{{ option.hint | t }}</small></span>
               </label>
@@ -142,29 +179,32 @@
           </fieldset>
           <label class="field">
             <span>{{ 'Nota para el equipo (opcional)' | t }}</span>
-            <textarea rows="2" maxlength="1000" [ngModel]="note()" (ngModelChange)="note.set($event)" name="note"
+            <textarea rows="2" maxlength="1000" [readOnly]="saving()" [ngModel]="note()" (ngModelChange)="note.set($event)" name="note"
                       [attr.placeholder]="'Qué se dijo, a quién se derivó, qué conviene saber la próxima vez…' | t"></textarea>
           </label>
           <div class="row-actions">
             <button type="submit" class="btn btn-primary btn-sm" [appBusy]="saving()">
-              {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
+              <app-icon name="check" [size]="14" /> {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()">{{ 'Cancelar' | t }}</button>
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="saving()" (click)="cancelReview()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
           </div>
         </form>
       } @else {
         <footer class="report-actions row-actions">
-          <button type="button" class="row-action" (click)="openReview(signal)">
-            <app-icon name="check" [size]="13" /> {{ 'Marcar como revisada' | t }}
+          <button type="button" class="row-action" [id]="'safety-review-button-' + signal.key"
+                  [disabled]="saving()" (click)="openReview(signal)">
+            <app-icon name="check" [size]="13" /> {{ hasSavedDraft(signal.key) ? ('Continuar revisión' | t) : ('Marcar como revisada' | t) }}
           </button>
         </footer>
       }
     </article>
   }
+  }
 
-  @if (page(); as current) {
+  @if (!failed() && !loading() && page(); as current) {
     @if (current.totalPages > 1) {
-      <app-pagination [currentPage]="current.page" [totalPages]="current.totalPages" (pageSelected)="load($event)" />
+      <app-pagination [currentPage]="current.page" [totalPages]="current.totalPages" (pageSelected)="goToPage($event)" />
     }
   }
 </section>
+}

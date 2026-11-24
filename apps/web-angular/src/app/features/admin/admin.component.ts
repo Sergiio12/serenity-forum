@@ -41,6 +41,7 @@ import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -81,7 +82,7 @@ export const ADMIN_TABS = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [BusyDirective, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
+  imports: [BusyDirective, StableImeSubmitDirective, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
     AppIconComponent, RelativeTimePipe, FocusOnShowDirective, ReturnFocusDirective, SafetyTermsComponent, DigestRunComponent,
     SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, AdminSecurityComponent, LoadErrorComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,

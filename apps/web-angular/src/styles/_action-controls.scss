@@ -1,0 +1,61 @@
+/* Every action has a visible boundary at rest, not only on hover. Component
+   styles are intentionally scoped and some previously reset borders to zero;
+   these three properties are the shared affordance contract across them. The
+   fill, text, dimensions, focus ring and semantic states remain component-owned. */
+:is(button, a.btn, a.row-action) {
+  --action-outline: var(--action-border, var(--field-border));
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-color: var(--action-outline) !important;
+  border-radius: var(--radius-btn) !important;
+}
+
+:is(button, a.btn, a.row-action):where(:hover:not(:disabled), [aria-pressed='true'], [aria-selected='true'],
+             [aria-checked='true'], [aria-current='page']) {
+  --action-outline: var(--action-active-border, var(--accent));
+}
+
+button:where(.danger, .btn-danger):hover:not(:disabled) {
+  --action-outline: var(--danger-text);
+}
+
+/* A disabled action remains identifiable as a button; it is still dimmed and
+   non-interactive, but its boundary no longer disappears into the surface. */
+button:disabled {
+  --action-outline: var(--disabled-action-border, var(--text-soft));
+  opacity: 0.8 !important;
+}
+
+/* The spinner replaces, rather than overlaps, a button's action icon. */
+.btn.busy app-icon { visibility: hidden; }
+
+/* Forced colors removes box-shadow. Several component styles replace the
+   native focus outline with a ring, so restore an actual system-color outline
+   for keyboard users without changing the normal themes. */
+@media (forced-colors: active) {
+  :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  /* The dock touches the viewport edges: draw its focus inside the target. */
+  .mobile-dock a:focus-visible { outline-offset: -3px; }
+
+  /* Color and tinted backgrounds alone do not identify the current item
+     when the browser replaces them with system colors. Keep that state
+     visible independently of the focus outline. */
+  :is(a[aria-current='page'], button[aria-current='page']) {
+    text-decoration: underline double !important;
+    text-underline-offset: 0.2em;
+  }
+
+  :is(button[aria-pressed='true'], button[aria-checked='true']:not([role='switch']),
+      [role='tab'][aria-selected='true']) {
+    border: 3px double CanvasText !important;
+  }
+
+  /* Switches already change the knob's position and icon; outline the knob
+     when its shadow disappears without shrinking its fixed-size track. */
+  button[role='switch'] .knob { border: 1px solid CanvasText; }
+  [role='option'][aria-selected='true'] { outline: 2px solid Highlight !important; outline-offset: -2px; }
+}

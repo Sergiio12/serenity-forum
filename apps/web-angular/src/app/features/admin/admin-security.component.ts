@@ -10,6 +10,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { AuditActionCount, AuditEntry, InviteCode, TeamSecondFactorRow } from '../../core/models/api.models';
 import { problemMessage } from '../../core/problem-detail';
 import { BusyDirective } from '../../shared/busy/busy.directive';
+import { StableImeSubmitDirective } from '../../shared/keyboard/stable-ime-submit.directive';
 import { saveTextFile } from '../../shared/download';
 import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { AppIconComponent } from '../../shared/icon/icon.component';
@@ -35,7 +36,7 @@ export interface SecurityFailures {
 @Component({
   selector: 'app-admin-security',
   standalone: true,
-  imports: [BusyDirective, RouterLink, AppIconComponent, RelativeTimePipe, PaginationComponent, LoadErrorComponent, TPipe],
+  imports: [BusyDirective, StableImeSubmitDirective, RouterLink, AppIconComponent, RelativeTimePipe, PaginationComponent, LoadErrorComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-security.component.html',
   styleUrl: './admin-security.component.scss',

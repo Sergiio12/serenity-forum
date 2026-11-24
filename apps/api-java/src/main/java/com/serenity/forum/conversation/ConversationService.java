@@ -16,6 +16,7 @@ import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,17 +130,53 @@ public class ConversationService {
      */
     @Transactional(readOnly = true)
     public ConversationDetailDto detail(String viewerUsername, long conversationId) {
-        requireMembership(viewerUsername, conversationId);
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-        List<ConversationMessage> newestFirst = messageRepository.findWindowNewestFirst(conversationId,
-                PageRequest.of(0, MAX_MESSAGES_SHOWN));
+        // Somebody who left keeps what they had read, not what the others said afterwards (S-93).
+        Instant until = participant.getLeftAt();
+        Pageable window = PageRequest.of(0, MAX_MESSAGES_SHOWN);
+        List<ConversationMessage> newestFirst = until == null
+                ? messageRepository.findWindowNewestFirst(conversationId, window)
+                : messageRepository.findWindowNewestFirstUntil(conversationId, until, window);
         List<ConversationMessage> messages = new ArrayList<>(newestFirst);
         Collections.reverse(messages);
-        long total = messages.size() < MAX_MESSAGES_SHOWN
-                ? messages.size()
-                : messageRepository.countByConversationId(conversationId);
+        long total;
+        if (messages.size() < MAX_MESSAGES_SHOWN) {
+            total = messages.size();
+        } else {
+            total = until == null ? messageRepository.countByConversationId(conversationId)
+                    : messageRepository.countByConversationIdAndCreatedAtLessThanEqual(conversationId, until);
+        }
         return toDetail(conversation, messages, total);
+    }
+
+    /**
+     * Pages backwards through a conversation without offset pagination: the
+     * oldest message already on screen is the exclusive cursor. A member who
+     * left can only page through the same frozen history as {@link #detail}.
+     */
+    @Transactional(readOnly = true)
+    public ConversationHistoryDto olderMessages(String viewerUsername, long conversationId, long before, int size) {
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
+        if (before <= 0) {
+            throw new BadRequestException("El identificador del mensaje debe ser positivo.");
+        }
+        int limit = Pagination.pageSize(size);
+        // One bounded extra row tells the client whether another page exists.
+        Pageable window = PageRequest.of(0, limit + 1);
+        Instant until = participant.getLeftAt();
+        List<ConversationMessage> newestFirst = until == null
+                ? messageRepository.findOlder(conversationId, before, window)
+                : messageRepository.findOlderUntil(conversationId, before, until, window);
+        boolean hasMore = newestFirst.size() > limit;
+        List<ConversationMessage> messages = new ArrayList<>(
+                newestFirst.subList(0, Math.min(limit, newestFirst.size())));
+        Collections.reverse(messages);
+        Set<ForumUser> authors = new LinkedHashSet<>();
+        messages.forEach(message -> authors.add(message.getAuthor()));
+        Map<Long, MemberCardDto> cards = userService.toCards(authors);
+        return new ConversationHistoryDto(renderMessages(messages, cards), hasMore);
     }
 
     /**
@@ -181,14 +218,21 @@ public class ConversationService {
     }
 
     /**
-     * An existing conversation is no shortcut around being ignored: when any
-     * other participant still in it ignores the author, the reply is refused.
+     * An existing conversation is no shortcut around being ignored or around
+     * an isolation (S-94): when any other participant still in it ignores the
+     * author, or the team isolated the author from them, the reply is refused
+     * with the one generic sentence.
      */
     private void requireStillWelcome(ForumUser author, long conversationId) {
         for (ConversationParticipant other : participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversationId)) {
-            Long otherId = other.getUser().getId();
-            if (!otherId.equals(author.getId()) && ignores.existsByIgnorerIdAndIgnoredId(otherId, author.getId())) {
+            ForumUser otherUser = other.getUser();
+            Long otherId = otherUser.getId();
+            if (otherId.equals(author.getId())) {
+                continue;
+            }
+            if (ignores.existsByIgnorerIdAndIgnoredId(otherId, author.getId())
+                    || isolationService.blocks(author, otherUser)) {
                 throw new ForbiddenException(
                         "No puedes escribir en esta conversación: alguna de las personas no acepta tus mensajes.");
             }
@@ -291,14 +335,18 @@ public class ConversationService {
         recipients.forEach(p -> members.add(p.getUser()));
         messages.forEach(m -> members.add(m.getAuthor()));
         Map<Long, MemberCardDto> cards = userService.toCards(members);
-        List<ConversationMessageDto> rendered = messages.stream()
+        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
+                cards.get(conversation.getCreator().getId()),
+                recipients.stream().map(p -> cards.get(p.getUser().getId())).toList(), renderMessages(messages, cards),
+                messageCount, conversation.getCreatedAt());
+    }
+
+    private List<ConversationMessageDto> renderMessages(List<ConversationMessage> messages,
+            Map<Long, MemberCardDto> cards) {
+        return messages.stream()
                 .map(message -> new ConversationMessageDto(message.getId(), cards.get(message.getAuthor().getId()),
                         message.getBody(), message.getCreatedAt()))
                 .toList();
-        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
-                cards.get(conversation.getCreator().getId()),
-                recipients.stream().map(p -> cards.get(p.getUser().getId())).toList(), rendered, messageCount,
-                conversation.getCreatedAt());
     }
 
     private ConversationMessageDto toMessageDto(ConversationMessage message) {

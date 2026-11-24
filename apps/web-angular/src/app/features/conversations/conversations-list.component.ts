@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
@@ -12,6 +14,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
 const PAGE_SIZE = 20;
 
@@ -21,7 +24,8 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-conversations-list',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent, BreadcrumbsComponent, IllustrationComponent],
+  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent,
+    BreadcrumbsComponent, IllustrationComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversations-list.component.html',
   styleUrl: './conversations-list.component.scss',
@@ -29,6 +33,9 @@ const PAGE_SIZE = 20;
 export class ConversationsListComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+  private request: Subscription | null = null;
+  private revision = 0;
   readonly auth = inject(AuthStore);
 
   readonly conversations = signal<ConversationSummary[]>([]);
@@ -42,19 +49,34 @@ export class ConversationsListComponent implements OnInit {
   }
 
   load(): void {
+    this.request?.unsubscribe();
+    const revision = ++this.revision;
+    const requestedPage = this.currentPage();
     this.failed.set(false);
     this.loading.set(true);
-    this.api.conversations(this.currentPage(), PAGE_SIZE).subscribe({
+    const request = this.api.conversations(requestedPage, PAGE_SIZE).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => {
+        if (revision !== this.revision) { return; }
+        // If conversations disappeared in another tab, the requested page may
+        // no longer exist. Go to the last real page rather than claim an empty inbox.
+        const lastPage = Math.max(0, page.totalPages - 1);
+        if (requestedPage > lastPage) {
+          this.currentPage.set(lastPage);
+          this.load();
+          return;
+        }
         this.page.set(page);
         this.conversations.set(page.items);
         this.loading.set(false);
       },
       error: () => {
+        if (revision !== this.revision) { return; }
         this.loading.set(false);
         this.failed.set(true);
       },
     });
+    // A synchronous source can start the fallback before subscribe returns.
+    if (revision === this.revision) { this.request = request; } else { request.unsubscribe(); }
   }
 
   goToPage(page: number): void {

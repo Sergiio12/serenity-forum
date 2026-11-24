@@ -98,7 +98,7 @@
 
     <div class="pop-actions">
       <a class="btn btn-ghost btn-sm" [routerLink]="['/miembros', state.username]" (click)="goProfile.emit()">
-        {{ 'Ver perfil' | t }}
+        <app-icon name="users" [size]="14" /> {{ 'Ver perfil' | t }}
       </a>
       @if (canFollow) {
         <button class="btn btn-sm follow-btn" type="button"

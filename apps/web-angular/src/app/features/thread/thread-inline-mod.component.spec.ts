@@ -8,6 +8,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { InlineSelection } from '../../shared/inline-mod/inline-selection';
 import { ThreadInlineModComponent } from './thread-inline-mod.component';
+import { ThreadModerationView } from './thread-moderation-state';
 
 const AUTHOR: MemberCard = {
   username: 'nube_tinta', role: 'MEMBER', title: 'Voz amable', trophyPoints: 1, postCount: 3, likesReceived: 0,
@@ -33,6 +34,7 @@ describe('ThreadInlineModComponent', () => {
   const moderationApi = { flagPostAsSpam: jest.fn() };
   const toast = { info: jest.fn(), error: jest.fn() };
   const confirm = { confirm: jest.fn() };
+  const context = new AbortController().signal;
   let changed: number;
   let gone: number;
 
@@ -69,6 +71,11 @@ describe('ThreadInlineModComponent', () => {
         { provide: ModerationApi, useValue: moderationApi },
         { provide: FeedbackService, useValue: toast },
         { provide: ConfirmService, useValue: confirm },
+        { provide: ThreadModerationView, useValue: {
+          contextSignal: () => context, capture: () => ({ id: 7, page: 0, session: 'test', signal: context }),
+          current: () => true, thread: () => fixture.componentInstance.thread(),
+          confirmation: (_token: unknown, isCurrent: () => boolean) => ({ isCurrent }),
+        } },
       ],
     });
   });
@@ -94,7 +101,7 @@ describe('ThreadInlineModComponent', () => {
     expect(confirm.confirm.mock.calls[0][0].title).toBe('Eliminar 2 mensajes');
     expect(api.deletePost.mock.calls.map((call) => call[0])).toEqual(['k1', 'k3']);
     expect(toast.info).toHaveBeenCalledWith('2 mensajes eliminados.');
-    expect(selection.size()).toBe(0);
+    expect(selection.ids()).toEqual([99]); // an unprocessed selection is not silently discarded
     expect(changed).toBe(1);
     expect(gone).toBe(0);
   });
@@ -132,7 +139,8 @@ describe('ThreadInlineModComponent', () => {
     buttons()[0].click();
     await flush();
     expect(moderationApi.flagPostAsSpam).toHaveBeenCalledTimes(2);
-    expect(toast.error).toHaveBeenCalledWith('1 mensajes marcados; 1 no se pudieron marcar.');
+    expect(toast.error).toHaveBeenCalledWith('Marcados: 1. Sin marcar: 1.');
+    expect(selection.ids()).toEqual([2]);
     expect(changed).toBe(1);
   });
 });

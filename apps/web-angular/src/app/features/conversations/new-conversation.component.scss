@@ -46,8 +46,12 @@
   }
 }
 
+.sent-confirmation { display: block; }
+
 .actions {
   margin-top: 12px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
 }

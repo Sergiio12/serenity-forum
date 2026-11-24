@@ -26,7 +26,7 @@
       @for (sort of sorts; track sort.key) {
         <button type="button" [class.active]="activeSort() === sort.key" (click)="sortBy(sort.key)"
                 [attr.aria-pressed]="activeSort() === sort.key">
-          {{ sort.label | t }}
+          <app-icon name="chart" [size]="14" /> {{ sort.label | t }}
         </button>
       }
     </nav>
@@ -43,7 +43,7 @@
     </label>
     <div class="rank-filter" role="group" [attr.aria-label]="'Filtrar por rango' | t">
       <button type="button" class="rank-chip" [class.active]="activeRank() === null" [attr.aria-pressed]="activeRank() === null"
-              (click)="filterByRank(null)">{{ 'Todos los rangos' | t }}</button>
+              (click)="filterByRank(null)"><app-icon name="medal" [size]="12" /> {{ 'Todos los rangos' | t }}</button>
       @for (rank of ranks; track rank.key) {
         <button type="button" [class]="'rank-chip ' + rank.tint" [class.active]="activeRank() === rank.key"
                 [attr.aria-pressed]="activeRank() === rank.key" (click)="filterByRank(rank.key)">
@@ -64,7 +64,7 @@
       <app-icon name="warn" [size]="26" aria-hidden="true" />
       <h3>{{ 'No pudimos cargar el directorio de miembros' | t }}</h3>
       <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="load(currentPage())"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (members().items.length === 0) {
     @if (query().trim()) {
@@ -72,15 +72,15 @@
         <app-illustration class="empty-art" name="seedling" />
         <h3>{{ 'Nadie se llama así' | t }}</h3>
         <p>{{ 'Ningún nombre de usuario contiene «{q}». Prueba con menos letras.' | t: { q: query().trim() } }}</p>
-        <button class="btn btn-ghost" type="button" (click)="clearQuery()">{{ 'Quitar el filtro' | t }}</button>
+        <button class="btn btn-ghost" type="button" (click)="clearQuery()"><app-icon name="close" [size]="14" /> {{ 'Quitar el filtro' | t }}</button>
       </div>
     } @else if (rank(); as rank) {
       <div class="empty-state">
         <app-illustration class="empty-art" name="seedling" />
         <h3>{{ 'Nadie tiene ese rango todavía' | t }}</h3>
         <p>{{ 'Ningún miembro está en «{rank}» ahora mismo. Los rangos se ganan con puntos de trofeo.' | t: { rank: (rank.label | t) } }}</p>
-        <a class="btn btn-ghost" routerLink="/trofeos">{{ 'Cómo se ganan los puntos' | t }}</a>
-        <button class="btn btn-ghost" type="button" (click)="filterByRank(null)">{{ 'Quitar el filtro' | t }}</button>
+        <a class="btn btn-ghost" routerLink="/trofeos"><app-icon name="trophy" [size]="14" /> {{ 'Cómo se ganan los puntos' | t }}</a>
+        <button class="btn btn-ghost" type="button" (click)="filterByRank(null)"><app-icon name="close" [size]="14" /> {{ 'Quitar el filtro' | t }}</button>
       </div>
     } @else {
       <div class="empty-state">

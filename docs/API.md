@@ -19,7 +19,7 @@ Notas transversales desde la 2.19.0:
 - **Paginación**: todo listado acepta `page` (≥0) y `size`, acotado en servidor al techo duro de
   **100** filas (`size=9999` → 100).
 - **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
-  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
+  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120 y conversaciones nuevas 10, reportes 10
   por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó
   y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
   RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen. Las pruebas de
@@ -45,7 +45,7 @@ que se genera desde las propias migraciones).
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password, ageConfirmed, inviteCode?}` — `ageConfirmed` es la declaración de tener la edad mínima (16, ADR 0019): ausente o `false` → `400` | `201 {token, user: SelfUser}` sin remitente de correo. Con remitente (ADR 0035): `202 {emailVerificationPending: true}` sin token ni usuario, **idéntico** exista o no ya la dirección (el buzón decide: enlace de activación o aviso de «ya tienes cuenta»); el usuario ocupado sigue siendo `409`; relé caído → `503` y ninguna cuenta creada |
 | POST   | `/auth/verify-email` | `{token}` (del enlace `/correo/verificar?token=`, 48 h) | `200 {token, user}`: confirma la dirección y abre la primera sesión; `400` si el enlace no vale, la cuenta ya no existe o **ya estaba activada** (el enlace vale una sola vez, S-19). Pública; comparte el límite por IP del alta |
-| POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser, passwordAdvice?}` — `passwordAdvice` es `common` (contraseña de la lista de comunes) o `identity` (lleva el usuario o el correo) cuando la contraseña usada se rechazaría hoy; solo informa, nunca bloquea (S-16). Contraseña correcta con correo sin confirmar → `403` con `type: urn:serenity:problem:email-unverified` y se reenvía el enlace (3/h por cuenta) Cuando todos los factores pasan desde una dirección que la cuenta no había usado en sus últimos 90 días de historial (y hay historial), el titular recibe una notificación `SECURITY` sin actor y un correo si hay remitente, y el rastro guarda `login_new_address` (B-84) |
+| POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser, passwordAdvice?}` — `passwordAdvice` es `common` (contraseña de la lista de comunes) o `identity` (lleva el usuario o el correo) cuando la contraseña usada se rechazaría hoy; solo informa, nunca bloquea (S-16). Contraseña correcta con correo sin confirmar → `403` con `type: urn:serenity:problem:email-unverified` y se reenvía el enlace (3/h por cuenta) Cuando todos los factores pasan desde una dirección que la cuenta no había usado en sus últimos 90 días de historial (y hay historial), el titular recibe una notificación `SECURITY` sin actor y un correo si hay remitente, y el rastro guarda `login_new_address` con la red (`/24` o `/48`), nunca la dirección completa (B-84, S-90) |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`, `quietUntil` si hay pausa de bienestar activa, `lang` si la cuenta tiene idioma guardado, `totpEnabled` y `passkeyCount` (cuántas llaves de acceso tiene; alimenta el aviso de la barra del equipo, B-83), `permissions`: claves efectivas del catálogo —ADMIN todas, STAFF las `moderation.*` salvo sobrescritura, MEMBER las delegadas— con las que la SPA decide qué consolas ofrecer; la API sigue exigiendo cada clave en su ruta, ADR 0039) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`; cada intento cuenta contra el muro de login de la IP y la cuenta (`429`) |
 | POST   | `/auth/change-email` | `{currentPassword, newEmail}` | ADR 0046. `202 {pending:true, email}` (`email` = la actual, enmascarada): enlace de 24 h al buzón nuevo; la cuenta sigue con su dirección hasta abrirlo y el buzón actual recibe «Cambio de correo pedido». Una dirección ya usada responde igual (nota a su dueño, sin enlace). `200 {pending:false}` cuando el foro no tiene correo saliente: el cambio se aplica con la contraseña (`409` si la dirección existe). `400` contraseña incorrecta o misma dirección; `429` más de 3 por hora o muro de login |
@@ -72,7 +72,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 **Acciones con reautenticación (ADR 0044).** `PUT /moderation/users/{u}/role`,
 `PUT /admin/users/{u}/permissions`, `DELETE /admin/users/{u}`,
-`DELETE /admin/users/{u}/second-factor`, `PUT /admin/users/{u}/email`, `PUT /admin/site`, las dos descargas masivas
+`DELETE /admin/users/{u}/second-factor`, `PUT /admin/users/{u}/email`, `PUT /admin/site`, `POST /admin/invites` (S-103), las dos descargas masivas
 (`GET /members/me/export`, `GET /admin/audit/export`; S-57) y `POST /auth/logout-others`
 (S-59; `logout-sessions` no lo necesita porque también mata al que llama) y, desde la 2.171.0, la
 alta y la baja de un segundo factor (`POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable`,
@@ -107,7 +107,9 @@ nuevo; las lecturas corrientes nunca lo piden. La SPA lo hace sola con un diálo
 | DELETE | `/categories/{slug}/resources/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
 
 El `body` es texto plano (`12000` caracteres como máximo), no HTML. `externalUrl`, si se
-incluye, solo acepta `http://` o `https://`. La respuesta lleva `{publicKey, categorySlug,
+incluye, solo acepta `http://` o `https://`. Publicar, editar y retirar dejan
+`resource_published` / `resource_updated` / `resource_deleted` en el registro de seguridad con la
+referencia, el foro y el título (S-108). La respuesta lleva `{publicKey, categorySlug,
 categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 
 ## Calendario de la comunidad — `/events`
@@ -122,7 +124,9 @@ categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 | DELETE | `/events/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
 
 `startsAt` y `endsAt` son instantes ISO-8601. `endsAt`, si existe, debe ser posterior
-a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. El DTO devuelve
+a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. Publicar, editar y
+retirar dejan `event_published` / `event_updated` / `event_deleted` en el registro de seguridad
+con la referencia, el título y el inicio, nunca la descripción ni el enlace (S-108). El DTO devuelve
 `{publicKey, title, description, startsAt, endsAt, location, meetingUrl, cancelled, organizer}`.
 El feed iCalendar usa UTC, limita el horizonte a 12 meses, conserva eventos cancelados y no requiere
 sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualquier cliente RFC 5545.
@@ -168,7 +172,7 @@ por qué.
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
 | GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
 | GET    | `/posts/{id}/location?size=15` | Página del mensaje en su hilo para quien pregunta: `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`; 404 si no lo vería (público) |
-| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF). Es una edición más (S-115): mismo filtro de palabras, misma retención en cuarentena, misma criba de apoyo y mismo bloqueo para cuentas en silencio o suspendidas (`400`/`403`) |
 
 ## Miembros — `/members`
 
@@ -189,10 +193,10 @@ por qué.
 | DELETE | `/members/me/deletion`            | Cancela la baja pendiente (`400` si no hay ninguna); nada se tocó. Deja `account_deletion_cancelled`. Pasado el plazo, la tarea nocturna (04:45) aplica la tumba V15 y borra diario de ánimo, suscripciones push, marcadores, seguimientos, avatar, bandeja, ignorados, trofeos, visitas, direcciones de acceso, preferencias y permisos delegados (`record_deleted`, `personal_data_erased`), cierra el canal en vivo y nada vuelve a notificar a la cuenta (S-38); los mensajes permanecen con el nombre de usuario |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir. Mismo presupuesto social que las reacciones; deshacer y rehacer no vuelve a avisar (S-78). Si el miembro te ignora, `403` «No puedes seguir a este miembro.» y al ignorarte retira el seguimiento que ya tuvieras (S-88) |
 | GET    | `/members/{username}/threads?page&size`, `…/posts?page&size` | Historial completo del miembro, del más reciente al más antiguo (hilos abiertos; mensajes en hilos vivos, aperturas incluidas), mismo filtro de visibilidad que el resumen del perfil; público, `size` recortado a 100 (B-111) |
-| GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
+| GET    | `/members/{username}/followers`, `/following` | Grafos sociales, **paginados** desde 2.194.0 (`page`, `size` ≤ 100, por defecto 20; lo más reciente primero): `{items, page, size, totalElements, totalPages}` de tarjetas (S-104). Antes devolvían la lista entera sin tope |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |
 | GET    | `/members/me/ignored`             | Lista de ignorados                              |
-| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar. Quien es ignorado no ve señal alguna, pero (S-31, 2.133.0) no puede abrir conversaciones con quien le ignora (`403` «no acepta conversaciones privadas», igual que la política de privacidad), ni responder en las ya abiertas mientras esa persona siga en ellas (`403`), ni publicar en su muro (`403`), y ninguna acción suya (mención, me gusta, respuesta, seguimiento) hace sonar su campana; tampoco puede seguirle, y el seguimiento previo se retira al ignorar (S-88, 2.185.0) |
+| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar. Quien es ignorado no ve señal alguna, pero (S-31, 2.133.0) no puede abrir conversaciones con quien le ignora (`403` «no acepta conversaciones privadas», igual que la política de privacidad), ni responder en las ya abiertas mientras esa persona siga en ellas (`403`), ni publicar en su muro (`403`), y ninguna acción suya (mención, me gusta, respuesta, seguimiento) hace sonar su campana; tampoco puede seguirle, y el seguimiento previo se retira al ignorar (S-88, 2.185.0). Techo de 500 miembros ignorados por cuenta (`400` con mensaje; S-112) |
 
 ## Muro del perfil
 
@@ -203,8 +207,8 @@ por qué.
 | POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` y misma criba de filtros que el muro |
 | POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
 | POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
-| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF); el texto nuevo pasa por los filtros como uno nuevo |
-| DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo: autor o permiso `moderation.posts` (no basta el rol STAFF); el texto nuevo pasa por los filtros y por el léxico de apoyo como uno nuevo (`supportOffered` para el autor; S-111). La edición de contenido ajeno se registra en moderación |
+| DELETE | `/profile-posts/{ref}`              | Borrar: autor, dueño del muro o permiso `moderation.posts`; el dueño puede retirar contenido ajeno, pero no editarlo. El borrado por moderación se registra |
 
 ## Mensajería privada — `/conversations`
 
@@ -212,23 +216,26 @@ por qué.
 | ------ | -------------------------- | ------------------------------------------- |
 | GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
-| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`) |
-| POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
+| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`). Quien la abandonó ve la historia congelada en el momento de irse: ni `messages` ni `messageCount` incluyen lo escrito después (S-93) |
+| GET    | `/conversations/{id}/messages?before&size` | Página anterior a `before` (id exclusivo del mensaje más antiguo visible); devuelve `{messages, hasMore}`, ordenada de más antigua a más reciente. `size` predeterminado 50, acotado a 1–100; acceso solo para participantes y, tras abandonar, limitado al instante de salida |
+| POST   | `/conversations`           | Iniciar `{recipients[], title, message}` (1–5 destinatarios). 10 conversaciones nuevas por cuenta y hora además del presupuesto de mensajes (`429` + `Retry-After`; S-110) |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |
-| POST   | `/conversations/{id}/leave`| Abandonar                                   |
+| POST   | `/conversations/{id}/leave`| Abandonar: no se recibe ni se lee nada posterior; la historia previa se conserva |
 
 ## Notificaciones, menciones, social
 
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
 | GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron. `actorUsername` es `null` en los avisos del equipo (sanción, veredicto, apelación, hilo moderado, rol, advertencia, seguridad): los firma el equipo, no una persona (S-36). Retención: leídos 90 días, borrados 30, cualquiera 365 (S-80) |
+| GET    | `/notifications/{id}`                  | Detalle de una notificación propia; `404` si no existe, fue borrada o pertenece a otra cuenta. Los avisos de muro nuevos incluyen `targetProfileUsername` con el perfil real; los antiguos pueden dejarlo en `null` y abrir su propio detalle |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
+| —      | Menciones `@nombre`                    | En mensajes, muro y comentarios; avisan a los 10 primeros miembros distintos citados por mensaje (S-114); el resto queda como texto |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
-| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. Se cierra desde el servidor al revocar las sesiones (cambio de contraseña, `logout-sessions`, restablecimiento, reinicio de 2FA; S-37); como mucho 8 tickets pendientes por cuenta. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió |
+| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. Se cierra desde el servidor al revocar las sesiones (cambio de contraseña, `logout-sessions`, restablecimiento, reinicio de 2FA; S-37); como mucho 8 tickets pendientes por cuenta. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió. El cuerpo del Web Push es **discreto** (S-106): respuestas, menciones, gracias, seguimientos, soluciones y etiquetas viajan tal cual (nombres y títulos públicos); un mensaje privado, una publicación o comentario en el perfil dicen solo quién y qué («{0} te ha enviado un mensaje privado.») y las sanciones, avisos, resoluciones, señales y avisos de seguridad solo «Tienes una notificación nueva.»; el texto completo espera en la campana |
 | GET    | `/notifications/push/config`           | Capacidad Web Push y clave pública VAPID; devuelve solo el estado del miembro autenticado |
-| PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo. Techo de 8 por cuenta: el noveno retira el más antiguo (S-76). Solo nombres públicos; antes de cada envío la dirección resuelta se comprueba contra `PrivateNetwork` (S-05, S-77) |
+| PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo. Techo de 8 por cuenta: el noveno retira el más antiguo (S-76); 20 registros por hora y cuenta, `429` después; las filas retiradas o revocadas se borran a los 30 días con sus revisiones (S-97). Solo nombres públicos; antes de cada envío la dirección resuelta se comprueba contra `PrivateNetwork` (S-05, S-77) |
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
 | DELETE | `/notifications/push/subscription?endpoint=` | Revoca el endpoint del miembro; idempotente, `204` |
 | GET    | `/search/quick?q=`                     | Resultados en vivo para el desplegable de la cabecera: cuatro hilos del índice y cuatro miembros, sin paginar |
@@ -276,7 +283,9 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
 | GET    | `/mood/me`            | Resumen del diario de quien pregunta: hoy, rachas y últimos días. Nadie más lo ve; sale en la exportación de datos propios |
-| PUT    | `/mood/today`         | Crea o sustituye el registro de hoy `{mood 1..5, note? ≤500}`; devuelve el mismo resumen |
+| PUT    | `/mood/today`         | Crea o sustituye el registro de hoy `{mood 1..5, note? ≤500}`; devuelve el mismo resumen. Ni el ánimo ni la nota se guardan en `mood_entries_aud` (S-98): la revisión solo sabe quién y cuándo |
+| DELETE | `/mood/today`         | Borra el registro de hoy, si lo hay; idempotente, devuelve el resumen (S-99) |
+| DELETE | `/mood`               | Borra el diario entero con su historial de revisiones; `204`. No deja rastro en la auditoría: que alguien vació su diario es, en sí, un dato sensible (S-99) |
 
 ## Trofeos y estadísticas
 
@@ -299,7 +308,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/admin/tags/{slug}/merge`               | Fusionar con `{target}`; mueve enlaces/vigilancias, elimina duplicados y conserva el origen como sinónimo (STAFF) |
 | GET    | `/tags/watched`                         | Etiquetas que vigila el miembro: `[{slug, title, useCount, since}]` (401 sin sesión) |
 | GET    | `/tags/{slug}/watch`                    | `{watching, watchers}`: si el miembro actual la vigila (falso sin sesión) y cuántos la vigilan; 404 si la etiqueta no existe |
-| POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |
+| POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse. **Máximo 100 etiquetas vigiladas por miembro** (400 con el motivo; S-107) |
 | DELETE | `/tags/{slug}/watch`                    | Dejar de vigilarla (idempotente)    |
 | GET    | `/presence/online?limit=`               | Conectados en los últimos 15 min: `{members:[{card,staff}], total, staff}`, equipo primero y luego por nombre; `limit` se acota a 1–100 (`total` cuenta a todos, listados o no). Respeta «mostrar mi presencia» |
 | POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …»). `section` es texto llano (letras, cifras, espacios y puntuación ligera, máx. 80) y pasa por el filtro de palabras; si no, `400` y la sección anterior se conserva |
@@ -320,48 +329,56 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/safety`                            | Cola de señales de apoyo (permiso propio `moderation.safety`, S-34; igual que resumen, historial y revisión): `?status=open|reviewed&page&size`; abiertas primero, luego las urgentes, luego las más recientes. Cada señal trae `member`, `source` (`LEXICON`/`MEMBER_REPORT`), `severity` (`HIGH`/`MEDIUM`), `contentType` (`POST`/`PROFILE_POST`/`PROFILE_COMMENT`), claves para enlazar, `excerpt` leído en vivo (`contentDeleted` cuando ya no existe), `matchedTerms`, denunciante y nota, `assessedBy` (`lexicon`, `local-rules` o nulo) con `assessmentNote` cuando el clasificador local atenuó la señal, y la revisión |
 | GET    | `/moderation/safety/overview`                   | `{open, openHigh, reviewed}` para el distintivo de la pestaña |
 | GET    | `/moderation/safety/members/{u}`                | Las 20 señales más recientes sobre un miembro |
-| POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
+| POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. La fila se bloquea hasta completar la transacción: dos revisiones simultáneas no pueden cerrar la misma señal. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
 | GET    | `/admin/safety-terms`                           | Léxico de apoyo (permiso de automoderación): `{id, pattern, severity, enabled, createdAt, signals, falsePositives}` — las dos últimas cuentan las señales conservadas (ventana de retención) que nombraron la expresión y cuántas cerró una persona como `FALSE_POSITIVE` |
 | POST   | `/admin/safety-terms` `{pattern, severity}`     | Añadir expresión; se guarda normalizada (minúsculas, sin acentos); 409 si existe; una retirada antes revive con la gravedad nueva |
 | PUT    | `/admin/safety-terms/{id}/enabled` `{enabled}`  | Pausar o reactivar una expresión |
 | DELETE | `/admin/safety-terms/{id}`                      | Retirar una expresión (borrado lógico) |
 | POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
 | GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
-| GET    | `/moderation/warnings`                          | Todos los avisos recientes, para la pestaña de la consola (permiso de avisos) |
+| GET    | `/moderation/warnings`                          | Los 200 avisos más recientes, para la pestaña de la consola (permiso de avisos; S-109) |
 | GET    | `/moderation/users/{u}/notes`                   | Notas privadas del equipo sobre un miembro (permiso de avisos); el miembro nunca las ve ni salen en su exportación |
 | POST   | `/moderation/users/{u}/notes` `{body}`          | Añadir una nota; se audita |
 | DELETE | `/moderation/notes/{id}`                        | Retirar una nota: solo quien la escribió o ADMIN |
-| POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |
-| GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Gestión de baneos            |
+| POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente; las transiciones de la cuenta se coordinan mediante un bloqueo del miembro, también frente al barrido de expiración. |
+| GET    | `/moderation/bans?filter&page&size`              | Sanciones paginadas (por defecto `filter=active`, `page=0`, `size=15`); `active` incluye solo las no levantadas cuya caducidad aún no ha llegado, también antes de la tarea de expiración. `history` conserva todas; la lectura no modifica sanciones. |
+| POST   | `/moderation/bans/{id}/lift`                    | Levantar una sanción aún activa; 400 si ya fue levantada o expiró. Si otra sigue activa, la cuenta permanece suspendida y el aviso lo explica. |
 | POST   | `/moderation/users/{u}/mute`, `/unmute`         | Silenciar                          |
 | POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
-| GET    | `/moderation/isolations`                        | Todos los pares de aislamiento, para la pestaña de la consola |
+| GET    | `/moderation/isolations`                        | Los 200 pares de aislamiento más recientes, para la pestaña de la consola (S-109) |
 | GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN); **reautenticación** si el token tiene más de 10 min (ADR 0044) |
-| GET    | `/me/sanction`                                  | Sanción activa del espectador      |
-| POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre, el equipo lista |
-| POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa) |
-| POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta el baneo de fondo |
-| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
+| GET    | `/me/sanction`                                  | Sanción activa del espectador con `banId` (nulo si no hay sanción). Si la más reciente ha caducado, registra su expiración y devuelve otra activa si existe. `issuedByUsername` y `appeal.assignedToUsername` llegan **nulos**: la sanción y su revisión las firma el equipo, no una persona (S-36, S-91) |
+| POST   | `/appeals` `{message, banId?}`                  | El miembro recurre la sanción que ha visto: si aporta `banId` y ya no es la activa, devuelve 409 sin crear la apelación. El identificador es opcional para clientes anteriores. Su copia sale sin `assignedToUsername` (S-91). |
+| GET    | `/moderation/appeals`                           | El equipo lista las apelaciones con el nombre de quien las lleva. |
+| POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa); asignación y resolución bloquean la apelación antes de comprobar su estado. |
+| POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta solo la sanción recurrida si sigue activa. Si ya terminó, se registra igualmente la resolución sin alterar otra sanción; la notificación distingue ambos casos. |
+| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; `related_accounts_checked` en el rastro con la administradora como actor y la cuenta consultada en el detalle, S-92) |
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
 | GET    | `/moderation/pending-count`                     | `{count, reports, appeals, quarantined}`: el `pending` del panel y su desglose por cola, para el distintivo del enlace «Moderación» y la barra del equipo (ADR 0038); la SPA lo sondea con los contadores de la campana |
-| GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
+| GET    | `/moderation/quarantine`                        | Cola de cuarentena, los 200 retenidos más antiguos (`postKey`, `threadKey`, `sensitiveContent`); el contador de `overview` sigue siendo el total (S-109) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`; el `PUT` exige **reautenticación**, ADR 0044; «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |
+
+En una sanción, `remainingSeconds` es `-1` para una duración permanente (también en el
+historial), `0` para una temporal terminada y, mientras quede tiempo, se redondea hacia arriba
+el último segundo parcial. El barrido registra una expiración automática con `liftedAt`,
+`liftedByUsername: null` y `liftNote: "Sanción expirada"`; esto permite distinguirla de un
+levantamiento manual sin perder la fecha original de `expiresAt`.
 
 ## Configuración del foro y administración de cuentas
 
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
 | GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode, minimumAge, passwordResetAvailable, contactEmail}` (`minimumAge` = 16, ADR 0019: el formulario de alta muestra el mismo número que la API exige; `contactEmail` es la dirección del equipo para quien no puede entrar, `null` si no se configuró, ADR 0037) |
-| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
+| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`; **reautenticación**, ADR 0044); cambiar `accessMode` se audita. `siteName`, `registrationOpen` y `accessMode` (exactamente `PUBLIC` o `PRIVATE`; otro valor → 400, S-102) obligatorios; `tagline`, `rulesText` y `contactEmail` (correo válido, ≤120) con regla de parche: omitidos conservan su valor, «» los vacía (S-49) |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400. **Reautenticación** (ADR 0044) |
 | DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037; **reautenticación**, ADR 0044): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
 | PUT    | `/admin/users/{username}/email` | `{email, reason?}`. Envía a un miembro que perdió el buzón el enlace de cambio de correo (ADMIN, nunca sobre una misma; ADR 0046; **reautenticación**, ADR 0044): `202`, enlace de 24 h a la dirección nueva, aviso al buzón actual, notificación `SECURITY`, `CHANGE_EMAIL` en su historial con el motivo y auditoría `email_change_requested`; **la cuenta no cambia hasta que el enlace se abra** (`POST /auth/change-email/confirm`). `400` sin correo saliente o misma dirección; `409` dirección de otra cuenta; `429` más de 3 enlaces por cuenta y hora |
 | GET    | `/admin/users/second-factor` | Cobertura del segundo paso del equipo (permiso `admin.audit`, B-83): toda cuenta ADMIN o STAFF viva más los miembros con algún permiso delegado, como `[{username, role, permissions[], totpEnabled, passkeyCount, lastSeenAt, phishingResistant}]`, las más expuestas primero (sin segundo paso → solo código → código y llave → solo llave) y después por nombre; `403` para el equipo sin ese permiso |
-| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`) |
+| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`; **reautenticación**, S-103). El código se quema bajo bloqueo de fila al registrarse: dos altas simultáneas con el mismo código, una entra y la otra recibe 409 (S-101) |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (permiso `admin.site`) |
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (permiso `admin.site`)                |
 | GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (permiso `admin.audit`); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
@@ -477,4 +494,4 @@ contenido anterior a esa migración no tiene historia, y no se inventa.
 | ------ | ---------------------- | --------------------------------------------------------------- |
 | GET    | `/health`              | Liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
 | GET    | `/health/ready`        | Readiness (`200 {"status":"READY",…}` o `503 {"status":"DOWN",…}`); comprueba una conexión sin revelar detalles del driver |
-| GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url`. Título, descripción del canal, `<language>` y «Abierto por {0} en «{1}».» siguen `Accept-Language` (es/en), con `Vary: Accept-Language`; títulos y extractos se citan como se escribieron |
+| GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url`. Título, descripción del canal, `<language>` y «Abierto por {0} en «{1}».» siguen `Accept-Language` (es/en), con `Vary: Accept-Language`; títulos y extractos se citan como se escribieron. Un primer mensaje en cuarentena no se cita, y uno marcado por su autor como contenido sensible conserva el aviso en lugar del extracto (S-113) |

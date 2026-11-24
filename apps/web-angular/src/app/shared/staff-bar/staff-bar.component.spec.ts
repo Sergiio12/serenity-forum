@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 
 import { AuthStore } from '../../core/auth-store';
@@ -9,14 +9,14 @@ import { STAFF_QUEUES, StaffBarComponent } from './staff-bar.component';
 
 describe('StaffBarComponent', () => {
   let fixture: ComponentFixture<StaffBarComponent>;
-  const permissions = signal<readonly string[]>(['moderation.reports', 'moderation.bans']);
+  const permissions = signal<readonly string[]>(['moderation.reports', 'moderation.bans', 'moderation.audit']);
   const user = signal<{ totpEnabled?: boolean; passkeyCount?: number } | null>({ totpEnabled: false, passkeyCount: 0 });
   const auth = {
     isStaff: signal(true), isAdmin: signal(false), isPaused: signal(false), user,
     canModerate: () => auth.isStaff() || permissions().length > 0,
     can: (key: string) => auth.isAdmin() || permissions().includes(key),
   };
-  const notifications = { moderationQueues: signal({ reports: 2, appeals: 0, quarantined: 1 }) };
+  const notifications = { moderationQueues: signal({ reports: 2, appeals: 0, quarantined: 1 }), moderationQueuesLoaded: signal(true) };
 
   const text = (): string => fixture.nativeElement.textContent || '';
   const bar = (): HTMLElement | null => fixture.nativeElement.querySelector('.staff-bar');
@@ -25,13 +25,14 @@ describe('StaffBarComponent', () => {
     auth.isStaff.set(true);
     auth.isAdmin.set(false);
     auth.isPaused.set(false);
-    permissions.set(['moderation.reports', 'moderation.bans']);
+    permissions.set(['moderation.reports', 'moderation.bans', 'moderation.audit']);
     user.set({ totpEnabled: false, passkeyCount: 0 });
     notifications.moderationQueues.set({ reports: 2, appeals: 0, quarantined: 1 });
+    notifications.moderationQueuesLoaded.set(true);
     TestBed.configureTestingModule({
       imports: [StaffBarComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'moderacion', children: [] }, { path: 't/:id', children: [] }]),
         { provide: AuthStore, useValue: auth },
         { provide: NotificationStore, useValue: notifications },
       ],
@@ -105,6 +106,37 @@ describe('StaffBarComponent', () => {
     auth.isPaused.set(true);
     fixture.detectChanges();
     expect(bar()).toBeNull();
+  });
+
+
+  it('keeps the security nudge but avoids repeating queue links inside the console', async () => {
+    await TestBed.inject(Router).navigateByUrl('/moderacion?pestana=cuarentena');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue').length).toBe(0);
+    expect(fixture.nativeElement.querySelector('.factor-nudge')?.textContent).toContain('Sin segundo paso');
+    expect(fixture.nativeElement.querySelector('.factor-nudge')?.getAttribute('aria-label')).toContain('segundo paso');
+    user.set({ totpEnabled: true, passkeyCount: 1 });
+    fixture.detectChanges();
+    expect(bar()).toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/t/123');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue').length).toBe(3);
+  });
+
+  it('waits for the first successful queue breakdown before displaying counts', () => {
+    notifications.moderationQueuesLoaded.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue strong').length).toBe(0);
+    notifications.moderationQueuesLoaded.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue strong').length).toBe(3);
+  });
+
+  it('does not show a fabricated zero to delegates who cannot read the counts', () => {
+    permissions.set(['moderation.reports']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.staff-queue strong').length).toBe(0);
   });
 
   it('declares only existing icons', () => {

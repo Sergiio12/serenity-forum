@@ -39,7 +39,7 @@ En el código hay **27 borrados físicos** repartidos en seis familias:
 | Vínculos tipo interruptor | 12 | marcador, seguimiento de hilo, reacción, *me gusta*, seguir, ignorar, aislar, participante |
 | Gobierno y moderación | 4 | nota de miembro, filtro de palabras, etiqueta, permiso |
 | Bajas de la propia persona | 2 | notificación descartada, `POST /api/auth/delete-account` |
-| Retención técnica | 1 | `LoginIpMaintenance.deleteByUsedAtBefore` (90 días de IPs) |
+| Retención técnica | 1 | `LoginIpMaintenance` (90 días de IPs; desde v2.187.0 también caduca la dirección de los avisos `login_new_address` antiguos del rastro, S-90) |
 | Limpieza de cuarentena | 2 | rechazar un mensaje retenido |
 
 La ronda anterior (2.17.0) arregló los borrados que **fallaban** con 500 y añadió

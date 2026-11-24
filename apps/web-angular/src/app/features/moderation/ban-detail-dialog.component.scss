@@ -2,13 +2,28 @@
 
 .ban-detail-dialog {
   width: min(34rem, 100%);
+  padding: 0;
 
-  .dialog-head.neutral app-icon { color: var(--text-faint); }
+  .dialog-head {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 0.7rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--panel-raised);
+
+    app-icon { flex: none; color: var(--text-faint); }
+    div { min-width: 0; }
+    h3 { margin: 0; font-size: 1.02rem; color: var(--text-strong); overflow-wrap: anywhere; }
+    p { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+  }
 }
 
 .ban-state-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   margin: 0.9rem 1.2rem 0;
   padding: 0.55rem 0.7rem;
@@ -17,6 +32,9 @@
   background: var(--panel-raised);
   color: var(--text-muted);
   font-size: 0.86rem;
+
+  app-icon { flex: none; }
+  span { min-width: 0; overflow-wrap: anywhere; }
 
   &.permanent {
     border-color: rgb(194 46 50 / 0.3);
@@ -112,10 +130,22 @@
 
 .ban-detail-dialog .ban-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 0.6rem;
   margin: 0.9rem 1.2rem 1.1rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
+
+  button {
+    min-width: 40px;
+    min-height: 40px;
+    max-width: 100%;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    app-icon { flex: none; }
+  }
 }

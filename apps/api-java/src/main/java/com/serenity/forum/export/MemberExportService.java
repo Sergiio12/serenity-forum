@@ -115,7 +115,7 @@ public class MemberExportService {
                 section(messages.findAllByAuthorForExport(id, cap), MemberExportService::toDto),
                 section(moods.findByUserIdOrderByEntryDateAsc(id, cap), MemberExportService::toDto),
                 section(bookmarks.findVisibleByUserId(id, cap).getContent(), MemberExportService::toDto),
-                section(follows.findByFollowerIdOrderByCreatedAtDesc(id), (UserFollow follow) -> follow
+                section(follows.pageFollowing(id, cap).getContent(), (UserFollow follow) -> follow
                         .getFollowed().getUsername()),
                 activity.of(member, cap));
         notice.tell(member);

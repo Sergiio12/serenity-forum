@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 
+import { ConfirmService } from '../../core/confirm.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { hasEscapeLayer } from '../focus-on-show/escape-layer';
 import { AppIconComponent } from '../icon/icon.component';
 
 /**
@@ -13,7 +15,7 @@ import { AppIconComponent } from '../icon/icon.component';
   selector: 'app-inline-mod-bar',
   imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'onEscape()' },
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
   template: `
     @if (count() > 0) {
       <div class="inline-mod-bar" role="region" [attr.aria-label]="'Moderación en línea' | t" aria-live="polite">
@@ -37,6 +39,11 @@ import { AppIconComponent } from '../icon/icon.component';
       right: 1rem;
       bottom: calc(1rem + var(--dock-h, 0px));
       width: fit-content;
+      max-width: calc(100% - 1rem);
+      max-height: calc(100dvh - var(--dock-h, 0px) - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      box-sizing: border-box;
       margin-inline: auto;
       z-index: var(--z-pop);
       display: flex;
@@ -55,8 +62,9 @@ import { AppIconComponent } from '../icon/icon.component';
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
+      min-width: 0;
       font-size: 0.84rem;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
 
       app-icon { color: var(--accent-bright); }
       strong { font-variant-numeric: tabular-nums; }
@@ -104,6 +112,7 @@ import { AppIconComponent } from '../icon/icon.component';
   `],
 })
 export class InlineModBarComponent {
+  private readonly confirm = inject(ConfirmService);
   /** Items ticked; the bar hides at zero. */
   readonly count = input.required<number>();
   /** Already translated noun for the count («mensajes seleccionados»). */
@@ -113,9 +122,9 @@ export class InlineModBarComponent {
   /** The team asked to drop the selection. */
   readonly cleared = output<void>();
 
-  onEscape(): void {
-    if (this.count() > 0 && !this.busy()) {
-      this.cleared.emit();
-    }
+  onEscape(event?: Event): void {
+    // Close the active overlay or panel first; never discard a selection behind it.
+    if (this.confirm.current?.() || hasEscapeLayer(event, '[data-escape-layer="panel"]')) { return; }
+    if (this.count() > 0 && !this.busy()) { this.cleared.emit(); }
   }
 }

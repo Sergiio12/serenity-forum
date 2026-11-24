@@ -36,6 +36,17 @@ describe('WarnDialogComponent — aviso formal compartido', () => {
     expect(element().querySelector('[role="alert"]')!.textContent).toContain('al menos 5 caracteres');
   });
 
+  it('conserva el contenido enviado sin permitir editarlo ni volver a emitir mientras espera', () => {
+    fixture.componentInstance.onReasonInput('Un aviso que ya se está enviando');
+    fixture.componentRef.setInput('busy', true); fixture.detectChanges();
+    const input = element().querySelector('textarea') as HTMLTextAreaElement;
+    expect(input.readOnly).toBe(true);
+    expect(Array.from(element().querySelectorAll<HTMLButtonElement>('.choice-chip')).every((chip) => chip.disabled)).toBe(true);
+    fixture.componentInstance.submit();
+    expect(submissions).toEqual([]);
+    expect(input.value).toBe('Un aviso que ya se está enviando');
+  });
+
   it('emite motivo y puntos elegidos; el padre decide a quién y si confirma', () => {
     const chips = Array.from(element().querySelectorAll<HTMLButtonElement>('.choice-chip'));
     chips[3].click();

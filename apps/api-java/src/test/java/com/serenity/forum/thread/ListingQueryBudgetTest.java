@@ -170,9 +170,9 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
         // (measured: 7; it was 19 while each link loaded its thread).
         // +1 since 2.139.0: the batched preview of the opening message of each thread.
         assertThat(tagged).as("tag page of nine threads").isLessThanOrEqualTo(8);
-        // Nine followers: the member, the follows with their followers and the
-        // settings of all of them once (measured: 4; it was 27).
-        assertThat(followers).as("nine followers").isLessThanOrEqualTo(4);
+        // Nine followers: the member, the page of follows with their followers,
+        // its count and the settings of all of them once (measured: 5; it was 27).
+        assertThat(followers).as("nine followers").isLessThanOrEqualTo(5);
         // Twenty feed items: the threads with authors and boards, their opening
         // messages, and the site name (measured: 3; it was 48).
         assertThat(feed).as("RSS feed of twenty threads").isLessThanOrEqualTo(3);

@@ -143,8 +143,9 @@
   .role-select { min-width: 0; max-width: 100%; }
 
   input[type='text'] {
-    flex: 1;
-    min-width: 12rem;
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     background: var(--panel-raised);
     border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);

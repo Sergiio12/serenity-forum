@@ -27,6 +27,21 @@ class RssFeedFlowTest extends BaseIntegrationTest {
                 .andExpect(xpath("/rss/channel/item/title").nodeCount(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
                 .andExpect(xpath("/rss/channel/item[title/text()='" + title + "']").nodeCount(1));
 
+        // A first message its author covered as sensitive is not quoted (S-113):
+        // the feed keeps the cover the thread page shows first.
+        String covered = "Hilo con aviso de contenido sensible";
+        postAs("/api/categories/habitos/threads", token, """
+                {"title":"%s","content":"Detalle crudo que el autor prefiere avisar antes de mostrar.",\
+                "sensitiveContent":true}""".formatted(covered))
+                .andExpect(status().isCreated());
+        getAs("/api/feed/rss.xml", null)
+                .andExpect(status().isOk())
+                .andExpect(xpath("/rss/channel/item[title/text()='" + covered + "']").nodeCount(1))
+                .andExpect(xpath("/rss/channel/item[title/text()='" + covered + "']/description")
+                        .string(org.hamcrest.Matchers.allOf(
+                                org.hamcrest.Matchers.containsString("contenido sensible"),
+                                org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Detalle crudo")))));
+
         // The feed is public: anonymous viewers receive the same document.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/feed/rss.xml"))

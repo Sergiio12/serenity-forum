@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -9,6 +10,7 @@ import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { NotificationStreamService } from '../../core/notification-stream.service';
+import { ActionLayoutService } from '../../shared/responsive-actions/action-layout.service';
 
 /** Thread map answered to the `/summary` request the first post triggers. */
 const MAP_SUMMARY = {
@@ -81,8 +83,12 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
   let toasts: string[];
   let confirmAnswer: boolean;
   let confirmMessages: string[];
+  let permissions: Set<string>;
+  const expanded = signal(false);
 
   beforeEach(() => {
+    expanded.set(false);
+    permissions = new Set();
     liveEvents = new Subject();
     toasts = [];
     confirmAnswer = true;
@@ -101,7 +107,9 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false,
+            canModerateContent: () => permissions.has('moderation.posts'),
+            can: (key: string) => permissions.has(key), isAdmin: () => false, user: () => AUTHOR },
         },
         {
           provide: FeedbackService,
@@ -120,6 +128,7 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
           },
         },
         { provide: NotificationStreamService, useValue: { events: liveEvents } },
+        { provide: ActionLayoutService, useValue: { expanded, onBeforeChange: () => () => undefined } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -134,6 +143,7 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
+    http.match((req) => req.url === '/api/categories').forEach((req) => req.flush([]));
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -226,6 +236,35 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
 
     expect(component.canSolve(held)).toBe(false);
   });
+
+  it('en ancho muestra una sola acción por mensaje y solo la solución elegida permite quitarla', () => {
+    expanded.set(true);
+    permissions.add('moderation.posts');
+    create(detail(threePosts(), { bestAnswerPostId: 2 }));
+    const root = fixture.nativeElement as HTMLElement;
+    const posts = Array.from(root.querySelectorAll('.post'));
+    expect(root.querySelector('.actions-trigger')).toBeNull();
+    expect(root.querySelectorAll('[data-action="clear-solution"]')).toHaveLength(1);
+    expect(posts[1].querySelector('[data-action="clear-solution"]')).not.toBeNull();
+    expect(root.querySelector('[data-action="warn"]')).toBeNull(); // permisos de contenido no conceden avisos
+    for (const element of posts) {
+      const keys = Array.from(element.querySelectorAll<HTMLElement>('.actions-direct [data-action]'))
+        .map((action) => action.dataset['action']);
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(element.querySelector('.actions-direct [role="menuitem"]')).toBeNull();
+    }
+  });
+
+  it('un delegado de avisos puede advertir a otros autores, no a sí mismo ni moderar contenido', () => {
+    expanded.set(true);
+    permissions.add('moderation.warnings');
+    create(detail([post(1, AUTHOR), post(2, OTHER)]));
+    const posts = (fixture.nativeElement as HTMLElement).querySelectorAll('.post');
+    expect(posts[0].querySelector('[data-action="warn"]')).toBeNull();
+    expect(posts[1].querySelector('[data-action="warn"]')).not.toBeNull();
+    expect(posts[1].querySelector('[data-action="pin"]')).toBeNull();
+    expect(posts[1].querySelector('[data-action="delete"]')).toBeNull();
+  });
 });
 
 describe('ThreadComponent — hilo pendiente de revisión', () => {
@@ -244,7 +283,7 @@ describe('ThreadComponent — hilo pendiente de revisión', () => {
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, can: () => false, isAdmin: () => false, user: () => AUTHOR },
         },
         { provide: NotificationStreamService, useValue: { events: new Subject() } },
       ],
@@ -282,7 +321,7 @@ describe('ThreadComponent — menú «…» con teclado', () => {
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, can: () => false, isAdmin: () => false, user: () => AUTHOR },
         },
         { provide: NotificationStreamService, useValue: { events: new Subject() } },
       ],

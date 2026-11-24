@@ -11,25 +11,29 @@ import { Directive, ElementRef, booleanAttribute, inject, input } from '@angular
  *
  * Uso: `<button [appBusy]="sending()" [disabled]="!valid()">` — lo que sigue
  * deshabilitando el botón es solo la validación, nunca el estado de envío.
+ * `appUnavailable` también bloquea la acción sin quitar el foco, pero anuncia
+ * solo `aria-disabled`, no `aria-busy`: por ejemplo, si caduca mientras se mira.
  */
 @Directive({
   selector: '[appBusy]',
   standalone: true,
   host: {
     '[class.busy]': 'appBusy()',
+    '[class.unavailable]': 'appUnavailable()',
     '[attr.aria-busy]': 'appBusy() ? "true" : null',
-    '[attr.aria-disabled]': 'appBusy() ? "true" : null',
+    '[attr.aria-disabled]': 'appBusy() || appUnavailable() ? "true" : null',
   },
 })
 export class BusyDirective {
   readonly appBusy = input(false, { transform: booleanAttribute });
+  readonly appUnavailable = input(false, { transform: booleanAttribute });
 
   constructor() {
     const element = inject(ElementRef).nativeElement as HTMLElement;
     // Capture phase on the target runs before the component's own (click):
-    // while busy, nothing downstream ever sees the click.
+    // an unavailable action never reaches its handler or submits a form.
     element.addEventListener('click', (event) => {
-      if (this.appBusy()) {
+      if (this.appBusy() || this.appUnavailable()) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }

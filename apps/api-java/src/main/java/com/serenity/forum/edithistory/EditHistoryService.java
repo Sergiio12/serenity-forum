@@ -63,22 +63,25 @@ public class EditHistoryService {
                 .toList();
     }
 
+    /** The public edit reason a restoration prints under the message. */
+    public static final String RESTORE_REASON = "Restauración de una edición anterior";
+
     /**
-     * Restores one revision: the current content becomes the newest revision
-     * and the message reads again like in the restored snapshot.
+     * The text of one revision, for the author or the staff to put back. The
+     * restoration itself is an edit like any other and goes through the edit
+     * pipeline (S-115): a silenced member cannot restore, the restored text
+     * meets the word filters, the quarantine and the safety lexicon again,
+     * and a text the team edited away does not come back behind their backs.
      */
-    @Transactional
-    public Post restore(Long postId, Long revisionId, ForumUser restorer) {
+    @Transactional(readOnly = true)
+    public String revisionContent(Long postId, Long revisionId, ForumUser restorer) {
         Post post = posts.findWithRelationsById(postId)
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         requireAuthorOrStaff(post, restorer, MessageKey.of("restaurar ediciones"));
-        PostEditHistory revision = revisions.findById(revisionId)
+        return revisions.findById(revisionId)
                 .filter(candidate -> postId.equals(candidate.getPostId()))
-                .orElseThrow(() -> new NotFoundException("Revisión", revisionId));
-        String restored = revision.getPreviousContent();
-        recordPreviousContent(post, restorer, "Restauración de una edición anterior");
-        post.setContent(restored);
-        return post;
+                .orElseThrow(() -> new NotFoundException("Revisión", revisionId))
+                .getPreviousContent();
     }
 
     /**

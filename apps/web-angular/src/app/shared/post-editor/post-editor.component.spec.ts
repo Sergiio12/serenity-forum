@@ -108,6 +108,55 @@ describe('PostEditorComponent mention autocomplete', () => {
     expect(fixture.componentInstance.value()).toBe('@nube_tinta ');
     expect(options().length).toBe(0);
   });
+
+  it.each([
+    ['composing', { isComposing: true, keyCode: 13 }],
+    ['older Safari', { isComposing: false, keyCode: 229 }],
+  ])('does not insert a mention when Enter confirms %s text', (_name, properties) => {
+    typeQuery('@nu');
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...properties });
+    textarea.dispatchEvent(event);
+    fixture.detectChanges();
+    expect(event.defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.value()).toBe('@nu');
+    expect(options()).toHaveLength(2);
+
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value()).toBe('@nube_tinta ');
+  });
+
+  it('leaves IME arrows and Escape to the input method instead of the mention list or parent', () => {
+    typeQuery('@nu');
+    const parentEscape = jest.fn();
+    fixture.nativeElement.addEventListener('keydown', parentEscape);
+    const arrow = new KeyboardEvent('keydown', { key: 'ArrowDown', isComposing: true, bubbles: true, cancelable: true });
+    textarea.dispatchEvent(arrow);
+    fixture.detectChanges();
+    expect(arrow.defaultPrevented).toBe(false);
+    expect(textarea.getAttribute('aria-activedescendant')).toBe(options()[0].id);
+
+    parentEscape.mockClear();
+    for (const properties of [{ isComposing: true }, { keyCode: 229 }]) {
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...properties });
+      textarea.dispatchEvent(escape);
+      fixture.detectChanges();
+      expect(escape.defaultPrevented).toBe(false);
+      expect(parentEscape).not.toHaveBeenCalled();
+      expect(options()).toHaveLength(2);
+    }
+  });
+
+  it('does not send a keyboard shortcut while composing, but keeps Ctrl+Enter afterward', () => {
+    const saved = jest.fn();
+    fixture.componentInstance.saveShortcut.subscribe(saved);
+    const composing = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true, cancelable: true });
+    textarea.dispatchEvent(composing);
+    expect(composing.defaultPrevented).toBe(false);
+    expect(saved).not.toHaveBeenCalled();
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, cancelable: true }));
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('PostEditorComponent maxLength', () => {

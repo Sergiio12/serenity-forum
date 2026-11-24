@@ -1,13 +1,14 @@
-# Guía visual — concepto «Jardín»
+# Guía visual — «Refugio editorial»
 
 Versión 2.120.0 (§7 añadido en 2.139.0) · ADR 0032 · complementa `docs/UI-AUDIT-2026-10.md` (medidas) y
 `.a11y-audit.json` (contraste).
 
-Serenity es un foro de salud mental. Su interfaz no puede parecer «un foro más» ni, en el
-otro extremo, una aplicación clínica: tiene que sentirse como un lugar cuidado al que
-apetece volver. La identidad visual se construye sobre una sola metáfora, **el jardín**:
-algo que crece despacio, que se cuida entre varios y que no juzga. Todo lo que sigue deriva
-de ahí; cuando una decisión nueva no encaje en la metáfora, probablemente sobra.
+Serenity es un foro de salud mental: un lugar cuidado para conversar, no una aplicación
+clínica. La dirección **refugio editorial** conserva la identidad botánica del jardín y la
+lleva a una interfaz más clara: superficies cálidas y planas, tipografía de lectura, acento
+verde contenido y espacio para las personas. La navegación lateral en escritorio se convierte
+en menú y barra inferior en móvil; los textos, la ayuda y las acciones siguen siendo reales.
+La portada y el acceso comparten una fotografía decorativa sin texto, no una promesa de salud.
 
 ## 1. Tipografía
 
@@ -22,33 +23,31 @@ de ahí; cuando una decisión nueva no encaje en la metáfora, probablemente sob
 - Fraunces se usa **con eje óptico**: `"opsz" 144` en la marca del portal, 72 en el pie,
   el valor automático en el resto. A tamaños pequeños vuelve a la sans: ninguna etiqueta,
   ayuda ni mensaje de error va en serif.
-- Cifras grandes (`.display-number`, estadísticas de tablero e hilo, posición en
-  tendencias) van en Fraunces con `tabular-nums`. Los contadores en línea siguen en sans.
+- Cifras editoriales grandes (`.display-number`, posición en tendencias) van en Fraunces
+  con `tabular-nums`. Los contadores de tableros e hilos usan la sans para leerse como datos.
 - Énfasis editorial: `.display-em` (Fraunces itálica, color acento). Solo una palabra por
   pantalla, como en la portada («…escuchar y *mejorar*.»).
 - Medida de lectura: el cuerpo de un mensaje tiene `max-width: 72ch`, 1.02 rem, interlineado
   1.7. Las descripciones de los vacíos, 42 ch centradas.
-- **Ningún `font-size` en píxeles** (U-47). El cuerpo es `0.875rem` (14 px con la raíz por
+- **Ningún `font-size` en píxeles** (U-47). El cuerpo es `0.9375rem` (15 px con la raíz por
   defecto) y los tamaños de componente van en `rem` (11 px → `0.6875rem`, 12 px → `0.75rem`,
   13 px → `0.8125rem`) o en `em` cuando deben seguir al padre. Así la letra crece con el tamaño
   que la persona elige en los ajustes del navegador, no solo con el zoom; la pasada de reflujo
   de `states.mjs` (raíz a 20 px) lo comprueba. `letter-spacing`, bordes y radios sí pueden ir en px.
 
-## 2. Forma: la hoja
+## 2. Forma y superficie
 
-El radio asimétrico «hoja» es la marca de la casa; la pastilla (`999px`) y el cuadrado puro
-se evitan en superficies propias.
+La hoja se conserva en la marca, avatares, ánimo y algunos indicadores; las superficies
+principales usan radios sencillos y una línea fina, sin acumular sombra y borde.
 
 | Token | Valor | Dónde |
 |---|---|---|
-| `--radius-leaf` | `52% 14% 52% 14%` (dos esquinas abiertas, dos casi rectas) | iconos de tablero, avatares, botones de ánimo, posición en tendencias, marcador de grupo |
-| `--radius-leaf-soft` | `1.4rem 0.5rem 1.4rem 0.5rem` | portada (hero), tarjeta del portal de acceso, aviso de crisis |
-| `--radius-btn` | `11px 5px 11px 5px` | `.btn`, `.icon-btn`, `.lang-btn` |
-| `--radius`, `--radius-sm`, `--radius-lg` | sin cambios | tarjetas, campos, menús |
+| `--radius-leaf` | `52% 14% 52% 14%` | marca y detalles de identidad |
+| `--radius-leaf-soft` | `1.4rem 0.5rem 1.4rem 0.5rem` | avisos y componentes heredados señalados |
+| `--radius-btn` | `8px` | botones de acción |
+| `--radius`, `--radius-sm`, `--radius-lg` | `14px`, `8px`, `18px` | tarjetas, campos, menús |
 
-Excepciones conscientes: `.btn-icon` (36 px) y los puntos de presencia/estado siguen
-siendo círculos porque representan objetos redondos (un botón físico, una luz). Los chips
-de etiqueta mantienen su radio pequeño para no competir con los botones.
+Los chips y puntos de presencia siguen siendo redondos cuando representan una etiqueta o luz.
 
 ## 3. Color
 
@@ -59,12 +58,9 @@ su propio tinte (`--accent-soft`, mismo tono) pierde contraste frente al panel d
 «acento sobre tinte sobre superficie» con `under` y los tokens se fijaron por ellos. Lo que
 cambia entre temas es el **papel**:
 
-- Tema claro: superficies cálidas (`--bg #f3f1ea`, `--panel #fffdf8`, `--line #e4dfd3`),
-  degradados radiales muy suaves en el fondo y un grano fijo casi imperceptible
-  (`body::before`) que quita el aspecto «pantalla».
-- Tema oscuro: verde-gris profundo (`--bg #131815`) en lugar de gris neutro, mismo grano.
-- `--warm` (mostaza) y `--warm-soft` dan el segundo acento, reservado a la portada y a
-  tonos de aviso; como texto solo sobre `--panel`/`--bg` (par verificado en
+- Tema claro: superficies cálidas y planas (`--bg #f3f1ea`, `--panel #fffdf8`, `--line #e4dfd3`).
+- Tema oscuro: verde-gris profundo y plano (`--bg #131815`) en lugar de gris neutro.
+- `--warm` y `--warm-soft` se reservan a los detalles y tonos de aviso; como texto solo sobre `--panel`/`--bg` (par verificado en
   `.a11y-audit.json`, ≥ 4.5:1 en los cuatro temas).
 - **Modo calma** (`html.calm-mode`) desatura los acentos a `#55675b`/`#a7b8ad` y apaga
   todo movimiento; la identidad se sostiene en forma y tipografía, no en color.
@@ -92,10 +88,8 @@ cambia entre temas es el **papel**:
   ≥ 4.5:1; el prefijo por defecto y «Guía» usan `--on-accent`. `--info`/`--info-soft` es el
   azul informativo (mensaje privado, silenciado), el único azul semántico fuera de las reacciones.
   Desde 2.158.0 cada peldaño de la escalera (`core/member-titles.ts`, espejo de `MemberTitle.java`)
-  tiene glifo propio —hoja, mensaje, personas, medalla, estrella, corona— y la placa lleva bisel
-  (`inset` arriba claro, abajo oscuro), un destello que la recorre cada pocos segundos (más vivo en
-  equipo y administración, apagado con `prefers-reduced-motion`) y tooltip con el umbral y lo que
-  falta. La tarjeta de miembro, el bloque «Rango» del perfil y las filas de la lista de
+  tiene glifo propio —hoja, mensaje, personas, medalla, estrella, corona— y la placa es
+  plana y estática, con tooltip que explica el umbral y lo que falta. La tarjeta de miembro, el bloque «Rango» del perfil y las filas de la lista de
   miembros tiñen su fondo o su filete con el mismo tono: la terna RGB sale de
   `styles/_rank-tints.scss` (mixin `tint-classes`, clases `tint-rank--*`, `tint-team`,
   `tint-admin`), para que rango y color se asocien en todos los sitios sin repetir la paleta.
@@ -112,7 +106,7 @@ trazo 1.6 en `currentColor` (toma `--accent`), tamaño por CSS desde el contened
 
 | Nombre | Qué es | Dónde |
 |---|---|---|
-| `sprig` | rama con hojas (160×200) | hero de portada; marco del portal de acceso (dos, al 16 %, ocultas < 720 px) |
+| `sprig` | rama con hojas (160×200) | recurso disponible, sin uso en portada ni acceso |
 | `seedling` | brote con dos hojas y un arco de tierra (160×180) | vacíos «aún no hay nada» (marcadores, vigilados, mensajes, miembros, etiquetas, notificaciones) |
 | `calm` | círculo con hoja (160×160) | «Todo leído»; aviso de crisis de Ayuda |
 
@@ -120,10 +114,16 @@ Reglas: una ilustración por bloque; nunca sustituye al texto; los vacíos de er
 (`warn`) y de permisos mantienen su icono. No se añaden ilustraciones con rostro ni con
 metáforas médicas.
 
+La portada y el acceso usan `assets/brand/serenity-editorial.webp`: imagen editorial
+generada con IA y optimizada (140 KB), decorativa y sin texto; el texto de bienvenida
+permanece en HTML. El service worker la guarda tras la primera visita como cualquier imagen.
+En móvil, el acceso prescinde de ella para priorizar el formulario.
+
 ## 4b. Marca fuera de la página
 
-`assets/brand/mark.svg` es la ficha de `.brand-dot` como fichero: la silueta de hoja
-(`--radius-leaf`), el degradado verde con brillo arriba y la hoja blanca con nervios. De
+`assets/brand/mark.svg` conserva la versión de la ficha para iconos: la silueta de hoja
+(`--radius-leaf`), el degradado verde con brillo y la hoja blanca. En la interfaz la ficha
+se simplifica a un verde plano. De
 ella salen el favicon (SVG + PNG 192), los iconos de la PWA (`icons/icon-192|512.png`
 transparentes; `-maskable` con fondo `#1e7a54` y la ficha al 60 %, margen seguro del
 20 %) y la imagen social `og-default.png` (1200 × 630: fondo `#131815`, «Serenity» en
@@ -135,8 +135,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 ## 5. Movimiento
 
 - Entre rutas: fundido de 180 ms (View Transitions API vía `withViewTransitions`, sin
-  transición inicial). Donde el navegador no la soporta no pasa nada.
-- La rama del hero se mece (`sway`, 7 s, ±2°).
+  transición inicial). Al entrar, salir o cambiar de mensajes privados se omite el fundido:
+  la instantánea de una conversación no debe superponerse a la siguiente. Donde el navegador
+  no soporta la API se navega sin transición.
+- La imagen de portada es estática; no hay movimiento decorativo mientras se lee.
 - Todo movimiento muere con `prefers-reduced-motion` **y** con el modo calma, incluidos los
   pseudoelementos `::view-transition-*` (reglas explícitas en `styles.scss`; el comodín
   `*` no los alcanza).
@@ -149,8 +151,8 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 ## 6. Cómo añadir una pantalla sin romper la identidad
 
 1. Un `h1` en Fraunces, el resto en sans; cifras grandes con `.display-number`.
-2. Bloque principal con `--radius-leaf-soft` solo si es «la portada» de esa pantalla; las
-   tarjetas normales siguen con `--radius`.
+2. Superficies principales con `--radius` y líneas discretas; reservar la hoja para la marca
+   y los detalles que realmente identifiquen la comunidad.
 3. Vacío con `app-illustration name="seedling"` + `h3` + `p` + una acción.
 4. Comprobar los cuatro temas (`make a11y-check`), medidas (`make ui-audit`) y que el modo
    calma deja la pantalla quieta.
@@ -160,8 +162,8 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - Por debajo de 720 px existe la **barra inferior** (`.mobile-dock`, `styles/_dock.scss`): cinco destinos con
   icono y rótulo, nunca más. Todo lo fijo al borde inferior suma `--dock-h` a su `bottom`
   para no quedar debajo.
-- En el móvil los contadores de los listados son una **línea de texto** («1 hilo · 3
-  mensajes»), no cajas; las cajas son de escritorio.
+- En móvil los contadores de los listados son una **línea de texto** («1 hilo · 3
+  mensajes»); en escritorio siguen siendo datos planos, no cajas anidadas.
 - Un **modal** es un host con `aria-modal="true"` y `appFocusOnShow`: con eso recibe foco al
   abrirse, atrapa Tab, bloquea el desplazamiento de la página y devuelve el foco al cerrarse.
   Escape lo cierra (cada diálogo lo cablea). No hace falta nada más para un diálogo nuevo.
@@ -176,6 +178,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   flex lleva siempre `min-width: 0` (si no, no encoge por debajo de su `size`) y la fila
   admite `flex-wrap`. Las tiras que de verdad son más anchas que la pantalla (barra del
   equipo, pestañas, laterales de consola, tablas) se desplazan ellas, con `overflow-x: auto`.
+- **Enlace de salto**: fuera de pantalla sin foco mediante una traslación de su propia altura, no
+  una distancia fija; así no asoma sobre la interfaz al ampliar la letra. Sigue siendo la primera
+  parada de Tab y se muestra entero al enfocarlo. `make ui-guest-reflow` lo comprueba en ES/EN.
 - **Puntos de corte en `em`** (U-48): toda consulta de medios de anchura va en `em`
   (`45em` = 720 px con la letra por defecto, `53.75em` = 860 px, `61.25em` = 980 px). Los
   `em` de una consulta de medios se miden sobre la letra por defecto del navegador, no sobre
@@ -188,7 +193,17 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Foco nunca oculto** (2.4.11): `html { scroll-padding-top: cabecera + 0.5rem; scroll-padding-bottom:
   barra + 0.5rem }` reserva las franjas fijas en todo desplazamiento programado (Tab, foco de un
   campo, anclas, `scrollIntoView`), así que un control enfocado no queda bajo la cabecera ni bajo la
-  barra inferior (U-52). Nada más necesita `scroll-margin` propio.
+  barra inferior (U-52). Nada más necesita `scroll-margin` propio. Las dos alturas ya no son solo el
+  token de `:root`: `FeedbackPositionDirective` mide la cabecera y la barra reales y publica
+  `--nav-height` y `--dock-h` en la raíz. Con la letra al 200 % la cabecera de visita envuelve
+  «Entrar» y «Registro» en dos filas, y la barra inferior pasa a tres columnas y dos filas para no
+  partir los rótulos letra a letra; sin esa medición, el desplazamiento del foco y los menús seguían
+  reservando la altura antigua. Solo reserva la cabecera cuando es `sticky`/`fixed` y la barra cuando
+  está fija: si vuelven al flujo (ventanas muy bajas), no tapan nada y no se reservan (U-86).
+- **Objetivos táctiles en la cabecera**: con `pointer: coarse` los botones de icono y las acciones
+  públicas miden 44 × 44 px; si aun así no caben en una fila, el bloque de acciones envuelve sin
+  cambiar la escala de la página. `make ui-guest-reflow` lo comprueba a 320 × 240 con letra de 28 y
+  32 px, incluido abrir la búsqueda con el dedo y recorrerla con `Tab` (U-86).
 - **Campos con nombre y pista anunciada** (1.3.1, 4.1.2): todo campo lleva `<label for>`, o
   `aria-label` cuando no hay etiqueta visible (`<app-post-editor [label]>` para respuestas, muro y
   firma); el placeholder nunca es el nombre. La pista (`.field-hint`) y el error de un campo llevan
@@ -238,6 +253,82 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
   estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va
   en una pastilla con fondo propio, nunca con sombra sola (U-57).
+- **Moderación sin duplicados y por permiso**: la barra global evita repetir las colas dentro de la
+  consola; su navegación son enlaces con `aria-current`, y las cifras solo aparecen tras una carga
+  real y con permiso de auditoría. Las tarjetas del resumen sin destino autorizado no son botones.
+  Quien solo tiene permiso de avisos dispone de esa lista sin abrir sanciones; si también puede
+  gestionar sanciones, los avisos viven allí para no duplicar secciones. Los errores se distinguen
+  de los historiales vacíos y ofrecen reintento.
+- **Resumen y actividad coherentes**: el contador global y el resumen ordenan sus lecturas como
+  una sola secuencia; las cifras de las colas son las mismas en tarjetas, pestañas y barra. Perder
+  auditoría o cambiar de sesión oculta y cancela las lecturas anteriores; las señales mantienen su
+  permiso independiente. Una concesión nueva vuelve a consultar. La navegación abre la primera cola
+  pendiente autorizada y, si se fuerza un cambio de sección por permisos, la URL lo refleja. El
+  botón «Actualizar» recarga también la actividad; si falla conserva los datos anteriores, indica
+  que están desactualizados y ofrece reintento sin soltar el foco. Al recuperarse, el foco pasa al
+  título solo si seguía en el botón o en una fila retirada. `make ui-overview-regression` verifica
+  estas carreras, permisos, reintentos y destinos con respuestas simuladas y sin escrituras reales.
+- **Fichas identificadas y confidenciales**: el inspector nombra la ficha devuelta por la API y
+  conserva el nombre enviado en su carga o error aunque se edite el campo; distingue un 404 de un
+  fallo temporal. Las fichas de la cola permiten reintentar en el lugar sin perder el foco. Una
+  lectura pendiente se comparte por miembro entre inspector y cola, y distintas personas pueden
+  cargarse a la vez; cerrar una ficha no descarta una lectura útil. Las fichas y las cuentas
+  relacionadas se guardan solo en memoria, con sus propios estados de carga y error: se cancelan y
+  borran al cambiar de sesión, perder el permiso correspondiente o salir de la consola. El foco
+  pasa al resultado solo si sigue en el botón que desaparece; nunca se recupera si la persona se fue.
+  `make ui-dossiers-regression` prueba identidades, fallos, permisos simulados y reflujo sin
+  ejecutar escrituras reales.
+- **Colas fiables**: cada cola conserva su propia carga y solo la última lectura de su filtro o
+  página puede pintar resultados (`LatestRequests`, solo para GET). Al cambiar de estado se ocultan
+  las tarjetas anteriores y se anuncia la carga. El registro conserva los filtros y el foco mientras
+  carga; reintentar repite los filtros enviados, no el texto aún sin aplicar. Una denuncia no se
+  anuncia como resuelta ni desaparece hasta que el servidor confirma; durante el envío conserva su
+  nota y bloquea decisiones duplicadas. Las confirmaciones de lotes y borrados se invalidan si cambia
+  el filtro, la página o el permiso; los lotes también si cambia la selección. Un segundo diálogo no
+  sustituye al primero. Cuarentena, apelaciones, sanciones y aislamientos comparten bloqueos por
+  elemento: no se envían acciones incompatibles a la vez y el botón conserva el foco durante la
+  petición. Tras confirmar, se vuelve a comprobar el permiso, el elemento y la versión de su cola;
+  una recarga invalida el diálogo aunque vuelva a mostrar el mismo elemento. La consola conserva la
+  petición de una nueva sanción aunque se cierre su formulario, avisa de que cerrar no la cancela y
+  evita otro envío hasta recibir respuesta; si falla, ofrece el borrador al volver a abrirlo, sin
+  atribuírselo a otro miembro. Las notas y los formularios de sanción y aislamiento no se guardan en
+  el navegador ni se borran por un error. En señales, cola e historial distinguen errores de listas
+  vacías y ofrecen reintentos que conservan el foco; al abrir o cancelar una revisión el foco pasa
+  al control correspondiente solo si la persona no lo movió. Los borradores sin enviar o fallidos
+  sobreviven a la navegación en memoria, nunca en Storage; cambiar de sesión o perder el permiso de
+  señales los borra y cancela lecturas sensibles. Una revisión enviada sigue en curso aunque se salga
+  de la sección y mantiene la señal bloqueada en esa SPA hasta recibir respuesta: el POST ya enviado
+  no se puede deshacer. El resultado anterior no se atribuye a otra sesión o concesión de permiso, y
+  al terminar se actualiza también el distintivo de la consola. Una respuesta de un permiso o sesión
+  anteriores solo provoca una lectura nueva; si se está editando otra tarjeta, la actualización se
+  aplaza y la señal afectada permanece bloqueada hasta refrescar, sin quitar el foco ni el borrador.
+  El servidor bloquea la fila mientras comprueba que sigue abierta y registra la decisión, evitando revisiones simultáneas entre clientes.
+  `make ui-moderation-regression` y `make ui-safety-regression` ensayan las carreras y los fallos en
+  Chromium con respuestas simuladas, sin ejecutar escrituras reales.
+- **Texto solo para lectores**: `.visually-hidden` es una utilidad global recortada a un píxel, no
+  `display: none`; los contadores de mensajes se anuncian sin ocupar una fila visual en la navegación.
+- **Tablas de moderación en móvil**: sanciones, avisos, aislamientos y registro conservan tabla,
+  cabeceras y roles explícitos, pero presentan cada fila como tarjeta bajo 45 em con etiquetas de
+  columna traducidas (`_mobile-table-cards.scss`). Así siguen siendo tablas para el lector de
+  pantalla y dejan las acciones visibles sin desplazamiento horizontal.
+- **Cambio de perfil y confirmaciones**: al cambiar de miembro se ocultan los datos anteriores,
+  borradores y diálogos; las respuestas tardías no se atribuyen al perfil nuevo. Una confirmación
+  de moderación se cancela al cambiar de perfil o salir; cada acción conserva su destinatario y
+  motivo, y comprueba los permisos vigentes antes de enviarse. Las notas del equipo solo ofrecen
+  borrar al autor o a administración.
+- **Conversaciones privadas**: cada ruta muestra solo el contenido autorizado de su conversación;
+  al cambiar de ruta o sesión se ocultan de inmediato los datos anteriores. El historial se carga
+  hacia atrás por cursor, sin huecos al recibir mensajes en vivo, y quien lee mensajes antiguos decide
+  cuándo saltar a los nuevos. Los borradores se conservan por conversación solo en memoria de esta
+  página: se borran al recargar o cerrar sesión, nunca se guardan en el almacenamiento del navegador.
+  Un envío pendiente no puede duplicarse al volver, y una confirmación tardía no borra otro borrador.
+- **Bandeja y nueva conversación**: cambiar de página cancela la consulta anterior y el reintento
+  conserva la página solicitada; si esta desaparece, se abre la última disponible. Si se edita el
+  formulario mientras se crea una conversación, se conserva el texto, se confirma qué se envió y
+  se ofrece abrirla o preparar explícitamente otra, sin repetir el envío por accidente.
+- **Búsqueda sin resultados obsoletos**: cada petición sustituye a la anterior; el reintento usa
+  la consulta y los filtros que fallaron. Las búsquedas por autor se pueden compartir por URL y, si
+  hay más coincidencias que las devueltas, se aclara el límite sin fingir que existe paginación.
 - **Paneles que sustituyen a su botón** (2.4.3): un formulario en línea que reemplaza al botón que lo
   abrió («Configurar ahora», «Editar», «Renombrar», «Añadir sinónimo») recibe el foco al aparecer
   (`appFocusOnShow`; `focusSelf` si hay que leer una explicación antes del campo), se cierra con
@@ -260,7 +351,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Después de publicar** (2.4.3, 4.1.3): cuando el envío vacía el campo y vuelve a desactivar el
   botón, el foco no puede quedarse en `<body>`: se anuncia el resultado por `FeedbackService`
   («Respuesta publicada.») y el foco va al bloque recién creado con `revealAndFocus(id)`
-  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. Un botón
+  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. El
+  asistente de foco no altera el orden de Tab de un botón o campo ya enfocable y respeta el modo calma
+  y la preferencia de movimiento reducido. Un botón
   no contiene bloques (`<dl>`, `<div>`): si su contenido visual es una tabla de cifras, lleva un
   `aria-label` legible y el contenido `aria-hidden` (U-64).
 - **Después de actuar sobre una fila** (2.4.3, 4.1.3): cuando una acción confirmada quita una fila
@@ -270,8 +363,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   (`rowNeighbours` + `revealAndFocus(id, { scroll: false })`), y a la pestaña o cabecera de la
   sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…). La
   pieza reutilizable es `RowFocus` (`shared/focus-on-show/row-focus.ts`): `remember()` antes de
-  tocar la lista, `settle()` cuando está pintada; la usan la consola de moderación, la
-  administración, el calendario y el muro del perfil (U-65, U-66).
+  tocar la lista, `settle()` cuando está pintada. `cancel()` también invalida devoluciones ya
+  programadas al cambiar de sección, y no se roba el foco si la persona se ha movido. La usan las
+  consolas, el calendario, las notificaciones y el muro del perfil (U-65, U-66).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
@@ -279,8 +373,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   fijos de `FeedbackService` no lo necesitan.
 - **Ficha de miembro**: flotante y fija; el servicio calcula su altura máxima con el hueco real
   entre el ancla y el borde de la ventana (descontando la barra inferior) y la ficha se desplaza
-  dentro; desplazarla no la cierra (sí cualquier otro desplazamiento) y Escape devuelve el foco al
-  enlace que la abrió o al del nombre junto al avatar (U-51).
+  dentro; desplazarla no la cierra (sí cualquier otro desplazamiento). Al fijarla con clic, toque
+  o teclado, el foco entra en el diálogo; Escape lo devuelve al enlace que la abrió o al del
+  nombre junto al avatar (U-51).
 - **Capas y altura**: una capa anclada a la cabecera (menú principal abierto, menús desplegables) lleva
   `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))` y `overflow-y: auto`: en un
   teléfono de 667 px de alto, o con la letra ampliada, catorce destinos no caben y los últimos
@@ -289,8 +384,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   se recorta con puntos suspensivos, nunca ensancha la página.
 - **Objetivos táctiles**: por debajo de 760 px ningún enlace o botón mide menos de 24 px de
   alto si tiene otro a menos de 12 px (2.5.8). Los enlaces de autor en listas van
-  `inline-block` con 4 px de relleno vertical o en una línea con más interlínea; el
-  escritorio no cambia. `make ui-states` lo mide (`target-size`).
+  `inline-block` con 4 px de relleno vertical o en una línea con más interlínea;
+  los filtros de rango y el acceso a seguidos tienen al menos 32 px de alto en
+  ambos formatos. `make ui-states` lo mide (`target-size`).
 - Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
   68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
 - **Cambiar de página** (2.4.3, 4.1.3): `RouteFocusService` enfoca `<main>` sin desplazar y lee el
@@ -309,6 +405,28 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   izquierda por `order`; un estado vacío es `h1` si es toda la página y `h2` bajo el título;
   los formularios de una consola («Crear subforo», «Nuevo aislamiento») son `h2`. `make ui-states`
   lo mide (`outline`) (U-70).
+
+## 8. Acciones visibles y adaptables
+
+- Los botones y enlaces con aspecto de botón tienen un contorno rectangular visible en reposo,
+  no solo al pasar el puntero. `_action-controls.scss` aplica el contrato incluso cuando un
+  componente antiguo eliminaba su borde; conserva el color, el relleno, el foco y los estados
+  propios de cada control. `--action-border` y `--action-active-border` permiten adaptar el
+  contraste a superficies especiales, como la portada oscura del perfil. El estado deshabilitado
+  conserva un borde distinguible y no parece una acción disponible.
+- Toda acción lleva un icono de la biblioteca propia, decorativo para el lector (`aria-hidden`),
+  además de su texto o nombre accesible. Las elecciones numéricas, los interruptores y las
+  muestras conservan también su valor o su estado semántico; el icono no sustituye la etiqueta.
+- Desde `60em`, las acciones autorizadas de cada mensaje y del perfil aparecen directamente y
+  se distribuyen en varias líneas si hace falta. En pantallas estrechas, las mismas acciones
+  viven en sus menús con teclado, sin duplicarlas. `ActionLayoutService` y
+  `appResponsiveActions` conservan el foco si se cambia el ancho mientras se usa una acción.
+  Las herramientas del equipo respetan permisos granulares; abrir la vista amplia no solicita
+  historiales de avisos, aislamientos ni auditoría hasta que se pidan expresamente. Las notas
+  siguen en su panel autorizado independiente, que se carga al abrir el perfil.
+- Una capa que sustituye su disparador devuelve el foco al cerrarse, también en la vista amplia;
+  los diálogos conservan sus acciones cancelables. Las acciones de solución no se repiten en
+  cada mensaje: la opción de quitarla aparece solo en el mensaje marcado como solución.
 
 ## Licencias
 

@@ -3,11 +3,14 @@
   <section class="card">
     <div class="empty-state">
       <app-illustration class="empty-art" name="seedling" />
-      <h3>{{ 'Conversación no encontrada' | t }}</h3>
+      <h1>{{ 'Conversación no encontrada' | t }}</h1>
       <p>{{ 'Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas solo pueden leerlas quienes están en ellas.' | t }}</p>
-      <button class="btn btn-ghost" type="button" (click)="back()">{{ 'Volver a la bandeja' | t }}</button>
+      <button class="btn btn-ghost" type="button" (click)="back()"><app-icon name="chevron-left" [size]="14" /> {{ 'Volver a la bandeja' | t }}</button>
     </div>
   </section>
+} @else if (failed()) {
+  <app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t, link: '/mensajes' }]" />
+  <app-load-error [level]="1" [title]="'No pudimos cargar la conversación' | t" (retry)="retry()" />
 } @else if (loading() && !conversation()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
@@ -29,21 +32,38 @@
         </div>
       </div>
       @if (!hasLeft) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">
+        <button class="btn btn-ghost btn-sm" type="button" [appBusy]="leaving()" [disabled]="sending()" (click)="leave()">
           <app-icon name="close" [size]="13" /> {{ 'Abandonar' | t }}
         </button>
       }
     </div>
 
     <section class="card conversation-card">
+      @if (newMessages()) {
+        <div class="new-message-banner" role="status">
+          <button class="btn btn-primary btn-sm" type="button" [appBusy]="loadingNewMessages()" [disabled]="leaving()"
+                  (click)="showNewMessages()"><app-icon name="mail" [size]="14" /> {{ 'Ver mensajes nuevos' | t }}</button>
+        </div>
+      }
       <div class="thread">
-        @if (hiddenOlder > 0) {
-          <p class="older-note">
-            {{ 'Se muestran los {shown} mensajes más recientes de {total}.' | t: { shown: c.messages.length, total: c.messageCount } }}
-          </p>
+        @if (hiddenOlder > 0 || hasOlder()) {
+          <div class="older-history">
+            <p class="older-note" aria-live="polite">
+              {{ 'Se muestran los {shown} mensajes más recientes de {total}.' | t: { shown: c.messages.length, total: c.messageCount } }}
+            </p>
+            @if (olderFailed()) {
+              <p class="older-error" role="alert">{{ 'No pudimos cargar los mensajes anteriores. Inténtalo de nuevo.' | t }}</p>
+            }
+            @if (hasOlder()) {
+              <button class="btn btn-ghost btn-sm older-load" type="button" [appBusy]="loadingOlder()"
+                      [disabled]="leaving()" (click)="loadOlder()">
+                <app-icon name="restore" [size]="14" /> @if (olderFailed()) { {{ 'Reintentar' | t }} } @else { {{ 'Cargar mensajes anteriores' | t }} }
+              </button>
+            }
+          </div>
         }
         @for (message of c.messages; track message.id) {
-          <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
+          <article class="bubble-row" [id]="'conversation-message-' + message.id" [class.mine]="message.author.username === auth.user()?.username">
             <app-avatar [username]="message.author.username" [avatarUrl]="message.author.avatarUrl" [size]="38" [appMemberCard]="message.author" />
             <div class="bubble">
               <header>
@@ -63,16 +83,19 @@
         </div>
       } @else {
         <div class="card-body composer">
-          <app-post-editor [(value)]="replyBody" [rows]="3" [maxLength]="maxLength" (saveShortcut)="send()"
-                           [label]="'Tu mensaje' | t" [placeholder]="'Escribe un mensaje amable…' | t" />
+          <app-post-editor [value]="replyBody()" (valueChange)="changeReply($event)" [rows]="3" [maxLength]="maxLength"
+                           (saveShortcut)="send()" [label]="'Tu mensaje' | t" [placeholder]="'Escribe un mensaje amable…' | t" />
+          @if (replyBody().trim()) {
+            <p class="draft-note">{{ 'Borrador temporal: se borra al recargar la página o cerrar sesión.' | t }}</p>
+          }
           <div class="composer-foot">
             <span class="hint" [class.over]="overLimit" aria-live="polite">
               {{ 'Ctrl+Enter para enviar' | t }}
               @if (overLimit) { · {{ 'demasiado largo ({n}/{max})' | t: { n: replyBody().length, max: maxLength } }} }
             </span>
-            <button class="btn btn-primary" type="button"
-                    [appBusy]="sending()" [disabled]="overLimit || replyBody().trim().length === 0"
-                    (click)="send()">{{ sending() ? ('Enviando…' | t) : ('Enviar' | t) }}</button>
+            <button class="btn btn-primary send-message" type="button"
+                    [appBusy]="sending()" [disabled]="overLimit || leaving() || replyBody().trim().length === 0"
+                    (click)="send()"><app-icon name="send" [size]="14" /> {{ sending() ? ('Enviando…' | t) : ('Enviar' | t) }}</button>
           </div>
         </div>
       }

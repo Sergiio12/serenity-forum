@@ -7,6 +7,7 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.serenity.forum.support.BaseIntegrationTest;
 import com.serenity.forum.user.UserRepository;
@@ -21,6 +22,9 @@ class MoodFlowTest extends BaseIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void savesUpdatesAndCountsStreaksPrivately() throws Exception {
@@ -80,5 +84,43 @@ class MoodFlowTest extends BaseIntegrationTest {
         // and the API requires authentication
         getAs("/api/mood/me", null).andExpect(status().isUnauthorized());
         putAs("/api/mood/today", null, "{\"mood\":3}").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theMemberUnwritesTodayAndEmptiesTheJournalWithItsHistory() throws Exception {
+        String memberName = registerNamed("moodclear");
+        String member = login(memberName, "Serenidad123");
+        Long userId = userRepository.findByUsername(memberName).orElseThrow().getId();
+
+        putAs("/api/mood/today", member, "{\"mood\":2,\"note\":\"Algo que no quiero conservar.\"}")
+                .andExpect(status().isOk());
+        putAs("/api/mood/today", member, "{\"mood\":3,\"note\":\"Reescrito.\"}").andExpect(status().isOk());
+        moodRepository.save(new MoodEntry(userRepository.findByUsername(memberName).orElseThrow(),
+                LocalDate.now().minusDays(1), 4, "Ayer."));
+
+        // The revision rows know who and when, never what was written (S-98).
+        assertThat(jdbc.queryForObject("select count(*) from mood_entries_aud where user_id = ?", Integer.class,
+                userId)).isPositive();
+        assertThat(jdbc.queryForList("select note from mood_entries_aud where user_id = ?", String.class, userId))
+                .containsOnlyNulls();
+
+        // Today can be unwritten; yesterday stays.
+        var afterToday = jsonOf(deleteAs("/api/mood/today", member).andExpect(status().isOk()));
+        assertThat(afterToday.path("today").isNull()).isTrue();
+        assertThat(afterToday.path("recent").size()).isEqualTo(1);
+        deleteAs("/api/mood/today", member).andExpect(status().isOk()); // idempotent
+
+        // The whole journal goes with its history, and the audit trail does not mention it.
+        deleteAs("/api/mood", member).andExpect(status().isNoContent());
+        var empty = jsonOf(getAs("/api/mood/me", member));
+        assertThat(empty.path("recent").size()).isZero();
+        assertThat(empty.path("longest").asInt()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from mood_entries_aud where user_id = ?", Integer.class,
+                userId)).isZero();
+        assertThat(auditTrail.findAll()).noneMatch(entry -> entry.getAction().toLowerCase().contains("mood")
+                || String.valueOf(entry.getDetail()).toLowerCase().contains("diario")
+                || String.valueOf(entry.getDetail()).contains("mood_entries"));
+
+        deleteAs("/api/mood", null).andExpect(status().isUnauthorized());
     }
 }

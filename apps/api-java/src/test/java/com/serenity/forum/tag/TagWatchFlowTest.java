@@ -2,7 +2,10 @@ package com.serenity.forum.tag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,6 +18,45 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TagWatchFlowTest extends BaseIntegrationTest {
 
     private static final String PASSWORD = "Serenidad123";
+
+    @Autowired
+    private TagRepository tags;
+    @Autowired
+    private TagWatchRepository tagWatches;
+    @Autowired
+    private UserRepository users;
+
+    @Test
+    void aMemberWatchesAHundredTagsAtMostAndLeavingOneMakesRoom() throws Exception {
+        String member = registerNamed("coleccion");
+        String token = login(member, "Serenidad123");
+        ForumUser user = users.findByUsernameIgnoreCase(member).orElseThrow();
+        String suffix = Long.toString(System.nanoTime() % 1_000_000, 36);
+        for (int i = 0; i < TagWatchService.MAX_WATCHED_TAGS; i++) {
+            Tag tag = new Tag();
+            tag.setSlug("vigilada-" + suffix + "-" + i);
+            tag.setTitle("Vigilada " + suffix + " " + i);
+            TagWatch watch = new TagWatch();
+            watch.setTag(tags.save(tag));
+            watch.setUser(user);
+            tagWatches.save(watch);
+        }
+        Tag extra = new Tag();
+        extra.setSlug("una-mas-" + suffix);
+        extra.setTitle("Una más " + suffix);
+        tags.save(extra);
+
+        postAs("/api/tags/" + extra.getSlug() + "/watch", token, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("el máximo")));
+        // Watching one already watched stays idempotent, over the ceiling or not.
+        postAs("/api/tags/vigilada-" + suffix + "-0/watch", token, null).andExpect(status().isOk());
+
+        deleteAs("/api/tags/vigilada-" + suffix + "-0/watch", token).andExpect(status().isOk());
+        postAs("/api/tags/" + extra.getSlug() + "/watch", token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.watching").value(true));
+    }
 
     @Test
     void watchingATagRingsTheBellForNewThreadsWearingIt() throws Exception {

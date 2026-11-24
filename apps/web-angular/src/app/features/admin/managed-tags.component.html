@@ -4,12 +4,11 @@
       <h2 class="panel-title"><app-icon name="tag" [size]="15" /> {{ 'Sinónimos y fusiones' | t }}</h2>
       <p class="panel-hint">{{ 'Renombra sin cambiar el enlace, conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.' | t }}</p>
     </div>
-    <div class="tag-search">
-      <input type="search" [attr.placeholder]="'Filtrar etiquetas…' | t" [attr.aria-label]="'Filtrar etiquetas' | t"
-             [value]="query()" (input)="query.set($any($event.target).value)"
-             (keyup.enter)="load()" />
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Buscar' | t }}</button>
-    </div>
+    <form class="tag-search" role="search" appStableImeSubmit [attr.aria-label]="'Filtrar etiquetas' | t" (submit)="load(); $event.preventDefault()">
+      <input type="search" name="q" [attr.placeholder]="'Filtrar etiquetas…' | t" [attr.aria-label]="'Filtrar etiquetas' | t"
+             [value]="query()" (input)="query.set($any($event.target).value)" />
+      <button class="btn btn-ghost btn-sm" type="submit"><app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}</button>
+    </form>
   </div>
 
   @if (failed()) {
@@ -19,7 +18,7 @@
         <strong>{{ 'No pudimos cargar las etiquetas' | t }}</strong>
         <p>{{ 'El catálogo no llegó; no conviene editar sin saber el estado actual.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()"><app-icon name="restore" [size]="14" /> {{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-table" aria-hidden="true">
@@ -35,14 +34,15 @@
         <article class="managed-tag-card">
           <div class="managed-tag-main">
             @if (renameTarget() === tag.slug) {
-              <div class="managed-tag-rename-form" [appReturnFocus]="'#rename-' + tag.slug">
-                <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }"
+              <form class="managed-tag-rename-form" appStableImeSubmit #renameIme="stableImeSubmit" [appReturnFocus]="'#rename-' + tag.slug"
+                    [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }" (submit)="rename(); $event.preventDefault()">
+                <input type="text" name="title" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }"
                        [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
-                       (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
-                <button class="btn btn-primary btn-sm" type="button"
-                        [appBusy]="renaming()" [disabled]="renameDraft().trim().length < titleMin" (click)="rename()">{{ 'Guardar' | t }}</button>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">{{ 'Cancelar' | t }}</button>
-              </div>
+                       (keydown.escape)="onEditEscape($event, 'title')" appFocusOnShow />
+                <button class="btn btn-primary btn-sm" type="submit"
+                        [appBusy]="renaming()" [disabled]="!renameIme.composing() && renameDraft().trim().length < titleMin"><app-icon name="check" [size]="14" /> {{ 'Guardar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+              </form>
             } @else {
               <div>
                 <strong>{{ tag.title }}</strong>
@@ -64,21 +64,22 @@
                 <span class="alias-chip">
                   {{ alias }}
                   <button type="button" [attr.aria-label]="'Retirar sinónimo {alias}' | t: { alias }" [appBusy]="removingAlias(alias)" [disabled]="!!operation() && !removingAlias(alias)"
-                          (click)="removeAlias(tag, alias)">×</button>
+                          (click)="removeAlias(tag, alias)"><app-icon name="close" [size]="12" /></button>
                 </span>
               }
             }
           </div>
           @if (aliasTarget() === tag.slug) {
-            <div class="managed-tag-alias-form" [appReturnFocus]="'#alias-' + tag.slug">
-              <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t" [attr.aria-label]="'Nuevo sinónimo' | t"
+            <form class="managed-tag-alias-form" appStableImeSubmit [appReturnFocus]="'#alias-' + tag.slug"
+                  [attr.aria-label]="'Nuevo sinónimo' | t" (submit)="addAlias(); $event.preventDefault()">
+              <input type="text" name="alias" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t" [attr.aria-label]="'Nuevo sinónimo' | t"
                      [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
-                     (keyup.enter)="addAlias()" (keyup.escape)="aliasTarget.set(''); newAlias.set('')" appFocusOnShow />
-              <button class="btn btn-primary btn-sm" type="button" [appBusy]="addingAlias()" [disabled]="!!operation() && !addingAlias()" (click)="addAlias()">
+                     (keydown.escape)="onEditEscape($event, 'alias')" appFocusOnShow />
+              <button class="btn btn-primary btn-sm" type="submit" [appBusy]="addingAlias()" [disabled]="!!operation() && !addingAlias()">
                 <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
               </button>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">{{ 'Cancelar' | t }}</button>
-            </div>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="cancelAlias()"><app-icon name="close" [size]="14" /> {{ 'Cancelar' | t }}</button>
+            </form>
           } @else {
             <button class="row-action" type="button" [id]="'alias-' + tag.slug" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
               <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}

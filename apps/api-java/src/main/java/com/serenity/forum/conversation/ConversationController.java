@@ -57,6 +57,7 @@ public class ConversationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ConversationDetailDto create(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateConversationRequest request) {
+        flood.checkConversation(principal.getUsername());
         flood.checkMessage(principal.getUsername());
         return conversationService.create(principal.getUsername(), request);
     }
@@ -68,6 +69,15 @@ public class ConversationController {
     public ConversationDetailDto detail(@AuthenticationPrincipal UserDetails principal,
             @PathVariable("id") String ref) {
         return conversationService.detail(principal.getUsername(), conversationRefs.idOf(ref));
+    }
+
+    /**
+     * Reads older messages before the oldest visible message, participants only.
+     */
+    @GetMapping("/{id}/messages")
+    public ConversationHistoryDto olderMessages(@AuthenticationPrincipal UserDetails principal,
+            @PathVariable("id") String ref, @RequestParam long before, @RequestParam(defaultValue = "50") int size) {
+        return conversationService.olderMessages(principal.getUsername(), conversationRefs.idOf(ref), before, size);
     }
 
     /**

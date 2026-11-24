@@ -1,6 +1,8 @@
 package com.serenity.forum.access;
 
 import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.RowLocks;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +28,12 @@ public class InviteService {
 
     private final InviteCodeRepository invites;
     private final AuditService audit;
+    private final RowLocks rowLocks;
 
-    public InviteService(InviteCodeRepository invites, AuditService audit) {
+    public InviteService(InviteCodeRepository invites, AuditService audit, RowLocks rowLocks) {
         this.invites = invites;
         this.audit = audit;
+        this.rowLocks = rowLocks;
     }
 
     /**
@@ -90,12 +94,22 @@ public class InviteService {
 
     /**
      * Burns a validated code in the name of the account that just registered.
+     * The row is re-read under lock and judged again: {@link #requireUsable}
+     * decided on a snapshot, and two sign-ups racing on the same code would
+     * otherwise both get through a single-use door (S-101). The loser's
+     * registration rolls back with the exception.
      */
     @Transactional
     public void consume(InviteCode invite, String username) {
-        invite.markUsed(username);
-        invites.save(invite);
-        audit.record(username, "invite_used", "Registro con la invitación " + invite.getCode());
+        InviteCode locked = invites.findById(invite.getId())
+                .orElseThrow(() -> new ConflictException("El código de invitación acaba de dejar de ser válido."));
+        rowLocks.lock(locked);
+        if (!locked.isUsable()) {
+            throw new ConflictException("El código de invitación acaba de usarse en otro registro.");
+        }
+        locked.markUsed(username);
+        invites.save(locked);
+        audit.record(username, "invite_used", "Registro con la invitación " + locked.getCode());
     }
 
     private String nextCode() {

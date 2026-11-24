@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { pageParams } from './pagination-params';
 
 import {
   AuthResponse,
@@ -19,8 +20,7 @@ import {
   CommunityEventPayload,
   ForumResource,
   ForumResourcePayload,
-  ConversationDetail,
-  ConversationMessage,
+  ConversationDetail, ConversationHistory, ConversationMessage,
   EditRevision,
   ConversationSummary,
   Bookmark,
@@ -76,7 +76,6 @@ import {
   TeamSecondFactorRow,
   WebAuthnOptionsJson,
   QuarantinedPost,
-  MoodSummary,
   WordFilter,
   WordFilterAction,
   RecordAudit,
@@ -420,7 +419,7 @@ export class ForumApi {
     return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
   }
 
-  /** Edits a profile wall post (its author or the staff). */
+  /** Edits a profile wall post (its author or a content moderator). */
   editProfilePost(id: number | string, body: string): Observable<ProfilePost> {
     return this.http.put<ProfilePost>(`/api/profile-posts/${id}`, { body });
   }
@@ -583,12 +582,16 @@ export class ForumApi {
     return this.http.post<Post>(`/api/posts/${postId}/edit-history/${revisionId}/restore`, {});
   }
 
-  followers(username: string): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/followers`);
+  /** Who follows a member, newest first, one page at a time (S-104). */
+  followers(username: string, page = 0, size = 20): Observable<Page<MemberCard>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<MemberCard>>(`/api/members/${encodeURIComponent(username)}/followers`, { params });
   }
 
-  following(username: string): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/following`);
+  /** Whom a member follows, newest first, one page at a time. */
+  following(username: string, page = 0, size = 20): Observable<Page<MemberCard>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<MemberCard>>(`/api/members/${encodeURIComponent(username)}/following`, { params });
   }
 
   updateProfile(bio: string | null, location: string | null, signature: string | null,
@@ -638,6 +641,11 @@ export class ForumApi {
   /** Reads a conversation by its numeric id or its public key: the API resolves both. */
   conversation(ref: number | string): Observable<ConversationDetail> {
     return this.http.get<ConversationDetail>(`/api/conversations/${ref}`);
+  }
+
+  /** Reads older messages before the oldest visible message, without shifting when new ones arrive. */
+  olderConversationMessages(ref: number | string, before: number, size = 50): Observable<ConversationHistory> {
+    return this.http.get<ConversationHistory>(`/api/conversations/${ref}/messages`, { params: { before, size } });
   }
 
   createConversation(payload: NewConversation): Observable<ConversationDetail> {
@@ -826,8 +834,8 @@ export class ForumApi {
     return this.http.get<SanctionView>('/api/me/sanction');
   }
 
-  createAppeal(message: string): Observable<Appeal> {
-    return this.http.post<Appeal>('/api/appeals', { message });
+  createAppeal(message: string, banId?: number | null): Observable<Appeal> {
+    return this.http.post<Appeal>('/api/appeals', { message, ...(banId != null ? { banId } : {}) });
   }
 
   // ---- Board administration ----
@@ -854,6 +862,11 @@ export class ForumApi {
     return this.http.get<Page<AppNotification>>('/api/notifications', { params });
   }
 
+  /** One notification belonging to this member, including historical notices without a target. */
+  notification(id: number): Observable<AppNotification> {
+    return this.http.get<AppNotification>(`/api/notifications/${id}`);
+  }
+
   // ---- Misc ----
 
   trophies(): Observable<Trophy[]> {
@@ -877,16 +890,6 @@ export class ForumApi {
   /** Marks a forum node as read up to now for the member. */
   visitForum(slug: string): void {
     this.http.post(`/api/categories/${slug}/visit`, {}).subscribe({ error: () => undefined });
-  }
-
-  /** The caller's private mood journal overview. */
-  moodSummary(): Observable<MoodSummary> {
-    return this.http.get<MoodSummary>('/api/mood/me');
-  }
-
-  /** Creates or replaces today's mood check-in. */
-  saveMood(mood: number, note: string): Observable<MoodSummary> {
-    return this.http.put<MoodSummary>('/api/mood/today', { mood, note });
   }
 
   /** Marks a forum node and all its children as read for the member. */
@@ -993,8 +996,4 @@ export class ForumApi {
     return this.http.get<UsernameAvailability>('/api/auth/username-available',
         { params: { username } });
   }
-}
-
-function pageParams(page: number, size: number): HttpParams {
-  return new HttpParams().set('page', page).set('size', size);
 }

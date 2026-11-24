@@ -1,0 +1,58 @@
+/* Modal dialogs: shared backdrop and scrollable sheet. Loaded at the original
+   point in styles.scss so the order of the cascade stays unchanged. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(12, 16, 20, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  animation: fade-in 0.15s ease-out;
+}
+
+/* Mientras hay un modal abierto la página de debajo no se desplaza (lo pone y
+   quita FocusOnShowDirective en los hosts con aria-modal); la tarjeta conserva
+   su propio desplazamiento y no lo propaga al fondo al llegar al final. */
+body.has-modal { overflow: hidden; }
+
+.modal-card {
+  width: min(34rem, 100%);
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  padding: 1.25rem 1.4rem;
+  animation: modal-in 0.2s var(--ease-out);
+}
+
+/* En ventanas muy bajas con letra ampliada, cuatro rem de margen pueden
+   dejar un campo más alto que el diálogo. Ceder ese margen mantiene el campo
+   completo dentro del área desplazable sin reducir su letra ni sus filas. */
+@media (max-height: 8em) {
+  .modal-backdrop {
+    padding: max(0.25rem, env(safe-area-inset-top, 0px)) max(0.25rem, env(safe-area-inset-right, 0px))
+      max(0.25rem, env(safe-area-inset-bottom, 0px)) max(0.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  .modal-card {
+    max-height: calc(100dvh - max(0.25rem, env(safe-area-inset-top, 0px)) - max(0.25rem, env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop { animation: none; }
+}

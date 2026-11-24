@@ -8,6 +8,8 @@ import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserMapper;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,12 +52,16 @@ public class RelatedAccountsController {
      */
     @GetMapping("/{username}")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<RelatedAccountDto> related(@PathVariable String username) {
+    public List<RelatedAccountDto> related(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
         ForumUser source = users.findByUsernameIgnoreCase(username)
                 .filter(user -> !user.isDeleted())
                 .orElse(null);
-        audit.record(username, "related_accounts_checked",
-                "El equipo consultó posibles cuentas relacionadas.");
+        // Signed by the administrator who looked, naming who was looked up (S-92):
+        // the most intrusive read of the console has to say who did it.
+        audit.record(principal.getUsername(), "related_accounts_checked",
+                "Consultó posibles cuentas relacionadas de " + (source == null ? "una cuenta inexistente"
+                        : source.getUsername()));
         if (source == null) {
             return List.of();
         }

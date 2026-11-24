@@ -145,6 +145,20 @@ describe('SearchComponent — búsqueda global', () => {
     cloudCalls = 0;
   });
 
+  it('la búsqueda usa el envío nativo y no busca al soltar Enter tras componer', () => {
+    const component = setup();
+    component.query.set('calma'); fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('.search-box input') as HTMLInputElement;
+    const form = field.closest('form')!;
+    expect(form.querySelector('button[type="submit"]')).not.toBeNull();
+    field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    expect(searchCalls).toEqual([]);
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(searchCalls).toEqual(['calma']);
+  });
+
   it('el mensaje sensible o de un ignorado se cubre en los resultados y el enlace abre el mensaje', () => {
     const base = buildResults();
     const sensitive = { ...base.posts.items[0], post: { ...base.posts.items[0].post, sensitiveContent: true, publicKey: 'k-301' } };
