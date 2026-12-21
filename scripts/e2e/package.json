@@ -7,6 +7,6 @@
     "test": "node suite.js"
   },
   "devDependencies": {
-    "puppeteer": "^25.10.0"
+    "puppeteer": "^26.3.0"
   }
 }
